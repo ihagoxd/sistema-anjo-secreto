@@ -986,9 +986,12 @@ html.mini body.tema-natal.pronto .auth-wordmark .aw-l { animation-delay: calc(0.
   .nt-estrelinha { width: calc(var(--t, 10px) * 1.4); height: calc(var(--t, 10px) * 1.4); }
   .nt-floco.cristal { width: calc(var(--t, 16px) * 0.85); height: calc(var(--t, 16px) * 0.85); opacity: 0.8; }
   .nt-treno { width: 128px; height: 41px; }
-  .nt-cena { display: none; height: 170px; }
+  /* A cidadezinha também fica no fundo do celular: alta o bastante para as casinhas e o boneco aparecerem
+     acima da barra de baixo, e meio transparente (some um pouco no céu) para o texto dos posts continuar
+     legível por cima. No login ela aparece inteira, mais baixa. */
+  .nt-cena { height: 240px; opacity: 0.5; }
   .nt-nevoa { display: block; }
-  body:has(.auth-tela) .nt-cena { display: block; }
+  body:has(.auth-tela) .nt-cena { height: 170px; opacity: 1; }
   body:has(.auth-tela) .nt-nevoa { display: none; }
   body.tema-natal .pagina-cabecalho h1, body.tema-natal .adm-cab-txt h1 { font-size: 30px; }
 }

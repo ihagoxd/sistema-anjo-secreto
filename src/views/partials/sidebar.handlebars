@@ -69,7 +69,7 @@
       {{#if tema.temPrefs}}
       {{! Aba extra do tema da rede (ex.: Mês das Crianças → presentes que quer ganhar) }}
       <a href="/participante/preferencias/tema" class="side-link side-link-tema {{#if (comeca caminhoAtual "/participante/preferencias/tema")}}ativo{{/if}}">
-        <span class="side-link-emoji" aria-hidden="true">{{{tema.icone}}}</span>
+        <span class="side-link-emoji" aria-hidden="true">{{#if tema.iconeCor}}{{{tema.iconeCor}}}{{else}}{{{tema.icone}}}{{/if}}</span>
         <span>{{tema.prefs.titulo}}</span>
         {{#unless temaPrefsPreenchido}}<span class="nav-badge nav-badge-novo">novo</span>{{/unless}}
       </a>

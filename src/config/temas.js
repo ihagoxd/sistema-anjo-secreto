@@ -105,6 +105,8 @@ const TEMAS = [
     nome: 'Halloween',
     emoji: '🎃',
     icone: IC.abobora,
+    // Abóbora colorida (desenho, não emoji) para o item da aba do tema no menu lateral
+    iconeCor: '<svg class="tema-ic tema-ic-cor" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.1 7.4c-.1-1.8.5-3.2 2-4.1l1.2 1.2c-1 .7-1.4 1.6-1.3 2.9z" fill="#4f8a2b"/><ellipse cx="8" cy="14.2" rx="5.7" ry="6.9" fill="#d9621a"/><ellipse cx="16" cy="14.2" rx="5.7" ry="6.9" fill="#d9621a"/><ellipse cx="12" cy="14.2" rx="4.7" ry="7.2" fill="#ff8c2b"/><path d="M7.9 13.2 9.6 10.6l1.6 2.6zM12.8 13.2l1.6-2.6 1.7 2.6zM7.6 15.4c2.2 3.4 6.6 3.4 8.8 0l-1.6.5-.9 1-1-.9-.9.9-1-.9-.9 1-.9-1z" fill="#3a1606"/></svg>',
     slogan: 'Noite das Bruxas',
     descricao: 'Noite roxa com lua cheia, morcegos cruzando a tela, fantasmas, teias e neblina. Laranja de abóbora nos botões, títulos arrepiantes e uma aba para cada um contar seus doces favoritos (e seus medos).',
     cor: '#0f0818',

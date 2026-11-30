@@ -157,6 +157,8 @@ const TEMAS = [
     nome: 'Natal',
     emoji: '🎄',
     icone: IC.arvore,
+    // Árvore colorida (desenho, não emoji) para o item da aba do tema no menu lateral
+    iconeCor: '<svg class="tema-ic tema-ic-cor" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.6" y="19.4" width="2.8" height="3.4" rx=".6" fill="#7a4a2a"/><path d="M12 10.6 19.8 20.2H4.2z" fill="#1f8a4c"/><path d="M12 6.8 17.8 14.4H6.2z" fill="#2fae62"/><path d="M12 3.6 16.2 9.6H7.8z" fill="#1f8a4c"/><circle cx="11.2" cy="8.2" r=".95" fill="#e3304a"/><circle cx="9.3" cy="12.7" r="1" fill="#8fd0ff"/><circle cx="14.6" cy="12.4" r="1" fill="#e3304a"/><circle cx="8.4" cy="18" r="1.05" fill="#e3304a"/><circle cx="13.2" cy="16.9" r="1.05" fill="#8fd0ff"/><circle cx="16" cy="18.4" r="1.05" fill="#e3304a"/><path d="M12 .8l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z" fill="#ffd36e"/></svg>',
     slogan: 'Feliz Natal!',
     descricao: 'Uma noite azul de neve: céu da meia-noite com a lua cheia, neve caindo, o trenó do Papai Noel cruzando o céu, vila nevada com casinhas de janela acesa, botões no vermelho do Papai Noel, letra de cartão de Natal e uma aba para cada um escrever a cartinha do que quer ganhar.',
     cor: '#0f2558',

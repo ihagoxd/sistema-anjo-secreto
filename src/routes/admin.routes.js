@@ -57,10 +57,8 @@ router.post('/campanhas/:id_campanha/encerrar', campanhaCtrl.postEncerrar);
 router.post('/campanhas/:id_campanha/apagar', campanhaCtrl.postApagar);
 
 // Campanha de arrecadação de cestas (equipes por setor)
-router.get('/campanhas/:id_campanha/arrecadacao/previa', arrecadacaoCtrl.getPrevia);
 router.post('/campanhas/:id_campanha/arrecadacao/iniciar', arrecadacaoCtrl.postIniciar);
-router.post('/campanhas/:id_campanha/arrecadacao/lancar', arrecadacaoCtrl.postLancar);
-router.post('/campanhas/:id_campanha/arrecadacao/doacoes/:id_doacao([0-9]+)/desfazer', arrecadacaoCtrl.postDesfazer);
+router.post('/campanhas/:id_campanha/arrecadacao/doacoes/:id_doacao([0-9]+)/remover', arrecadacaoCtrl.postRemoverDoacao);
 
 // Participantes da campanha
 router.post('/campanhas/:id_campanha/participantes', participanteCtrl.postAdicionar);

@@ -1,32 +1,40 @@
 'use strict';
 
 /**
- * Telas da campanha de arrecadação de cestas: o detalhe no admin (prévia das equipes, começar, lançar
- * cestas, desfazer) e o placar que o painel e o feed recarregam ao vivo.
+ * Telas da campanha de arrecadação de cestas. Admin: prévia das equipes, começar, totais por setor
+ * (base para a conta de kg por pessoa, feita pessoalmente) e todas as doações, com remover.
+ * Participante: registrar a doação (foto + kg) e apagar a própria.
  */
 const arrecadacaoService = require('../services/arrecadacao.service');
 const campanhaService = require('../services/campanha.service');
 const temaService = require('../services/tema.service');
-const usuarioModel = require('../models/usuario.model');
 const render = require('../services/render.service');
 const { registrarLog } = require('../services/log.service');
 const { porChave: temaPorChave } = require('../config/temas');
-const { ITENS, NATAL, REGRAS } = require('../config/arrecadacao');
+const { ITENS, NATAL, REGRAS, formatarKg } = require('../config/arrecadacao');
+const { apagarUpload } = require('../config/upload');
 const { responder } = require('../utils/responder');
 
 const MSG = {
   NAO_ENCONTRADA: 'Campanha não encontrada.',
   TIPO: 'Esta campanha não é de arrecadação.',
   NAO_RASCUNHO: 'A campanha já começou.',
-  NAO_ANDAMENTO: 'A campanha não está em andamento.',
   JA_ATIVA: 'Já existe uma campanha em andamento.',
-  META: `A meta precisa ser de 1 a ${arrecadacaoService.META_MAX} cestas.`,
-  POUCAS_EQUIPES: 'É preciso ter pelo menos 2 setores com gente para ter disputa. Defina os setores primeiro.',
-  SETOR: 'Escolha a equipe.',
-  CESTAS: `Informe de 1 a ${arrecadacaoService.CESTAS_MAX} cestas.`,
-  DOACAO: 'Esse lançamento não existe mais.',
+  POUCAS_EQUIPES: 'É preciso ter pelo menos 2 setores com gente para formar as equipes. Defina os setores primeiro.',
+  SEM_CAMPANHA: 'Nenhuma arrecadação em andamento agora.',
+  FOTO: 'Coloque a foto do que você doou.',
+  KG: 'Informe o peso em kg (por exemplo: 2,5).',
+  DOACAO: 'Essa doação não existe mais.',
+  NAO_PERMITIDO: 'Só quem registrou pode apagar essa doação.',
+  ENCERRADA: 'A campanha já terminou: as doações ficam como estão.',
 };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// Quanto a pessoa já doou nesta campanha ("4,5 kg"), para o título "Suas doações" no painel
+async function meuKg(idCampanha, idUsuario) {
+  const minhas = await arrecadacaoService.doacoes(idCampanha, { idUsuario, limite: 1000 });
+  return formatarKg(minhas.reduce((s, d) => s + d.kg, 0));
+}
 
 // Detalhe da campanha de arrecadação no admin (chamado pelo campanha.controller quando tipo = ARRECADACAO)
 async function renderDetalhe(req, res, campanha) {
@@ -41,34 +49,23 @@ async function renderDetalhe(req, res, campanha) {
     itens: ITENS,
     natal: NATAL,
     regras: REGRAS,
-    metaMax: arrecadacaoService.META_MAX,
   };
   if (campanha.status === 'RASCUNHO') {
-    ctx.previa = await arrecadacaoService.previa(campanha.meta_cestas);
+    ctx.previa = await arrecadacaoService.previa();
     ctx.podeIniciar = ctx.previa.equipes.length >= 2;
   } else {
-    ctx.placar = await arrecadacaoService.placar(id);
-    ctx.doacoes = await arrecadacaoService.doacoes(id, 30);
+    ctx.resumo = await arrecadacaoService.resumo(id);
+    ctx.doacoes = await arrecadacaoService.doacoes(id, { limite: 200 });
     ctx.aberta = campanha.status === 'EM_ANDAMENTO';
-    ctx.campea = ctx.placar.equipes.find((e) => e.posicao === 1) || null;
   }
   res.render('admin/arrecadacao', ctx);
-}
-
-// Prévia ao mexer na meta (antes de começar): as metas de cada equipe recalculadas
-async function getPrevia(req, res, next) {
-  try {
-    const p = await arrecadacaoService.previa(req.query.meta);
-    const html = await render.partial('arrecPrevia', { previa: p });
-    res.json({ ok: true, html, meta: p.meta, equipes: p.equipes.length });
-  } catch (err) { next(err); }
 }
 
 async function postIniciar(req, res, next) {
   try {
     const id = Number(req.params.id_campanha);
     const destino = `/admin/campanhas/${id}`;
-    const r = await arrecadacaoService.iniciar(id, req.body.meta, req.session.usuario.id_usuario);
+    const r = await arrecadacaoService.iniciar(id, req.session.usuario.id_usuario);
     if (!r.ok) {
       req.session.flash = { erro: MSG[r.motivo] || 'Não foi possível começar a campanha.' };
       return res.redirect(destino);
@@ -76,75 +73,60 @@ async function postIniciar(req, res, next) {
     const c = await campanhaService.buscarCampanhaPorId(id);
     await registrarLog({
       idUsuario: req.session.usuario.id_usuario, acao: 'ARRECADACAO_INICIADA',
-      descricao: `${c.nome}: ${plural(r.meta, 'cesta', 'cestas')} em ${plural(r.equipes.length, 'equipe', 'equipes')}`,
+      descricao: `${c.nome}: ${plural(r.equipes.length, 'equipe', 'equipes')}`,
       entidade: 'campanha', idReferencia: id, ip: req.ip,
     });
-    req.session.flash = { sucesso: `Arrecadação começou: ${plural(r.equipes.length, 'equipe', 'equipes')} e meta de ${plural(r.meta, 'cesta', 'cestas')}. Todo mundo foi avisado.` };
+    req.session.flash = { sucesso: `Arrecadação começou com ${plural(r.equipes.length, 'equipe', 'equipes')}. Cada uma ganhou um grupo no Direct e todo mundo foi avisado.` };
     res.redirect(destino);
   } catch (err) { next(err); }
 }
 
-// HTML pronto do placar, das estatísticas e de uma linha de lançamento (o JS troca na tela)
-async function blocos(placar, doacao) {
-  const out = {
-    placar: await render.partial('arrecPlacar', { equipes: placar.equipes }),
-    stats: await render.partial('arrecStats', { placar }),
-  };
-  if (doacao) out.doacao = await render.partial('arrecDoacao', { ...doacao, aberta: true, csrfToken: null });
-  return out;
-}
-
-async function postLancar(req, res, next) {
+// Admin tira uma doação (foto errada, registro repetido)
+async function postRemoverDoacao(req, res, next) {
   try {
     const id = Number(req.params.id_campanha);
     const destino = `/admin/campanhas/${id}`;
-    const me = req.session.usuario;
-    const r = await arrecadacaoService.lancar(id, req.body, me.id_usuario);
-    if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível lançar.', destino });
-    const eq = r.equipe;
+    const r = await arrecadacaoService.apagarDoacao(req.params.id_doacao, { admin: true });
+    if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível remover.', destino });
     await registrarLog({
-      idUsuario: me.id_usuario, acao: 'CESTAS_LANCADAS',
-      descricao: `+${plural(r.doacao.cestas, 'cesta', 'cestas')} para ${eq.info.sigla} (${eq.cestas}/${eq.meta})`,
+      idUsuario: req.session.usuario.id_usuario, acao: 'DOACAO_REMOVIDA',
+      descricao: `${r.doacao.usuario || 'sem usuário'}: ${r.doacao.kgTxt}`,
       entidade: 'campanha', idReferencia: id, ip: req.ip,
     });
-    const doacao = { ...r.doacao, info: eq.info, registrado_nome: me.nome };
-    const msg = `${plural(r.doacao.cestas, 'cesta', 'cestas')} para ${eq.info.sigla}${eq.bateu ? ': meta batida' : ''}`;
-    responder(req, res, { msg, flash: msg + '.', destino, dados: { html: await blocos(r.placar, doacao) } });
+    responder(req, res, { msg: 'Doação removida', destino });
   } catch (err) { next(err); }
 }
 
-async function postDesfazer(req, res, next) {
+// Participante registra a doação: foto + kg (+ observação)
+async function postDoar(req, res, next) {
+  const foto = req.file ? '/uploads/' + req.file.filename : null;
   try {
-    const id = Number(req.params.id_campanha);
-    const destino = `/admin/campanhas/${id}`;
-    const r = await arrecadacaoService.desfazer(id, req.params.id_doacao);
-    if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível desfazer.', destino });
-    await registrarLog({
-      idUsuario: req.session.usuario.id_usuario, acao: 'CESTAS_DESFEITAS',
-      descricao: `-${plural(r.doacao.cestas, 'cesta', 'cestas')} de ${r.doacao.setor}`,
-      entidade: 'campanha', idReferencia: id, ip: req.ip,
+    const r = await arrecadacaoService.doar(req.session.usuario.id_usuario, req.body, foto);
+    if (!r.ok) {
+      apagarUpload(foto);
+      return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível registrar.', destino: '/participante#arrecadacao' });
+    }
+    const html = await render.partial('arrecMinha', { ...r.doacao, aberta: true });
+    responder(req, res, {
+      msg: `Doação de ${r.doacao.kgTxt} registrada`,
+      destino: '/participante#arrecadacao',
+      dados: { html, id_doacao: r.doacao.id_doacao, meuKgTxt: await meuKg(r.doacao.id_campanha, req.session.usuario.id_usuario) },
     });
-    responder(req, res, { msg: 'Lançamento desfeito', flash: 'Lançamento desfeito.', destino, dados: { id_doacao: r.doacao.id_doacao, html: await blocos(r.placar) } });
-  } catch (err) { next(err); }
+  } catch (err) {
+    apagarUpload(foto);
+    next(err);
+  }
 }
 
-// Placar da campanha em andamento, com a equipe de quem pede marcada (painel, feed e admin ao vivo)
-async function getPlacar(req, res, next) {
+async function postApagarDoacao(req, res, next) {
   try {
-    const c = await campanhaService.buscarCampanhaAtiva();
-    if (!c || c.tipo !== 'ARRECADACAO') return res.json({ ok: false });
-    const p = await arrecadacaoService.placar(c.id_campanha);
-    const u = await usuarioModel.buscarPorId(req.session.usuario.id_usuario);
-    const minhaSetor = u && u.setor;
-    const minha = minhaSetor ? p.equipes.find((e) => e.setor === minhaSetor) || null : null;
-    res.json({
-      ok: true,
-      html: await render.partial('arrecPlacar', { equipes: p.equipes, minhaSetor, compacto: req.query.compacto === '1' }),
-      stats: await render.partial('arrecStats', { placar: p }),
-      cestas: p.cestas, meta: p.meta, pct: p.pct,
-      minha: minha ? { cestas: minha.cestas, meta: minha.meta, pct: minha.pct, barra: minha.barra, posicao: minha.posicao, total: p.equipes.length } : null,
+    const r = await arrecadacaoService.apagarDoacao(req.params.id_doacao, { me: req.session.usuario.id_usuario });
+    if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível apagar.', destino: '/participante#arrecadacao' });
+    responder(req, res, {
+      msg: 'Doação apagada', destino: '/participante#arrecadacao',
+      dados: { id_doacao: r.doacao.id_doacao, meuKgTxt: await meuKg(r.doacao.id_campanha, req.session.usuario.id_usuario) },
     });
   } catch (err) { next(err); }
 }
 
-module.exports = { renderDetalhe, getPrevia, postIniciar, postLancar, postDesfazer, getPlacar };
+module.exports = { renderDetalhe, postIniciar, postRemoverDoacao, postDoar, postApagarDoacao };

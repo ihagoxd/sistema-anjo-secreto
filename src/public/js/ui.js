@@ -4494,7 +4494,7 @@
       });
       es.addEventListener('contagem', function (ev) { try { setContagem(JSON.parse(ev.data).count); } catch (e) {} });
       // Barramento: outros módulos (Direct, feed) escutam os eventos como 'sse:<nome>' no document
-      ['dm', 'dm-lida', 'dm-tema', 'digitando', 'presenca', 'post-novo', 'post-video', 'grupo', 'adm-cadastro', 'placar'].forEach(function (nome) {
+      ['dm', 'dm-lida', 'dm-tema', 'digitando', 'presenca', 'post-novo', 'post-video', 'grupo', 'adm-cadastro', 'arrecadacao'].forEach(function (nome) {
         es.addEventListener(nome, function (ev) {
           var d = null; try { d = JSON.parse(ev.data); } catch (e) {}
           document.dispatchEvent(new CustomEvent('sse:' + nome, { detail: d }));
@@ -5635,6 +5635,15 @@
       document.body.classList.add('sem-scroll');
     }
     function fecharLB() { if (lb) { lb.hidden = true; document.body.classList.remove('sem-scroll'); resetZoom(); } }
+    // Fotos das doações da arrecadação (admin e painel): toque amplia no mesmo visualizador
+    document.addEventListener('click', function (e) {
+      var f = e.target.closest('[data-arr-ampliar]');
+      if (f) abrirLB(f.getAttribute('data-arr-ampliar'));
+    });
+    document.addEventListener('keydown', function (e) {
+      var f = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-arr-ampliar]');
+      if (f) { e.preventDefault(); abrirLB(f.getAttribute('data-arr-ampliar')); }
+    });
 
     // Detecção manual de clique simples x duplo — funciona no desktop E no toque (mobile),
     // usando só o evento 'click' (não depende de 'dblclick', instável no touch).
@@ -8589,9 +8598,9 @@
     }
   })();
 
-  /* ---------- Campanha de arrecadação de cestas: tipo ao criar (o nome sugerido acompanha), meta que
-     recalcula as equipes (rascunho), lançar e desfazer cestas sem recarregar e o placar ao vivo
-     (admin, painel e feed escutam o evento 'placar' e trocam o pedaço com o HTML pronto). ---------- */
+  /* ---------- Campanha de arrecadação de cestas: tipo ao criar (o nome sugerido acompanha), registrar a
+     doação no painel (foto + kg, sem recarregar), apagar a própria doação e o total do escritório ao vivo.
+     A conta de kg por pessoa de cada setor é feita pessoalmente: aqui não tem placar. ---------- */
   (function () {
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
     function postar(url, corpo) {
@@ -8599,7 +8608,9 @@
         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
     }
     function avisar(m) { if (window.toast && m) window.toast(m); }
-    function texto(sel, valor) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = valor; }); }
+    // "2,5" / "2.5" → 2.5 (0 se não der)
+    function lerKg(v) { var n = parseFloat(String(v || '').replace(/\s|kg/gi, '').replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; }
+    function kgTxt(n) { return String(n).replace('.', ','); }
 
     // Criar campanha: o nome sugerido acompanha o tipo escolhido
     var nova = document.querySelector('[data-camp-nova]');
@@ -8609,136 +8620,99 @@
       if (r && alvo) alvo.textContent = r.getAttribute('data-nome') || '';
     });
 
-    // Passo − / + (meta do escritório e quantidade de cestas)
+    // Passo − / + do peso (meio quilo por toque)
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-arr-menos], [data-arr-mais]');
       if (!b) return;
       var inp = b.closest('[data-arr-passo]').querySelector('input');
-      var min = parseInt(inp.min, 10) || 1, max = parseInt(inp.max, 10) || 9999;
-      var v = (parseInt(inp.value, 10) || 0) + (b.hasAttribute('data-arr-mais') ? 1 : -1);
-      inp.value = Math.max(min, Math.min(max, v));
+      var v = lerKg(inp.value) + (b.hasAttribute('data-arr-mais') ? 0.5 : -0.5);
+      inp.value = v > 0 ? kgTxt(Math.round(v * 100) / 100) : '';
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
-    // Troca os pedaços da tela com o HTML que o servidor manda (placar, números e o lançamento novo)
-    function aplicar(h) {
-      if (!h) return;
-      var p = document.querySelector('[data-placar]');
-      if (p && h.placar) p.innerHTML = h.placar;
-      var s = document.querySelector('[data-arr-stats]');
-      if (s && h.stats) s.innerHTML = h.stats;
-      var lista = document.querySelector('[data-arr-doacoes]');
-      if (lista && h.doacao) {
-        lista.insertAdjacentHTML('afterbegin', h.doacao.trim());
-        var linha = lista.firstElementChild;
-        if (linha) {
-          linha.classList.add('trocou');
-          linha.querySelectorAll('input[name="_csrf"]').forEach(function (i) { i.value = csrf(); });
-        }
-      }
-      var vazio = document.querySelector('[data-arr-doacoes-vazio]');
-      if (vazio && lista) vazio.hidden = !!lista.querySelector('[data-arr-doacao]');
+    // Total do escritório ao vivo (alguém registrou ou apagou uma doação)
+    document.addEventListener('sse:arrecadacao', function (e) {
+      var d = e.detail || {};
+      if (d.kgTxt) document.querySelectorAll('[data-arr-kg-total]').forEach(function (el) { el.textContent = d.kgTxt; });
+    });
+
+    function atualizarMinhas(meuKgTxt) {
+      var lista = document.querySelector('[data-arr-minhas]');
+      if (!lista) return;
+      var tem = !!lista.querySelector('[data-arr-minha]');
+      var vazio = lista.querySelector('[data-arr-minhas-vazio]');
+      if (vazio) vazio.hidden = tem;
+      var kg = document.querySelector('[data-arr-meu-kg]');
+      if (kg) kg.textContent = tem && meuKgTxt ? ' · ' + meuKgTxt : '';
     }
 
-    var tela = document.querySelector('[data-arr]');
-    if (tela) {
-      // Rascunho: mexer na meta recalcula a meta de cada equipe (a conta é do servidor)
-      var metaInp = tela.querySelector('[data-arr-meta]');
-      var previa = tela.querySelector('[data-arr-previa]');
-      var metaEnv = tela.querySelector('[data-arr-meta-env]');
-      var timer = null, pedido = 0;
-      var recalcular = function () {
-        var v = parseInt(metaInp.value, 10);
-        if (!(v >= 1)) return;
-        var meu = ++pedido;
-        previa.classList.add('carregando');
-        fetch(previa.getAttribute('data-url') + '?meta=' + v, { headers: { 'Accept': 'application/json' } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (meu !== pedido || !d.ok) return;
-            previa.innerHTML = d.html;
-            if (metaEnv) metaEnv.value = d.meta;
-            // meta menor que o nº de equipes sobe até dar 1 para cada
-            if (d.meta !== v && document.activeElement !== metaInp) metaInp.value = d.meta;
-          })
-          .catch(function () {})
-          .finally(function () { if (meu === pedido) previa.classList.remove('carregando'); });
-      };
-      if (metaInp && previa) {
-        metaInp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(recalcular, 250); });
-        metaInp.addEventListener('blur', function () { if (metaEnv && String(metaEnv.value) !== metaInp.value) metaInp.value = metaEnv.value; });
-      }
-
-      // Lançar cestas: equipe + quantidade (+ observação), sem recarregar
-      var form = tela.querySelector('[data-arr-lancar]');
-      if (form) {
-        var btn = form.querySelector('[data-arr-lancar-btn]');
-        var liberar = function () {
-          btn.disabled = !form.querySelector('input[name="setor"]:checked') || !(parseInt(form.elements.cestas.value, 10) >= 1);
-        };
-        form.addEventListener('change', liberar);
-        form.addEventListener('input', liberar);
-        form.addEventListener('submit', function (e) {
-          if (e.defaultPrevented) return;
-          e.preventDefault();
-          if (btn.disabled || form.dataset.enviando) return;
-          form.dataset.enviando = '1';
-          btn.classList.add('enviando');
-          postar(form.action, new URLSearchParams(new FormData(form)))
-            .then(function (d) {
-              if (!d || !d.ok) { avisar((d && d.erro) || 'Não foi possível lançar.'); return; }
-              aplicar(d.html);
-              form.elements.cestas.value = 1;
-              form.elements.observacao.value = '';
-              avisar(d.msg);
-            })
-            .catch(function () { avisar('Sem conexão. Tente de novo.'); })
-            .finally(function () { delete form.dataset.enviando; btn.classList.remove('enviando'); liberar(); });
-        });
-      }
-
-      // Desfazer um lançamento (o card de confirmação roda antes e cancela o primeiro envio)
-      tela.addEventListener('submit', function (e) {
-        var f = e.target.closest('[data-arr-desfazer]');
-        if (!f || e.defaultPrevented) return;
+    // Registrar doação: foto (com prévia) + kg (+ o que é), na folha do painel
+    var form = document.querySelector('[data-arr-doar]');
+    if (form) {
+      var inpFoto = form.querySelector('[data-arr-foto-inp]');
+      var previa = form.querySelector('[data-arr-foto-previa]');
+      var trocar = form.querySelector('[data-arr-foto-trocar]');
+      var caixa = form.querySelector('[data-arr-foto]');
+      var inpKg = form.querySelector('[data-arr-kg]');
+      var btn = form.querySelector('[data-arr-doar-btn]');
+      var url = null;
+      var liberar = function () { btn.disabled = !(inpFoto.files && inpFoto.files[0]) || !lerKg(inpKg.value); };
+      inpFoto.addEventListener('change', function () {
+        var f = inpFoto.files && inpFoto.files[0];
+        if (url) { URL.revokeObjectURL(url); url = null; }
+        if (f) { url = URL.createObjectURL(f); previa.src = url; }
+        previa.hidden = !f; trocar.hidden = !f; caixa.classList.toggle('com-foto', !!f);
+        liberar();
+      });
+      // só número, vírgula e ponto no peso
+      inpKg.addEventListener('input', function () {
+        var limpo = inpKg.value.replace(/[^0-9.,]/g, '');
+        if (limpo !== inpKg.value) inpKg.value = limpo;
+        liberar();
+      });
+      form.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (f.dataset.enviando) return;
-        f.dataset.enviando = '1';
-        postar(f.action, new URLSearchParams({ _csrf: csrf() }))
+        if (btn.disabled || form.dataset.enviando) return;
+        form.dataset.enviando = '1';
+        btn.classList.add('enviando');
+        postar(form.action, new FormData(form))
           .then(function (d) {
-            if (!d || !d.ok) { avisar((d && d.erro) || 'Não foi possível desfazer.'); return; }
-            var linha = f.closest('[data-arr-doacao]');
-            if (linha) linha.remove();
-            aplicar(d.html);
+            if (!d || !d.ok) { avisar((d && d.erro) || 'Não foi possível registrar.'); return; }
+            var lista = document.querySelector('[data-arr-minhas]');
+            if (lista && d.html) {
+              lista.insertAdjacentHTML('afterbegin', d.html.trim());
+              var nova = lista.firstElementChild;
+              if (nova) nova.classList.add('trocou');
+            }
+            atualizarMinhas(d.meuKgTxt);
+            form.reset();
+            if (url) { URL.revokeObjectURL(url); url = null; }
+            previa.hidden = true; trocar.hidden = true; caixa.classList.remove('com-foto');
+            if (typeof fecharModal === 'function') fecharModal(form.closest('.modal'));
             avisar(d.msg);
           })
           .catch(function () { avisar('Sem conexão. Tente de novo.'); })
-          .finally(function () { delete f.dataset.enviando; });
+          .finally(function () { delete form.dataset.enviando; btn.classList.remove('enviando'); liberar(); });
       });
     }
 
-    // Placar ao vivo: quando o admin lança cestas, quem está com o placar na tela recebe o novo
-    var recarregando = false;
-    document.addEventListener('sse:placar', function () {
-      var alvo = document.querySelector('[data-placar]');
-      if (!alvo || recarregando) return;
-      recarregando = true;
-      var compacto = alvo.hasAttribute('data-compacto') ? '1' : '0';
-      fetch('/participante/placar?compacto=' + compacto, { headers: { 'Accept': 'application/json' } })
-        .then(function (r) { return r.json(); })
+    // Apagar a própria doação (o card de confirmação roda antes e cancela o primeiro envio)
+    document.addEventListener('submit', function (e) {
+      var f = e.target.closest('[data-arr-apagar]');
+      if (!f || e.defaultPrevented) return;
+      e.preventDefault();
+      if (f.dataset.enviando) return;
+      f.dataset.enviando = '1';
+      postar(f.action, new URLSearchParams({ _csrf: csrf() }))
         .then(function (d) {
-          if (!d.ok) return;
-          aplicar({ placar: d.html, stats: d.stats });
-          var m = d.minha;
-          if (!m) return;
-          texto('[data-arr-minha-pct]', m.pct + '%');
-          texto('[data-arr-minha-cestas]', m.cestas);
-          texto('[data-arr-minha-meta]', m.meta);
-          texto('[data-arr-minha-pos]', m.posicao ? m.posicao + 'º de ' + m.total : 'sem cestas ainda');
-          document.querySelectorAll('[data-arr-minha-barra]').forEach(function (b) { b.style.width = m.barra + '%'; });
+          if (!d || !d.ok) { avisar((d && d.erro) || 'Não foi possível apagar.'); return; }
+          var item = f.closest('[data-arr-minha]');
+          if (item) item.remove();
+          atualizarMinhas(d.meuKgTxt);
+          avisar(d.msg);
         })
-        .catch(function () {})
-        .finally(function () { recarregando = false; });
+        .catch(function () { avisar('Sem conexão. Tente de novo.'); })
+        .finally(function () { delete f.dataset.enviando; });
     });
   })();
 
@@ -8921,7 +8895,7 @@
     if (window.EventSource && !document.querySelector('[data-abrir-notif]')) {
       try {
         var esAdm = new EventSource('/notificacoes/stream');
-        ['adm-cadastro', 'placar'].forEach(function (nome) {
+        ['adm-cadastro'].forEach(function (nome) {
           esAdm.addEventListener(nome, function (ev) {
             var dd = null; try { dd = JSON.parse(ev.data); } catch (x) {}
             document.dispatchEvent(new CustomEvent('sse:' + nome, { detail: dd }));

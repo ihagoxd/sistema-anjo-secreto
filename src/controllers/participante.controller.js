@@ -8,6 +8,8 @@ const temaService = require('../services/tema.service');
 const usuarioModel = require('../models/usuario.model');
 const { montarGostos } = require('../config/gostos');
 const { apagarUpload } = require('../config/upload');
+const arrecadacaoService = require('../services/arrecadacao.service');
+const { ITENS: ITENS_CESTA, NATAL: NATAL_CESTA, REGRAS: REGRAS_ARRECADACAO } = require('../config/arrecadacao');
 
 function ehParticipante(req) {
   return req.session.usuario.tipo_usuario === 'PARTICIPANTE';
@@ -20,6 +22,10 @@ async function getDashboard(req, res, next) {
   try {
     const idUsuario = req.session.usuario.id_usuario;
     const campanhaAtiva = await campanhaService.buscarCampanhaAtiva();
+    // Arrecadação de cestas em andamento: o painel mostra a equipe, as doações e o botão de registrar
+    const arr = campanhaAtiva && campanhaAtiva.tipo === 'ARRECADACAO'
+      ? Object.assign(await arrecadacaoService.painelDe(campanhaAtiva, idUsuario), { itens: ITENS_CESTA, natal: NATAL_CESTA, regras: REGRAS_ARRECADACAO })
+      : null;
     // Quem eu tirou + o que a pessoa gosta, já no painel (sem abrir outra página)
     const dadosProt = campanhaAtiva
       ? await preferenciaService.buscarPreferenciasDoProtegido(campanhaAtiva.id_campanha, idUsuario)
@@ -51,6 +57,7 @@ async function getDashboard(req, res, next) {
       titulo: 'Meu painel',
       pagina: 'painel',
       campanhaAtiva,
+      arr,
       protegido,
       gostos: protegido ? montarGostos(dadosProt.preferencias) : [],
       fotos: protegido ? dadosProt.fotos : [],

@@ -1,0 +1,5 @@
+{{! Doação de alguém na galeria do escritório (painel): a foto com o nome, o setor e os kg por cima. }}
+<figure class="arr-galeria-item" data-arr-ampliar="{{foto}}" role="button" tabindex="0" aria-label="Doação de {{nome}}, {{kgTxt}}">
+  <img src="{{foto}}" alt="" loading="lazy">
+  <figcaption><strong>{{nomeCurto nome}}{{#with info}} · {{this.sigla}}{{/with}}</strong><span>{{kgTxt}}</span></figcaption>
+</figure>

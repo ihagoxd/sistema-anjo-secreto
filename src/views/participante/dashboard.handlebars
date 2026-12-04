@@ -5,7 +5,9 @@
     <div class="pn-ola-txt"><small>Olá,</small><strong>{{primeiroNome}}</strong></div>
   </div>
 
-{{#if campanhaAtiva}}
+{{#if arr}}
+  {{> pnArrecadacao}}
+{{else if campanhaAtiva}}
   {{#if protegido}}
   <section class="pn-hero">
     <div class="pn-hero-rot">{{campanhaAtiva.nome}}</div>

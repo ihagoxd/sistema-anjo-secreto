@@ -1,0 +1,25 @@
+{{! Totais por setor para a conta feita pessoalmente: kg, pessoas do setor, quem já doou e kg por pessoa.
+    Sem ranking: só os números, na ordem dos setores. }}
+<div class="arr-resumo">
+  <div class="arr-resumo-topo">
+    <div><strong>{{resumo.kgTxt}}</strong><small>arrecadados</small></div>
+    <div><strong>{{resumo.doacoes}}</strong><small>doaç{{#if (eq resumo.doacoes 1)}}ão{{else}}ões{{/if}}</small></div>
+    <div><strong>{{resumo.doadores}}</strong><small>pessoa{{#unless (eq resumo.doadores 1)}}s{{/unless}} doaram</small></div>
+  </div>
+  <div class="arr-resumo-lista">
+    {{#each resumo.equipes}}
+      <div class="arr-rs">
+        <span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>
+        <span class="arr-rs-txt"><strong>{{this.info.sigla}}</strong><small>{{this.doadores}} de {{this.membros}} doaram · {{this.porPessoaTxt}} por pessoa</small></span>
+        <span class="arr-rs-kg">{{this.kgTxt}}</span>
+      </div>
+    {{/each}}
+    {{#if resumo.kg_sem_setor}}
+      <div class="arr-rs arr-rs-sem">
+        <span class="arr-eq-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+        <span class="arr-rs-txt"><strong>Sem setor</strong><small>doações de quem não tem equipe</small></span>
+        <span class="arr-rs-kg">{{resumo.kgSemSetorTxt}}</span>
+      </div>
+    {{/if}}
+  </div>
+</div>

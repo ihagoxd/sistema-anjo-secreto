@@ -1,8 +1,7 @@
-{{! Campanha de arrecadação de cestas como tela de app. Rascunho: prévia das equipes com a meta
-    ajustável (as metas de cada equipe se recalculam na hora) e o botão de começar. Em andamento:
-    números gerais, lançar cestas (equipe + quantidade, sem recarregar), placar e últimos lançamentos
-    com desfazer. Encerrada: resultado final. }}
-<div class="adm-cp arr" data-adm-cp data-arr="{{campanha.id_campanha}}">
+{{! Campanha de arrecadação de cestas como tela de app. Rascunho: prévia das equipes (pessoas por setor)
+    e o botão de começar. Em andamento / encerrada: totais por setor (kg, quem doou, kg por pessoa) para a
+    conta feita pessoalmente e todas as doações com foto, que o admin pode remover. }}
+<div class="adm-cp arr" data-adm-cp>
   <header class="ed-topo">
     <a href="/admin/campanhas" class="ed-topo-btn" data-fluido-voltar aria-label="Voltar para as campanhas"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></a>
     <h1 class="ed-titulo">Arrecadação</h1>
@@ -28,96 +27,42 @@
       {{#if previa.semSetor}}
         <a class="adm-at alerta adm-cp-alerta arr-alerta" href="/admin/setores">
           <span class="adm-at-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-          <span class="adm-at-txt"><strong>{{previa.semSetor}} pessoa{{#unless (eq previa.semSetor 1)}}s{{/unless}} sem setor</strong> {{#if (eq previa.semSetor 1)}}fica{{else}}ficam{{/if}} fora das equipes. Toque para definir os setores antes de começar.</span>
+          <span class="adm-at-txt"><strong>{{previa.semSetor}} pessoa{{#unless (eq previa.semSetor 1)}}s{{/unless}} sem setor</strong> {{#if (eq previa.semSetor 1)}}fica{{else}}ficam{{/if}} fora das equipes (ainda podem doar). Toque para definir os setores antes de começar.</span>
           <span class="pn-linha-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
         </a>
       {{/if}}
 
       <div class="adm-camp arr-inicio">
         <div class="arr-inicio-cab">
-          <strong>Equipes e metas</strong>
-          <small>A meta do escritório é dividida pelo tamanho de cada equipe: quem tem mais gente tem meta maior, e ganha quem chegar mais longe na própria meta.</small>
+          <strong>Equipes</strong>
+          <small>Cada setor com gente vira uma equipe e ganha um grupo no Direct. Cada pessoa registra a foto e os kg do que doar; a conta de kg por pessoa de cada setor fica com vocês, pessoalmente.</small>
         </div>
-        <div class="arr-meta">
-          <span class="arr-meta-rot">Meta do escritório</span>
-          <div class="arr-passo" data-arr-passo>
-            <button type="button" class="arr-passo-btn" data-arr-menos aria-label="Diminuir a meta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-            <input type="number" inputmode="numeric" min="1" max="{{metaMax}}" value="{{previa.meta}}" aria-label="Meta de cestas do escritório" data-arr-meta>
-            <button type="button" class="arr-passo-btn" data-arr-mais aria-label="Aumentar a meta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-          </div>
-          <small class="arr-meta-dica">cestas no total · sugestão: {{previa.sugerida}} (1 a cada 3 pessoas)</small>
-        </div>
-        <div class="arr-previa" data-arr-previa data-url="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/previa">
-          {{> arrecPrevia previa=previa}}
-        </div>
+        <div class="arr-previa">{{> arrecPrevia previa=previa}}</div>
         {{#if podeIniciar}}
-          <form action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/iniciar" method="POST" data-arr-iniciar
-            data-confirmar="Começar a arrecadação?" data-confirmar-sub="As metas ficam valendo como estão, cada equipe ganha um grupo no Direct e todo mundo é avisado." data-confirmar-ok="Começar">
+          <form action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/iniciar" method="POST"
+            data-confirmar="Começar a arrecadação?" data-confirmar-sub="As equipes ficam como estão agora, cada uma ganha um grupo no Direct e todo mundo é avisado." data-confirmar-ok="Começar">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
-            <input type="hidden" name="meta" value="{{previa.meta}}" data-arr-meta-env>
             <button type="submit" class="btn btn-primario adm-camp-btn">Começar a arrecadação</button>
           </form>
         {{else}}
-          <p class="adm-sortear-aviso">É preciso ter pelo menos <strong>2 setores com gente</strong> para ter disputa.</p>
+          <p class="adm-sortear-aviso">É preciso ter pelo menos <strong>2 setores com gente</strong> para formar as equipes.</p>
           <a href="/admin/setores" class="btn btn-secundario adm-camp-btn">Definir setores</a>
         {{/if}}
       </div>
     {{else}}
-      <div class="adm-camp arr-painel">
-        <div data-arr-stats>{{> arrecStats placar=placar}}</div>
-        {{#if campea}}{{#unless aberta}}
-          <div class="arr-campea">
-            <span class="arr-campea-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
-            <span><small>Equipe campeã</small><strong>{{campea.info.nome}} · {{campea.pct}}% da meta</strong></span>
-          </div>
-        {{/unless}}{{/if}}
-      </div>
-
-      {{#if aberta}}
-        <div class="pn-sec">
-          <div class="pn-sec-tit">Lançar cestas entregues</div>
-          <form class="adm-camp arr-lancar" action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/lancar" method="POST" data-arr-lancar novalidate>
-            <input type="hidden" name="_csrf" value="{{csrfToken}}">
-            <div class="arr-ops" role="radiogroup" aria-label="Equipe">
-              {{#each placar.equipes}}
-                <label class="arr-op">
-                  <input type="radio" name="setor" value="{{this.setor}}" required>
-                  <span class="arr-op-ic" aria-hidden="true">{{{this.info.icone}}}</span>
-                  <span class="arr-op-txt">{{this.info.sigla}}</span>
-                </label>
-              {{/each}}
-            </div>
-            <div class="arr-lancar-lin">
-              <div class="arr-passo" data-arr-passo>
-                <button type="button" class="arr-passo-btn" data-arr-menos aria-label="Menos uma cesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-                <input type="number" name="cestas" inputmode="numeric" min="1" max="500" value="1" aria-label="Quantas cestas">
-                <button type="button" class="arr-passo-btn" data-arr-mais aria-label="Mais uma cesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-              </div>
-              <span class="arr-lancar-un">cesta(s)</span>
-            </div>
-            <label class="ed-campo com-ic arr-obs">
-              <span class="ed-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-              <span class="ed-rot">Observação</span>
-              <input type="text" name="observacao" maxlength="160" autocomplete="off" placeholder="Opcional: quem entregou, o que veio" enterkeyhint="send">
-            </label>
-            <button type="submit" class="btn btn-primario adm-camp-btn" data-arr-lancar-btn disabled>Lançar cestas</button>
-          </form>
-        </div>
-      {{/if}}
-
       <div class="pn-sec">
-        <div class="pn-sec-tit">{{#if aberta}}Placar{{else}}Resultado final{{/if}}</div>
-        <div class="adm-camp arr-placar-card" data-placar>{{> arrecPlacar equipes=placar.equipes}}</div>
+        <div class="pn-sec-tit">Por setor</div>
+        <div class="adm-camp arr-resumo-card">{{> arrecResumo resumo=resumo}}</div>
       </div>
 
       <div class="pn-sec">
-        <div class="pn-sec-tit">Lançamentos</div>
-        <div class="adm-lista" data-arr-doacoes>
-          {{#each doacoes}}{{> arrecDoacao this aberta=../aberta id_campanha=../campanha.id_campanha csrfToken=@root.csrfToken}}{{/each}}
-          <div class="adm-vazio" data-arr-doacoes-vazio{{#if doacoes.length}} hidden{{/if}}>
+        <div class="pn-sec-tit">Doações · {{doacoes.length}}</div>
+        <div class="adm-lista" data-adm-sai>
+          {{#each doacoes}}{{> arrecDoacao this}}{{/each}}
+          <div class="adm-vazio" data-adm-vazio{{#if doacoes.length}} hidden{{/if}}>
             <span class="adm-vazio-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/></svg></span>
-            <strong>Nenhuma cesta lançada ainda</strong>
-            <small>{{#if aberta}}Quando uma equipe entregar, lance aqui em cima.{{else}}Esta campanha terminou sem lançamentos.{{/if}}</small>
+            <strong>Nenhuma doação ainda</strong>
+            <small>{{#if aberta}}Quando alguém registrar a foto e os kg no painel, aparece aqui.{{else}}Esta campanha terminou sem doações.{{/if}}</small>
           </div>
         </div>
       </div>
@@ -170,7 +115,7 @@
       <div class="pn-sec">
         <div class="pn-lista">
           <form action="/admin/campanhas/{{campanha.id_campanha}}/encerrar" method="POST"
-            data-confirmar="Encerrar a campanha &quot;{{campanha.nome}}&quot;?" data-confirmar-sub="O placar fica como está e vira o resultado final. Isso não pode ser desfeito." data-confirmar-ok="Encerrar">
+            data-confirmar="Encerrar a campanha &quot;{{campanha.nome}}&quot;?" data-confirmar-sub="Ninguém registra mais doações e os grupos das equipes viram grupos comuns. Isso não pode ser desfeito." data-confirmar-ok="Encerrar">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
             <button type="submit" class="pn-linha adm-ed-perigo">
               <span class="pn-linha-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></svg></span>

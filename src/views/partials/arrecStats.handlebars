@@ -1,9 +1,0 @@
-{{! Números gerais da arrecadação: cestas arrecadadas, meta do escritório e quanto já foi (barra geral). }}
-<div class="arr-geral">
-  <div class="arr-geral-num">
-    <strong>{{placar.cestas}}</strong>
-    <span>de {{placar.meta}} cesta{{#unless (eq placar.meta 1)}}s{{/unless}} arrecadada{{#unless (eq placar.meta 1)}}s{{/unless}}</span>
-    <b>{{placar.pct}}%</b>
-  </div>
-  <span class="arr-barra arr-barra-g" aria-hidden="true"><i style="width: {{porcento placar.cestas placar.meta}}%"></i></span>
-</div>

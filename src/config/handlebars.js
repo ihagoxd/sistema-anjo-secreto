@@ -250,7 +250,7 @@ const helpers = {
       AVISO_PUBLICADO: 'Republicou aviso', AVISO_DESATIVADO: 'Desativou aviso',
       TEMA_ALTERADO: 'Trocou o tema da rede',
       SETOR_DEFINIDO: 'Definiu o setor de alguém',
-      ARRECADACAO_INICIADA: 'Começou a arrecadação', CESTAS_LANCADAS: 'Lançou cestas', CESTAS_DESFEITAS: 'Desfez lançamento de cestas',
+      ARRECADACAO_INICIADA: 'Começou a arrecadação', DOACAO_REMOVIDA: 'Removeu uma doação da arrecadação',
     };
     return mapa[acao] || acao;
   },

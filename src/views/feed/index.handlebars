@@ -3,7 +3,8 @@
     {{! Puxar para atualizar (celular): o indicador desce com o dedo e gira enquanto busca }}
     <div class="ptr" data-ptr aria-hidden="true"><span class="feed-spinner"></span></div>
     {{! Faixa do tema da rede (ex.: Mês das Crianças) — só quando o admin ativa um tema com faixa }}
-    {{> temaBanner}}
+    {{! Durante a arrecadação de cestas a faixa do tema (ex.: cartinha do Natal) sai: no topo fica só o card da campanha }}
+    {{#unless arrFeed}}{{> temaBanner}}{{/unless}}
     {{#if arrFeed}}
       {{! Arrecadação de cestas em andamento: prazo (contagem regressiva), a cesta completa, o total ao vivo e o atalho para doar }}
       <a class="arr-feed-prazo" href="/participante#arrecadacao">

@@ -4814,20 +4814,48 @@ html.mini .tema-banner { animation: none !important; }
 .adm-tipo:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent-ring); }
 /* Setor da pessoa (Editar usuário): grade de opções com ícone, sigla e nome do setor */
 .adm-setores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 6px; }
-.adm-setor { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; min-width: 0; transition: border-color 0.15s, background 0.15s; }
+.adm-setor { position: relative; display: flex; align-items: center; gap: 9px; padding: 9px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; min-width: 0; transition: border-color 0.15s, background 0.15s; }
 .adm-setor input { position: absolute; opacity: 0; pointer-events: none; }
-.adm-setor-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--surface-2); color: var(--text-soft); transition: background 0.15s, color 0.15s; }
+.adm-setor-ic { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 16px; background: var(--surface-2); color: var(--accent-strong); transition: background 0.15s, color 0.15s; }
 .adm-setor-txt { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .adm-setor-txt strong { font-size: 13.5px; letter-spacing: 0.02em; }
 .adm-setor-txt small { font-size: 12px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adm-setor:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .adm-setor:has(input:checked) .adm-setor-ic { background: var(--accent); color: var(--on-accent, #fff); }
 .adm-setor:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent-ring); }
+.adm-setor-sem { border-style: dashed; }
+.adm-setor-sem:has(input:checked) { border-style: solid; }
 .adm-setores-ajuda { display: block; margin-bottom: 14px; }
 @media (min-width: 600px) { .adm-setores { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Selo do setor (lista de usuários, equipes): sigla curta com o ícone */
 .setor-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.6; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-strong); vertical-align: 1px; }
 .setor-chip .setor-ic { font-size: 12px; }
+/* Admin → Setores: a pílula do setor na linha da pessoa (ícone + sigla, todas da mesma largura para a
+   coluna ficar alinhada). Tocar abre a folha com os setores. Sem setor: tracejada, chamando para definir */
+.setor-sel { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; width: 104px; padding: 5px 9px 5px 5px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.03em; cursor: pointer; transition: opacity 0.15s, border-color 0.15s, transform 0.18s var(--ease-spring); }
+.setor-sel:active { transform: scale(0.95); }
+.setor-sel-ic { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: var(--accent); color: var(--on-accent, #fff); }
+.setor-sel-txt { flex: 1; text-align: left; }
+.setor-sel-seta { flex-shrink: 0; color: var(--text-faint); }
+.setor-sel.vazio { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: transparent; color: var(--accent-strong); font-weight: 600; letter-spacing: 0; }
+.setor-sel.vazio .setor-sel-ic { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-strong); }
+.setor-sel.salvando { opacity: 0.5; pointer-events: none; }
+.setor-sel:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-ring); }
+/* Folha "Setor de Fulano": os sete setores em cartões (2 por linha), o atual marcado; "Sem setor" embaixo */
+.setor-folha .setor-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 0 6px; }
+.setor-op { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; padding: 9px; border: 1.5px solid var(--line); border-radius: 14px; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.18s var(--ease-spring); }
+.setor-op:hover { background: var(--hover); }
+.setor-op:active { transform: scale(0.97); }
+.setor-op-ic { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 16px; background: var(--surface-2); color: var(--accent-strong); transition: background 0.15s, color 0.15s; }
+.setor-op-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.setor-op-txt strong { font-size: 14px; letter-spacing: 0.03em; }
+.setor-op-txt small { font-size: 12px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.setor-op-ok { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%; display: none; place-items: center; background: var(--accent); color: var(--on-accent, #fff); }
+.setor-op.atual { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.setor-op.atual .setor-op-ic { background: var(--accent); color: var(--on-accent, #fff); }
+.setor-op.atual .setor-op-ok { display: grid; }
+.setor-op-sem { border-style: dashed; }
+.setor-op-sem.atual { border-style: solid; }
 .adm-folha-ok { width: 100%; min-height: 46px; border-radius: 999px; font-size: 15.5px; font-weight: 700; }
 .adm-folha-ok.enviando { opacity: 0.6; pointer-events: none; }
 .adm-op-quem { display: flex; align-items: center; gap: 12px; padding: 4px 2px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
@@ -4908,6 +4936,8 @@ html.mini .tema-banner { animation: none !important; }
 .adm-ed-perfil:hover { background: var(--hover); color: var(--text); }
 .adm-ed-sec { padding: 18px 16px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-faint); }
 .adm-ed-tipos { margin: 0 16px; }
+.adm-ed .adm-setores { margin: 4px 16px 6px; }
+.adm-ed .adm-setores-ajuda { margin: 0 16px 14px; }
 .adm-tipo:has(input:disabled) { cursor: default; opacity: 0.75; }
 .adm-ed-acoes { margin: 0 16px; }
 .pn-linha.adm-ed-perigo, .pn-linha.adm-ed-perigo .pn-linha-ic { color: var(--st-vermelho); }

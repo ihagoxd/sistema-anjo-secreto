@@ -245,6 +245,7 @@ const helpers = {
       AVISO_CRIADO: 'Criou aviso', AVISO_EDITADO: 'Editou aviso', AVISO_EXCLUIDO: 'Excluiu aviso',
       AVISO_PUBLICADO: 'Republicou aviso', AVISO_DESATIVADO: 'Desativou aviso',
       TEMA_ALTERADO: 'Trocou o tema da rede',
+      SETOR_DEFINIDO: 'Definiu o setor de alguém',
     };
     return mapa[acao] || acao;
   },

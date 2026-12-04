@@ -8500,6 +8500,95 @@
     marcar();
   });
 
+  /* ---------- Admin → Setores: o seletor da linha grava na hora; os chips filtram e contam ---------- */
+  (function () {
+    var tela = document.querySelector('[data-adm-setores]');
+    if (!tela) return;
+    var filtro = '', termo = '';
+    var buscaIn = tela.querySelector('[data-setores-busca]'), buscaX = tela.querySelector('[data-setores-busca-x]');
+    function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
+    function semAcento(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function aplicar() {
+      var n = 0;
+      tela.querySelectorAll('[data-setor-pessoa]').forEach(function (el) {
+        var s = el.getAttribute('data-setor') || '';
+        var ok = (!filtro || (filtro === '-' ? !s : s === filtro))
+          && (!termo || semAcento(el.getAttribute('data-nome') + ' ' + el.getAttribute('data-login')).indexOf(termo) >= 0);
+        el.hidden = !ok; if (ok) n++;
+      });
+      tela.querySelector('[data-setores-vazio]').hidden = n > 0;
+    }
+    function contar() {
+      var c = {};
+      tela.querySelectorAll('[data-setor-pessoa]').forEach(function (el) { var s = el.getAttribute('data-setor') || '-'; c[s] = (c[s] || 0) + 1; });
+      tela.querySelectorAll('[data-setores-n]').forEach(function (x) { x.textContent = c[x.getAttribute('data-setores-n')] || 0; });
+      var sem = tela.querySelector('[data-setores-filtro="-"]'); if (sem) sem.classList.toggle('alerta', !!c['-']);
+    }
+    tela.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-setores-filtro]'); if (!c) return;
+      filtro = c.getAttribute('data-setores-filtro');
+      tela.querySelectorAll('[data-setores-filtro]').forEach(function (x) { x.classList.toggle('ativo', x === c); });
+      c.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      aplicar();
+    });
+    if (buscaIn) buscaIn.addEventListener('input', function () {
+      termo = semAcento(buscaIn.value.trim()).replace(/^@/, ''); buscaX.hidden = !buscaIn.value; aplicar();
+    });
+    if (buscaX) buscaX.addEventListener('click', function () { buscaIn.value = ''; termo = ''; buscaX.hidden = true; aplicar(); buscaIn.focus(); });
+    // Tocar na pílula abre a folha "Setor de Fulano" com os setores em cartões; escolher grava na hora.
+    // A pessoa continua visível mesmo se sair do filtro (a lista só se reorganiza no próximo toque num
+    // filtro), para dar para ver o que mudou.
+    var tpl = tela.querySelector('[data-setores-opcoes]'), folha = null, linhaAberta = null;
+    function montarFolha() {
+      folha = document.createElement('div');
+      folha.className = 'modal sheet-share'; folha.hidden = true; folha.setAttribute('aria-hidden', 'true');
+      folha.innerHTML = '<div class="modal-card share-card comp-mais-card adm-folha setor-folha">'
+        + '<div class="sheet-cab sempre"><span class="sheet-grab" aria-hidden="true"></span><span class="sheet-titulo">Setor</span>'
+        + '<button type="button" class="sheet-x" data-fechar-modal aria-label="Fechar">&times;</button></div>'
+        + '<div class="adm-op-quem"></div><div class="setor-folha-ops"></div></div>';
+      folha.querySelector('.setor-folha-ops').appendChild(tpl.content.cloneNode(true));
+      document.body.appendChild(folha);
+      folha.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-setor-op]'); if (!b || !linhaAberta) return;
+        fecharModal(folha);
+        salvar(linhaAberta, b);
+      });
+    }
+    tela.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-setor-abrir]'); if (!b) return;
+      if (!folha) montarFolha();
+      linhaAberta = b.closest('[data-setor-pessoa]');
+      var atual = linhaAberta.getAttribute('data-setor') || '';
+      folha.querySelectorAll('[data-setor-op]').forEach(function (o) { o.classList.toggle('atual', o.getAttribute('data-setor-op') === atual); });
+      var av = linhaAberta.querySelector('.adm-av'), nome = linhaAberta.getAttribute('data-nome');
+      var quem = folha.querySelector('.adm-op-quem');
+      quem.innerHTML = '<span class="adm-av">' + (av ? av.innerHTML : '') + '</span><div><strong></strong><small></small></div>';
+      quem.querySelector('strong').textContent = 'Setor de ' + String(nome).split(/\s+/)[0];
+      quem.querySelector('small').textContent = 'Na arrecadação, cada setor vira uma equipe';
+      abrirModal(folha);
+    });
+    function salvar(linha, op) {
+      var rot = linha.querySelector('[data-setor-abrir]'), novo = op.getAttribute('data-setor-op');
+      if (novo === (linha.getAttribute('data-setor') || '')) return;
+      rot.classList.add('salvando');
+      fetch(rot.getAttribute('data-url'), { method: 'POST', body: new URLSearchParams({ _csrf: csrf(), setor: novo }),
+        headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json', 'X-CSRF-Token': csrf() } })
+        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+        .then(function (d) {
+          if (!d || !d.ok) { if (window.toast) window.toast((d && d.erro) || 'Não foi possível salvar.'); return; }
+          linha.setAttribute('data-setor', d.setor || '');
+          rot.classList.toggle('vazio', !d.setor);
+          var ic = rot.querySelector('.setor-sel-ic');
+          ic.innerHTML = d.setor ? op.querySelector('.setor-op-ic').innerHTML : "<svg width=\"1em\" height=\"1em\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"/><line x1=\"5\" y1=\"12\" x2=\"19\" y2=\"12\"/></svg>";
+          rot.querySelector('.setor-sel-txt').textContent = d.setor ? op.getAttribute('data-sigla') : 'Definir';
+          contar();
+          if (window.toast && d.msg) window.toast(d.msg);
+        })
+        .catch(function () { if (window.toast) window.toast('Sem conexão. Tente de novo.'); })
+        .finally(function () { rot.classList.remove('salvando'); });
+    }
+  })();
+
   /* ---------- Painel do admin fluido: ações sem recarregar ([data-adm-form] e a folha ⋯),
      busca e filtros de usuários na hora, novo usuário numa folha. O servidor devolve
      { ok, msg, erro, aviso, html, resumo }: a linha da pessoa já pronta e as contagens. ---------- */

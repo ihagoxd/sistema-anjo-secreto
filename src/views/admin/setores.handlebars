@@ -1,0 +1,66 @@
+{{! Setores como lista de app: cada participante com o seletor do setor na linha, que grava na hora
+    (sem botão de salvar). Os chips de cima filtram e contam quem está em cada setor; "Sem setor" acende
+    quando alguém ainda ficaria fora das equipes da campanha de arrecadação. }}
+<div class="adm adm-setores-tela" data-adm-setores>
+  <header class="adm-cab">
+    <a class="adm-cab-btn adm-cab-voltar" href="/admin/usuarios" aria-label="Voltar para os usuários"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></a>
+    <div class="adm-cab-txt">
+      <h1>Setores</h1>
+      <small>Na campanha de arrecadação, cada setor vira uma equipe</small>
+    </div>
+  </header>
+
+  <div class="direct-busca adm-busca">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" placeholder="Pesquisar por nome ou @usuário" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Pesquisar pessoas" data-setores-busca>
+    <button type="button" class="direct-busca-x" data-setores-busca-x aria-label="Limpar" hidden>&times;</button>
+  </div>
+
+  <nav class="adm-chips" aria-label="Filtrar por setor" data-adm-chips>
+    <button type="button" class="chip ativo" data-setores-filtro="">Todos <span class="chip-n">{{total}}</span></button>
+    <button type="button" class="chip{{#if semSetor}} alerta{{/if}}" data-setores-filtro="-">Sem setor <span class="chip-n" data-setores-n="-">{{semSetor}}</span></button>
+    {{#each setores}}
+      <button type="button" class="chip" data-setores-filtro="{{this.chave}}" title="{{this.nome}}">{{this.sigla}} <span class="chip-n" data-setores-n="{{this.chave}}">{{this.n}}</span></button>
+    {{/each}}
+  </nav>
+
+  <div class="adm-lista" data-setores-lista>
+    {{#each pessoas}}
+      <div class="adm-pessoa" data-setor-pessoa="{{this.id_usuario}}" data-setor="{{this.setor}}" data-nome="{{this.nome}}" data-login="{{this.usuario}}">
+        <a class="adm-pessoa-link" href="/admin/usuarios/{{this.id_usuario}}/editar">
+          <span class="adm-av" aria-hidden="true">{{#if this.foto_perfil}}<img src="{{this.foto_perfil}}" alt="" loading="lazy">{{else}}{{inicial this.nome}}{{/if}}</span>
+          <span class="adm-pessoa-txt">
+            <strong>{{this.nome}}</strong>
+            <small>@{{this.usuario}}</small>
+          </span>
+        </a>
+        <button type="button" class="setor-sel{{#unless this.setor}} vazio{{/unless}}" data-setor-abrir data-url="/admin/usuarios/{{this.id_usuario}}/setor" aria-label="Setor de {{this.nome}}">
+          {{#with (setorInfo this.setor)}}<span class="setor-sel-ic" aria-hidden="true">{{{this.icone}}}</span><span class="setor-sel-txt">{{this.sigla}}</span>{{else}}<span class="setor-sel-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span class="setor-sel-txt">Definir</span>{{/with}}
+          <svg class="setor-sel-seta" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+    {{/each}}
+  </div>
+  {{! Opções da folha de escolha (o ui.js copia para a folha e marca o setor atual) }}
+  <template data-setores-opcoes>
+    <div class="setor-grade">
+      {{#each setores}}
+        <button type="button" class="setor-op" data-setor-op="{{this.chave}}" data-sigla="{{this.sigla}}">
+          <span class="setor-op-ic" aria-hidden="true">{{{this.icone}}}</span>
+          <span class="setor-op-txt"><strong>{{this.sigla}}</strong><small>{{this.nome}}</small></span>
+          <span class="setor-op-ok" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        </button>
+      {{/each}}
+      <button type="button" class="setor-op setor-op-sem" data-setor-op="" data-sigla="">
+        <span class="setor-op-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+        <span class="setor-op-txt"><strong>Sem setor</strong><small>Sem equipe</small></span>
+        <span class="setor-op-ok" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+      </button>
+    </div>
+  </template>
+  <div class="adm-vazio" data-setores-vazio{{#if pessoas.length}} hidden{{/if}}>
+    <span class="adm-vazio-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+    <strong>Ninguém por aqui</strong>
+    <small>{{#if pessoas.length}}Nenhuma pessoa neste filtro.{{else}}Ainda não há participantes ativos.{{/if}}</small>
+  </div>
+</div>

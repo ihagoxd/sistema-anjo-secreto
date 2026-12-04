@@ -37,6 +37,9 @@ router.post('/usuarios/:id_usuario/inativar', usuarioCtrl.postInativar);
 router.post('/usuarios/:id_usuario/ativar', usuarioCtrl.postAtivar);
 router.post('/usuarios/:id_usuario/excluir', usuarioCtrl.postExcluir);
 router.post('/usuarios/:id_usuario/resetar-senha', usuarioCtrl.postResetarSenha);
+// Setores (cada setor vira uma equipe na campanha de arrecadação)
+router.get('/setores', usuarioCtrl.getSetores);
+router.post('/usuarios/:id_usuario/setor', usuarioCtrl.postSetor);
 
 // Avisos (cards da administração na tela de todo mundo)
 router.get('/avisos', avisoCtrl.getAdmin);

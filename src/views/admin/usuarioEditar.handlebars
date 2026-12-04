@@ -60,13 +60,9 @@
       {{/if}}
     </div>
     {{! Setor da pessoa: na campanha de arrecadação cada setor vira uma equipe (admin não entra) }}
+    {{#if (eq alvo.tipo_usuario "PARTICIPANTE")}}
     <div class="adm-ed-sec">Setor</div>
     <div class="adm-setores" role="radiogroup" aria-label="Setor">
-      <label class="adm-setor">
-        <input type="radio" name="setor" value=""{{#unless alvo.setor}} checked{{/unless}}>
-        <span class="adm-setor-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
-        <span class="adm-setor-txt"><strong>Sem setor</strong><small>Fora das equipes</small></span>
-      </label>
       {{#each setores}}
         <label class="adm-setor">
           <input type="radio" name="setor" value="{{this.chave}}"{{#if (eq this.chave ../alvo.setor)}} checked{{/if}}>
@@ -74,8 +70,14 @@
           <span class="adm-setor-txt"><strong>{{this.sigla}}</strong><small>{{this.nome}}</small></span>
         </label>
       {{/each}}
+      <label class="adm-setor adm-setor-sem">
+        <input type="radio" name="setor" value=""{{#unless alvo.setor}} checked{{/unless}}>
+        <span class="adm-setor-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+        <span class="adm-setor-txt"><strong>Sem setor</strong><small>Sem equipe</small></span>
+      </label>
     </div>
-    <small class="ed-ajuda adm-setores-ajuda">Na campanha de arrecadação, cada setor vira uma equipe. Administradores não entram nas equipes.</small>
+    <small class="ed-ajuda adm-setores-ajuda">Na campanha de arrecadação, cada setor vira uma equipe.</small>
+    {{/if}}
   </form>
 
   {{#unless ehProprio}}

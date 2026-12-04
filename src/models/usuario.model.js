@@ -89,6 +89,27 @@ async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null }
   return res.rows[0];
 }
 
+// Tela Setores do admin: participantes aprovados e ativos, com o setor de cada um
+async function listarParaSetores() {
+  const res = await db.query(
+    `SELECT id_usuario, nome, usuario, foto_perfil, setor FROM usuarios
+      WHERE status = 'APROVADO' AND ativo = TRUE AND tipo_usuario = 'PARTICIPANTE'
+      ORDER BY lower(nome)`
+  );
+  return res.rows;
+}
+
+// Muda só o setor (participante). Devolve a pessoa com o setor anterior, ou null se não achou.
+async function definirSetor(idUsuario, setor) {
+  const res = await db.query(
+    `UPDATE usuarios u SET setor = $2 FROM (SELECT id_usuario, setor AS anterior FROM usuarios WHERE id_usuario = $1) a
+      WHERE u.id_usuario = a.id_usuario AND u.tipo_usuario = 'PARTICIPANTE'
+      RETURNING u.id_usuario, u.nome, u.usuario, u.setor, a.anterior`,
+    [idUsuario, setor]
+  );
+  return res.rows[0] || null;
+}
+
 // Ativa/inativa o usuário E espelha nas campanhas abertas (rascunho/em andamento):
 // o participante inativo fica fora do próximo sorteio/refazer e das contagens.
 async function definirAtivo(idUsuario, ativo) {
@@ -383,6 +404,8 @@ async function excluir(idUsuario) {
 }
 
 module.exports = {
+  listarParaSetores,
+  definirSetor,
   buscarPorUsuario,
   buscarPorId,
   listarTodos,

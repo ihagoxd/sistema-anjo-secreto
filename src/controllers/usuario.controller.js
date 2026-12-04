@@ -5,7 +5,8 @@ const { buscarPorId } = require('../models/usuario.model');
 const { semAcentoJs } = require('../config/db');
 const { registrarLog } = require('../services/log.service');
 const { responder, renderizar, ehFetch } = require('../utils/responder');
-const { SETORES } = require('../config/setores');
+const { SETORES, porChave: porSetor, chaveValida: chaveSetor } = require('../config/setores');
+const usuarioModel = require('../models/usuario.model');
 
 const MSG = {
   NOME: 'Informe o nome completo.',
@@ -155,6 +156,38 @@ async function postEditar(req, res, next) {
   }
 }
 
+// ---------- Setores: o setor de cada participante numa lista só (vira a equipe na arrecadação) ----------
+async function getSetores(req, res, next) {
+  try {
+    const pessoas = await usuarioModel.listarParaSetores();
+    const contagem = Object.fromEntries(SETORES.map((s) => [s.chave, 0]));
+    let semSetor = 0;
+    pessoas.forEach((p) => { if (contagem[p.setor] !== undefined) contagem[p.setor]++; else semSetor++; });
+    res.render('admin/setores', {
+      titulo: 'Setores', pagina: 'adm-setores', pessoas, semSetor, total: pessoas.length,
+      setores: SETORES.map((s) => ({ ...s, n: contagem[s.chave] })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function postSetor(req, res, next) {
+  try {
+    const setor = chaveSetor(req.body.setor);
+    const r = await usuarioModel.definirSetor(req.params.id_usuario, setor);
+    if (!r) return responder(req, res, { ok: false, erro: 'Só participantes ativos têm setor.', destino: '/admin/setores' });
+    if (r.anterior !== r.setor) {
+      await registrarLog({ idUsuario: req.session.usuario.id_usuario, acao: 'SETOR_DEFINIDO', descricao: `${r.usuario}: ${r.anterior || 'sem setor'} → ${r.setor || 'sem setor'}`, entidade: 'usuario', idReferencia: r.id_usuario, ip: req.ip });
+    }
+    const info = porSetor(r.setor);
+    const primeiro = String(r.nome).trim().split(/\s+/)[0];
+    responder(req, res, { msg: info ? `${primeiro} agora é do ${info.sigla}` : `${primeiro} ficou sem setor`, destino: '/admin/setores', dados: { setor: r.setor, anterior: r.anterior } });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ---------- Ativar / inativar ----------
 async function postInativar(req, res, next) {
   try {
@@ -235,4 +268,4 @@ async function postResetarSenha(req, res, next) {
   }
 }
 
-module.exports = { linhaAtualizada, paraLinha, getLista, postCriar, getEditar, postEditar, postInativar, postAtivar, postExcluir, postResetarSenha };
+module.exports = { linhaAtualizada, paraLinha, getLista, postCriar, getEditar, postEditar, postInativar, postAtivar, postExcluir, postResetarSenha, getSetores, postSetor };

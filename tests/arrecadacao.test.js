@@ -4,7 +4,7 @@
 // Rodar com: npm test   (node --test)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { lerKg, formatarKg } = require('../src/config/arrecadacao');
+const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo } = require('../src/config/arrecadacao');
 
 test('lê o peso com vírgula, ponto ou com "kg" no fim', () => {
   assert.strictEqual(lerKg('2,5'), 2.5);
@@ -36,4 +36,36 @@ test('formata no jeito brasileiro', () => {
   assert.strictEqual(formatarKg(3), '3 kg');
   assert.strictEqual(formatarKg(0.25), '0,25 kg');
   assert.strictEqual(formatarKg(1250.5), '1.250,5 kg');
+});
+
+test('prazo: contagem regressiva até o dia 15', () => {
+  const p = prazoInfo('2026-12-15', '2026-12-01', '2026-12-04');
+  assert.strictEqual(p.faltam, 11);
+  assert.strictEqual(p.estado, 'longe');
+  assert.strictEqual(p.contagem, 'Faltam 11 dias');
+  assert.strictEqual(p.semana, 'terça');
+  assert.strictEqual(p.mes, 'DEZ');
+  assert.strictEqual(p.dataTxt, '15 de dezembro');
+  assert.strictEqual(p.pct, 27);
+});
+
+test('prazo: reta final, último dia e prazo encerrado', () => {
+  assert.strictEqual(prazoInfo('2026-12-15', null, '2026-12-13').estado, 'perto');
+  assert.strictEqual(prazoInfo('2026-12-15', null, '2026-12-14').contagem, 'Amanhã é o último dia');
+  const hoje = prazoInfo('2026-12-15', '2026-12-01', '2026-12-15');
+  assert.strictEqual(hoje.estado, 'hoje');
+  assert.strictEqual(hoje.numero, null);
+  const fim = prazoInfo('2026-12-15', '2026-12-01', '2026-12-16');
+  assert.strictEqual(fim.estado, 'fim');
+  assert.strictEqual(fim.pct, 100);
+  assert.strictEqual(prazoInfo(null), null);
+});
+
+test('prazo: data do formulário e prazo padrão (dia 15)', () => {
+  assert.strictEqual(lerData('2026-12-15'), '2026-12-15');
+  assert.strictEqual(lerData('2026-02-30'), null);
+  assert.strictEqual(lerData('15/12/2026'), null);
+  assert.strictEqual(prazoPadrao('2026-12-04'), '2026-12-15');
+  assert.strictEqual(prazoPadrao('2026-12-15'), '2026-12-15');
+  assert.strictEqual(prazoPadrao('2026-12-20'), '2027-01-15');
 });

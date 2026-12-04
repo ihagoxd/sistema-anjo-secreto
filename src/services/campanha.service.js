@@ -11,11 +11,12 @@ function nomeValido(nome) {
 }
 
 const { porChave: temaPorChave } = require('../config/temas');
+const { lerData, prazoPadrao } = require('../config/arrecadacao');
 function temaValido(chave) { return temaPorChave(String(chave || '')) ? String(chave) : null; }
 
 const TIPOS = ['ANJO', 'ARRECADACAO'];
 
-async function criarCampanha({ nome, descricao, tema, tipo }) {
+async function criarCampanha({ nome, descricao, tema, tipo, prazo }) {
   if (!nomeValido(nome)) return { ok: false, motivo: 'NOME' };
   // Uma rodada por vez: se já existe campanha em aberto (rascunho ou em andamento),
   // não cria outra — devolve a aberta para o admin continuar de onde parou.
@@ -27,11 +28,13 @@ async function criarCampanha({ nome, descricao, tema, tipo }) {
     descricao: descricao ? String(descricao).trim() : null,
     tema: temaValido(tema) || 'padrao',
     tipo: TIPOS.includes(tipo) ? tipo : 'ANJO',
+    // Arrecadação já nasce com prazo (dia 15); o admin muda em "Dados da campanha"
+    prazo: tipo === 'ARRECADACAO' ? (lerData(prazo) || prazoPadrao()) : null,
   });
   return { ok: true, campanha: nova };
 }
 
-async function editarCampanha(idCampanha, { nome, descricao, tema }) {
+async function editarCampanha(idCampanha, { nome, descricao, tema, prazo }) {
   const c = await campanhaModel.buscarPorId(idCampanha);
   if (!c) return { ok: false, motivo: 'NAO_ENCONTRADA' };
   if (c.status === 'ENCERRADA') return { ok: false, motivo: 'ENCERRADA' };
@@ -40,8 +43,9 @@ async function editarCampanha(idCampanha, { nome, descricao, tema }) {
     nome: String(nome).trim(),
     descricao: descricao ? String(descricao).trim() : null,
     tema: temaValido(tema),
+    prazo: lerData(prazo),
   });
-  return { ok: true, campanha: atualizada };
+  return { ok: true, campanha: atualizada, prazoMudou: (atualizada.prazo || null) !== (c.prazo || null) };
 }
 
 async function encerrarCampanha(idCampanha) {

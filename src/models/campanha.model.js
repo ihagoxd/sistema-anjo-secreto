@@ -5,21 +5,21 @@
  */
 const db = require('../config/db');
 
-const COLUNAS = `id_campanha, nome, descricao, tema, tipo, status, criado_em, atualizado_em, encerrado_em`;
+const COLUNAS = `id_campanha, nome, descricao, tema, tipo, to_char(prazo, 'YYYY-MM-DD') AS prazo, status, criado_em, atualizado_em, encerrado_em`;
 
-async function criar({ nome, descricao, tema = null, tipo = 'ANJO' }) {
+async function criar({ nome, descricao, tema = null, tipo = 'ANJO', prazo = null }) {
   const res = await db.query(
-    `INSERT INTO campanhas (nome, descricao, tema, tipo, status) VALUES ($1, $2, $3, $4, 'RASCUNHO')
+    `INSERT INTO campanhas (nome, descricao, tema, tipo, prazo, status) VALUES ($1, $2, $3, $4, $5, 'RASCUNHO')
      RETURNING ${COLUNAS}`,
-    [nome, descricao, tema, tipo]
+    [nome, descricao, tema, tipo, prazo]
   );
   return res.rows[0];
 }
 
-async function atualizar(idCampanha, { nome, descricao, tema = null }) {
+async function atualizar(idCampanha, { nome, descricao, tema = null, prazo = null }) {
   const res = await db.query(
-    `UPDATE campanhas SET nome = $2, descricao = $3, tema = COALESCE($4, tema) WHERE id_campanha = $1 RETURNING ${COLUNAS}`,
-    [idCampanha, nome, descricao, tema]
+    `UPDATE campanhas SET nome = $2, descricao = $3, tema = COALESCE($4, tema), prazo = COALESCE($5::date, prazo) WHERE id_campanha = $1 RETURNING ${COLUNAS}`,
+    [idCampanha, nome, descricao, tema, prazo]
   );
   return res.rows[0];
 }

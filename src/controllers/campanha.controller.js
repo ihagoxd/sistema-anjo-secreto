@@ -156,18 +156,19 @@ async function getDetalhe(req, res, next) {
 
 async function postEditar(req, res, next) {
   try {
-    const r = await campanhaService.editarCampanha(req.params.id_campanha, { nome: req.body.nome, descricao: req.body.descricao, tema: req.body.tema });
+    const r = await campanhaService.editarCampanha(req.params.id_campanha, { nome: req.body.nome, descricao: req.body.descricao, tema: req.body.tema, prazo: req.body.prazo });
     const destino = `/admin/campanhas/${req.params.id_campanha}`;
     if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível salvar.', destino });
     await registrarLog({ idUsuario: req.session.usuario.id_usuario, acao: 'CAMPANHA_EDITADA', descricao: r.campanha.nome, entidade: 'campanha', idReferencia: r.campanha.id_campanha, ip: req.ip });
     const t = req.body.tema ? await ativarTemaDaCampanha(req, r.campanha.tema, true) : { mudou: false };
     // Tema novo muda o visual da rede inteira: a tela recarrega para já aparecer com ele.
     if (t.mudou) req.session.flash = { sucesso: `Campanha salva. Tema ${t.tema.nome} ativado para todo mundo.` };
+    else if (r.prazoMudou) req.session.flash = { sucesso: 'Campanha salva. O novo prazo já aparece para todo mundo.' };
     responder(req, res, {
       msg: 'Campanha salva',
       flash: `Campanha atualizada${t.mudou ? `. Tema ${t.tema.nome} ativado para todo mundo` : ''}.`,
       destino,
-      dados: { nome: r.campanha.nome, descricao: r.campanha.descricao || '', redirect: t.mudou ? destino : undefined },
+      dados: { nome: r.campanha.nome, descricao: r.campanha.descricao || '', redirect: t.mudou || r.prazoMudou ? destino : undefined },
     });
   } catch (err) {
     next(err);

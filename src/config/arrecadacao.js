@@ -4,6 +4,7 @@
  * Campanha de arrecadação de cestas básicas: o texto que explica a campanha, o que vai na cesta e a
  * leitura do peso que a pessoa digita ao registrar a doação. A conta final (kg por pessoa de cada
  * setor) é feita pessoalmente pela administração, então aqui não tem meta nem placar.
+ * O prazo (até quando juntar a cesta completa) vira a contagem regressiva do painel e do feed.
  * As funções são puras (testadas em tests/arrecadacao.test.js).
  */
 const ic = (p) => '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
@@ -29,6 +30,7 @@ const REGRAS = [
   'Comprou ou separou os alimentos? Tire uma foto e registre quantos quilos são.',
   'Entregue na administração. A conta final, kg por pessoa de cada setor, é feita lá, pessoalmente, para ser justa com equipes grandes e pequenas.',
   'Combine com a sua equipe no grupo da campanha, no Direct.',
+  'Quem não está em nenhuma equipe (TI e diretoria) acompanha o ranking de kg e também pode doar.',
 ];
 
 // Texto que já vem na descrição da campanha (o admin pode mudar)
@@ -60,4 +62,84 @@ function formatarKg(n) {
   return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`;
 }
 
-module.exports = { ITENS, NATAL, REGRAS, DESCRICAO_PADRAO, KG_MAX, lerKg, formatarKg };
+// ---------- Prazo: até quando o pessoal tem para juntar a cesta completa ----------
+const FUSO = 'America/Sao_Paulo';
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+// Dia (no fuso do escritório) de uma data/hora, como "AAAA-MM-DD"
+function diaISO(quando = new Date()) {
+  return new Date(quando).toLocaleDateString('en-CA', { timeZone: FUSO });
+}
+
+// "AAAA-MM-DD" válido → { a, m, d, t } (t = meia-noite UTC do dia); senão null
+function partes(iso) {
+  const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+  if (!r) return null;
+  const a = Number(r[1]); const m = Number(r[2]); const d = Number(r[3]);
+  const t = Date.UTC(a, m - 1, d);
+  const x = new Date(t);
+  if (x.getUTCFullYear() !== a || x.getUTCMonth() !== m - 1 || x.getUTCDate() !== d) return null;
+  return { a, m, d, t };
+}
+
+// Data do formulário ("2026-12-15") → a mesma string se for um dia de verdade; senão null
+function lerData(valor) {
+  return partes(valor) ? String(valor).trim() : null;
+}
+
+// Prazo de uma arrecadação nova: dia 15 deste mês (ou do próximo, se o dia 15 já passou)
+function prazoPadrao(hoje = diaISO()) {
+  const p = partes(hoje);
+  let a = p.a; let m = p.m;
+  if (p.d > 15) { m += 1; if (m > 12) { m = 1; a += 1; } }
+  return a + '-' + String(m).padStart(2, '0') + '-15';
+}
+
+/**
+ * Tudo que o card do prazo mostra: o dia (calendário), quantos dias faltam, a barra do tempo
+ * (do começo da campanha até o prazo) e o recado do momento. O dia do prazo ainda vale ("Hoje é o último dia").
+ * estado: longe | perto (3 dias ou menos) | hoje | fim
+ */
+function prazoInfo(prazo, inicio = null, hoje = diaISO()) {
+  const p = partes(prazo); const h = partes(hoje);
+  if (!p || !h) return null;
+  const faltam = Math.round((p.t - h.t) / DIA_MS);
+  let estado = 'longe';
+  if (faltam < 0) estado = 'fim';
+  else if (faltam === 0) estado = 'hoje';
+  else if (faltam <= 3) estado = 'perto';
+  const i = partes(inicio);
+  let pct = null;
+  if (i) {
+    const total = Math.max(1, Math.round((p.t - i.t) / DIA_MS) + 1);
+    const passou = total - Math.max(0, faltam);
+    pct = faltam < 0 ? 100 : Math.min(100, Math.max(4, Math.round((passou / total) * 100)));
+  }
+  const contagem = { fim: 'O prazo terminou', hoje: 'Hoje é o último dia' }[estado]
+    || (faltam === 1 ? 'Amanhã é o último dia' : 'Faltam ' + faltam + ' dias');
+  const chamada = {
+    longe: 'Dá tempo de juntar a cesta completa',
+    perto: 'Reta final: complete a cesta',
+    hoje: 'Entregue a cesta completa até o fim do dia',
+    fim: 'Agora a conta é feita pessoalmente',
+  }[estado];
+  return {
+    iso: String(prazo).trim(),
+    dia: String(p.d),
+    mes: MESES[p.m - 1].slice(0, 3).toUpperCase(),
+    dataTxt: p.d + ' de ' + MESES[p.m - 1],
+    semana: SEMANA[new Date(p.t).getUTCDay()],
+    curta: String(p.d).padStart(2, '0') + '/' + String(p.m).padStart(2, '0'),
+    faltam,
+    numero: faltam > 0 ? faltam : null,
+    numeroRot: faltam === 1 ? 'dia' : 'dias',
+    estado,
+    pct,
+    contagem,
+    chamada,
+  };
+}
+
+module.exports = { ITENS, NATAL, REGRAS, DESCRICAO_PADRAO, KG_MAX, lerKg, formatarKg, diaISO, lerData, prazoPadrao, prazoInfo };

@@ -165,6 +165,8 @@ async function getSetores(req, res, next) {
     pessoas.forEach((p) => { if (contagem[p.setor] !== undefined) contagem[p.setor]++; else semSetor++; });
     res.render('admin/setores', {
       titulo: 'Setores', pagina: 'adm-setores', pessoas, semSetor, total: pessoas.length,
+      // veio da criação da campanha de arrecadação: o voltar e o "Pronto" levam de volta para lá
+      voltarCampanha: req.query.voltar === 'campanha',
       setores: SETORES.map((s) => ({ ...s, n: contagem[s.chave] })),
     });
   } catch (err) {

@@ -10,7 +10,7 @@ const avisoModel = require('../models/aviso.model');
 const { porChave: temaPorChave } = require('../config/temas');
 const { responder } = require('../utils/responder');
 const arrecadacaoCtrl = require('./arrecadacao.controller');
-const { DESCRICAO_PADRAO } = require('../config/arrecadacao');
+const { DESCRICAO_PADRAO, prazoPadrao, prazoInfo } = require('../config/arrecadacao');
 
 // O tema escolhido para a campanha passa a valer para todo mundo (igual a Admin → Tema da rede).
 async function ativarTemaDaCampanha(req, chave, avisar) {
@@ -58,7 +58,13 @@ async function getLista(req, res, next) {
     // Campanha "em aberto" (rascunho ou em andamento): o botão de criar dá lugar ao atalho dela.
     const aberta = campanhas.find((c) => c.status !== 'ENCERRADA') || null;
     const temas = await temaService.listarParaAdmin();
+    // Arrecadação: antes de criar, o admin confere quantas pessoas tem em cada setor (e quem fica sem) e
+    // vai editar os setores; volta com ?tipo=ARRECADACAO e a escolha continua marcada
+    const arrSel = req.query.tipo === 'ARRECADACAO';
+    const previaArr = aberta ? null : await require('../services/arrecadacao.service').previa();
+    const prazoArr = prazoPadrao();
     res.render('admin/campanhas', {
+      arrSel, previaArr, prazoArr, prazoArrInfo: prazoInfo(prazoArr),
       titulo: 'Campanhas', campanhas, aberta, temas,
       sugestao: sugestaoNome('ANJO'), sugestaoArrec: sugestaoNome('ARRECADACAO'),
     });
@@ -78,6 +84,7 @@ async function postCriar(req, res, next) {
       descricao: req.body.descricao || (arrec ? DESCRICAO_PADRAO : null),
       tema: req.body.tema,
       tipo,
+      prazo: req.body.prazo,
     });
     if (!r.ok) {
       if (r.motivo === 'JA_EXISTE') {

@@ -8618,6 +8618,8 @@
       var r = e.target.closest('input[name="tipo"]');
       var alvo = nova.querySelector('[data-camp-nome]');
       if (r && alvo) alvo.textContent = r.getAttribute('data-nome') || '';
+      var arr = nova.querySelector('[data-camp-arr]');
+      if (r && arr) arr.hidden = r.value !== 'ARRECADACAO';
     });
 
     // Passo − / + do peso (meio quilo por toque)

@@ -91,7 +91,7 @@ async function iniciar(idCampanha, metaTotal, idAdmin) {
 // Placar da campanha (equipes ordenadas pela % da meta) e o total geral
 async function placar(idCampanha) {
   const linhas = await arrecadacaoModel.listarEquipes(idCampanha);
-  const equipes = conta.montarPlacar(linhas).map((e) => ({ ...e, info: porChave(e.setor) }));
+  const equipes = conta.montarPlacar(linhas).map((e) => ({ ...e, info: porChave(e.setor), barra: Math.min(e.pct, 100) }));
   const cestas = equipes.reduce((s, e) => s + e.cestas, 0);
   const meta = equipes.reduce((s, e) => s + e.meta, 0);
   return { equipes, cestas, meta, pct: meta ? Math.round((cestas / meta) * 100) : 0 };

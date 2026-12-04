@@ -55,6 +55,10 @@ const helpers = {
   primeiro(arr) {
     return Array.isArray(arr) && arr.length ? arr[0] : '';
   },
+  // Primeiro nome de um nome completo ("Ana Souza" → "Ana")
+  nomeCurto(nome) {
+    return String(nome || '').trim().split(/\s+/)[0] || '';
+  },
   alemDoPrimeiro(arr) {
     return Array.isArray(arr) && arr.length > 1 ? arr.length - 1 : 0;
   },
@@ -246,6 +250,7 @@ const helpers = {
       AVISO_PUBLICADO: 'Republicou aviso', AVISO_DESATIVADO: 'Desativou aviso',
       TEMA_ALTERADO: 'Trocou o tema da rede',
       SETOR_DEFINIDO: 'Definiu o setor de alguém',
+      ARRECADACAO_INICIADA: 'Começou a arrecadação', CESTAS_LANCADAS: 'Lançou cestas', CESTAS_DESFEITAS: 'Desfez lançamento de cestas',
     };
     return mapa[acao] || acao;
   },

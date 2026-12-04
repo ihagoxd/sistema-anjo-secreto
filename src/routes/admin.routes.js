@@ -4,6 +4,7 @@ const express = require('express');
 const adminCtrl = require('../controllers/admin.controller');
 const usuarioCtrl = require('../controllers/usuario.controller');
 const campanhaCtrl = require('../controllers/campanha.controller');
+const arrecadacaoCtrl = require('../controllers/arrecadacao.controller');
 const participanteCtrl = require('../controllers/participanteAdmin.controller');
 const sorteioCtrl = require('../controllers/sorteio.controller');
 const avisoCtrl = require('../controllers/aviso.controller');
@@ -54,6 +55,12 @@ router.get('/campanhas/:id_campanha', campanhaCtrl.getDetalhe);
 router.post('/campanhas/:id_campanha/editar', campanhaCtrl.postEditar);
 router.post('/campanhas/:id_campanha/encerrar', campanhaCtrl.postEncerrar);
 router.post('/campanhas/:id_campanha/apagar', campanhaCtrl.postApagar);
+
+// Campanha de arrecadação de cestas (equipes por setor)
+router.get('/campanhas/:id_campanha/arrecadacao/previa', arrecadacaoCtrl.getPrevia);
+router.post('/campanhas/:id_campanha/arrecadacao/iniciar', arrecadacaoCtrl.postIniciar);
+router.post('/campanhas/:id_campanha/arrecadacao/lancar', arrecadacaoCtrl.postLancar);
+router.post('/campanhas/:id_campanha/arrecadacao/doacoes/:id_doacao([0-9]+)/desfazer', arrecadacaoCtrl.postDesfazer);
 
 // Participantes da campanha
 router.post('/campanhas/:id_campanha/participantes', participanteCtrl.postAdicionar);

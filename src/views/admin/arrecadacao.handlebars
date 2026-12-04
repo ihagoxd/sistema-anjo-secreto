@@ -1,0 +1,184 @@
+{{! Campanha de arrecadação de cestas como tela de app. Rascunho: prévia das equipes com a meta
+    ajustável (as metas de cada equipe se recalculam na hora) e o botão de começar. Em andamento:
+    números gerais, lançar cestas (equipe + quantidade, sem recarregar), placar e últimos lançamentos
+    com desfazer. Encerrada: resultado final. }}
+<div class="adm-cp arr" data-adm-cp data-arr="{{campanha.id_campanha}}">
+  <header class="ed-topo">
+    <a href="/admin/campanhas" class="ed-topo-btn" data-fluido-voltar aria-label="Voltar para as campanhas"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></a>
+    <h1 class="ed-titulo">Arrecadação</h1>
+    <span></span>
+  </header>
+
+  <div class="adm-cp-corpo">
+    <div class="adm-camp-topo adm-cp-quem">
+      <span class="adm-camp-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg></span>
+      <div class="adm-camp-txt">
+        <strong data-adm-cp-nome>{{campanha.nome}}</strong>
+        <small>
+          {{#if (eq campanha.status "RASCUNHO")}}<i class="adm-ponto adm-ponto-pendente"></i>Rascunho: pronta para começar{{/if}}
+          {{#if (eq campanha.status "EM_ANDAMENTO")}}<i class="adm-ponto adm-ponto-ativo"></i>Em andamento{{/if}}
+          {{#if (eq campanha.status "ENCERRADA")}}<i class="adm-ponto"></i>Encerrada em {{formatarData campanha.encerrado_em}}{{/if}}
+          {{#if campanha.temaInfo}} · tema {{campanha.temaInfo.nome}}{{/if}}
+        </small>
+      </div>
+    </div>
+    <p class="adm-cp-desc" data-adm-cp-desc{{#unless campanha.descricao}} hidden{{/unless}}>{{campanha.descricao}}</p>
+
+    {{#if (eq campanha.status "RASCUNHO")}}
+      {{#if previa.semSetor}}
+        <a class="adm-at alerta adm-cp-alerta arr-alerta" href="/admin/setores">
+          <span class="adm-at-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <span class="adm-at-txt"><strong>{{previa.semSetor}} pessoa{{#unless (eq previa.semSetor 1)}}s{{/unless}} sem setor</strong> {{#if (eq previa.semSetor 1)}}fica{{else}}ficam{{/if}} fora das equipes. Toque para definir os setores antes de começar.</span>
+          <span class="pn-linha-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </a>
+      {{/if}}
+
+      <div class="adm-camp arr-inicio">
+        <div class="arr-inicio-cab">
+          <strong>Equipes e metas</strong>
+          <small>A meta do escritório é dividida pelo tamanho de cada equipe: quem tem mais gente tem meta maior, e ganha quem chegar mais longe na própria meta.</small>
+        </div>
+        <div class="arr-meta">
+          <span class="arr-meta-rot">Meta do escritório</span>
+          <div class="arr-passo" data-arr-passo>
+            <button type="button" class="arr-passo-btn" data-arr-menos aria-label="Diminuir a meta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            <input type="number" inputmode="numeric" min="1" max="{{metaMax}}" value="{{previa.meta}}" aria-label="Meta de cestas do escritório" data-arr-meta>
+            <button type="button" class="arr-passo-btn" data-arr-mais aria-label="Aumentar a meta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          </div>
+          <small class="arr-meta-dica">cestas no total · sugestão: {{previa.sugerida}} (1 a cada 3 pessoas)</small>
+        </div>
+        <div class="arr-previa" data-arr-previa data-url="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/previa">
+          {{> arrecPrevia previa=previa}}
+        </div>
+        {{#if podeIniciar}}
+          <form action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/iniciar" method="POST" data-arr-iniciar
+            data-confirmar="Começar a arrecadação?" data-confirmar-sub="As metas ficam valendo como estão, cada equipe ganha um grupo no Direct e todo mundo é avisado." data-confirmar-ok="Começar">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <input type="hidden" name="meta" value="{{previa.meta}}" data-arr-meta-env>
+            <button type="submit" class="btn btn-primario adm-camp-btn">Começar a arrecadação</button>
+          </form>
+        {{else}}
+          <p class="adm-sortear-aviso">É preciso ter pelo menos <strong>2 setores com gente</strong> para ter disputa.</p>
+          <a href="/admin/setores" class="btn btn-secundario adm-camp-btn">Definir setores</a>
+        {{/if}}
+      </div>
+    {{else}}
+      <div class="adm-camp arr-painel">
+        <div data-arr-stats>{{> arrecStats placar=placar}}</div>
+        {{#if campea}}{{#unless aberta}}
+          <div class="arr-campea">
+            <span class="arr-campea-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+            <span><small>Equipe campeã</small><strong>{{campea.info.nome}} · {{campea.pct}}% da meta</strong></span>
+          </div>
+        {{/unless}}{{/if}}
+      </div>
+
+      {{#if aberta}}
+        <div class="pn-sec">
+          <div class="pn-sec-tit">Lançar cestas entregues</div>
+          <form class="adm-camp arr-lancar" action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/lancar" method="POST" data-arr-lancar novalidate>
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <div class="arr-ops" role="radiogroup" aria-label="Equipe">
+              {{#each placar.equipes}}
+                <label class="arr-op">
+                  <input type="radio" name="setor" value="{{this.setor}}" required>
+                  <span class="arr-op-ic" aria-hidden="true">{{{this.info.icone}}}</span>
+                  <span class="arr-op-txt">{{this.info.sigla}}</span>
+                </label>
+              {{/each}}
+            </div>
+            <div class="arr-lancar-lin">
+              <div class="arr-passo" data-arr-passo>
+                <button type="button" class="arr-passo-btn" data-arr-menos aria-label="Menos uma cesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                <input type="number" name="cestas" inputmode="numeric" min="1" max="500" value="1" aria-label="Quantas cestas">
+                <button type="button" class="arr-passo-btn" data-arr-mais aria-label="Mais uma cesta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+              </div>
+              <span class="arr-lancar-un">cesta(s)</span>
+            </div>
+            <label class="ed-campo com-ic arr-obs">
+              <span class="ed-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+              <span class="ed-rot">Observação</span>
+              <input type="text" name="observacao" maxlength="160" autocomplete="off" placeholder="Opcional: quem entregou, o que veio" enterkeyhint="send">
+            </label>
+            <button type="submit" class="btn btn-primario adm-camp-btn" data-arr-lancar-btn disabled>Lançar cestas</button>
+          </form>
+        </div>
+      {{/if}}
+
+      <div class="pn-sec">
+        <div class="pn-sec-tit">{{#if aberta}}Placar{{else}}Resultado final{{/if}}</div>
+        <div class="adm-camp arr-placar-card" data-placar>{{> arrecPlacar equipes=placar.equipes}}</div>
+      </div>
+
+      <div class="pn-sec">
+        <div class="pn-sec-tit">Lançamentos</div>
+        <div class="adm-lista" data-arr-doacoes>
+          {{#each doacoes}}{{> arrecDoacao this aberta=../aberta id_campanha=../campanha.id_campanha csrfToken=@root.csrfToken}}{{/each}}
+          <div class="adm-vazio" data-arr-doacoes-vazio{{#if doacoes.length}} hidden{{/if}}>
+            <span class="adm-vazio-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/></svg></span>
+            <strong>Nenhuma cesta lançada ainda</strong>
+            <small>{{#if aberta}}Quando uma equipe entregar, lance aqui em cima.{{else}}Esta campanha terminou sem lançamentos.{{/if}}</small>
+          </div>
+        </div>
+      </div>
+    {{/if}}
+
+    <div class="pn-sec">
+      <div class="pn-sec-tit">Como funciona</div>
+      <ul class="arr-regras">
+        {{#each regras}}<li><span class="arr-regra-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+
+    <div class="pn-sec">
+      <div class="pn-sec-tit">O que vai na cesta</div>
+      {{> arrecCesta itens=itens natal=natal}}
+    </div>
+
+    {{#unless (eq campanha.status "ENCERRADA")}}
+      <div class="pn-sec">
+        <div class="pn-sec-tit">Dados da campanha</div>
+        <form class="ed-form adm-cp-form" action="/admin/campanhas/{{campanha.id_campanha}}/editar" method="POST" novalidate data-fluido>
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <div class="ed-campos adm-cp-campos">
+            <label class="ed-campo com-ic">
+              <span class="ed-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+              <span class="ed-rot">Nome</span>
+              <input type="text" name="nome" value="{{campanha.nome}}" required autocomplete="off" enterkeyhint="next">
+            </label>
+            <label class="ed-campo com-ic">
+              <span class="ed-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg></span>
+              <span class="ed-rot">Texto da campanha</span>
+              <textarea name="descricao" rows="1" data-cresce placeholder="O recado que todo mundo vê no painel">{{campanha.descricao}}</textarea>
+            </label>
+            <label class="ed-campo com-ic">
+              <span class="ed-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 0-20c5.5 0 10 3.6 10 8 0 2.2-1.8 4-4 4h-2.2a1.8 1.8 0 0 0-1.3 3c.4.5.5 1 .3 1.6A2.2 2.2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16.5" cy="10.5" r="1.3"/></svg></span>
+              <span class="ed-rot">Tema da rede durante a campanha</span>
+              <span class="adm-sel">
+                <select name="tema" class="adm-cp-select">
+                  {{#each temas}}<option value="{{this.chave}}"{{#if (eq this.chave ../campanha.temaSel)}} selected{{/if}}>{{this.nome}}</option>{{/each}}
+                </select>
+                <svg class="adm-sel-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+              <small class="ed-ajuda">Ao salvar, o tema passa a valer para todo mundo. Quando a campanha encerra, a rede volta ao padrão.</small>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primario adm-camp-btn adm-cp-salvar" data-fluido-salvar disabled>Salvar alterações</button>
+        </form>
+      </div>
+
+      <div class="pn-sec">
+        <div class="pn-lista">
+          <form action="/admin/campanhas/{{campanha.id_campanha}}/encerrar" method="POST"
+            data-confirmar="Encerrar a campanha &quot;{{campanha.nome}}&quot;?" data-confirmar-sub="O placar fica como está e vira o resultado final. Isso não pode ser desfeito." data-confirmar-ok="Encerrar">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <button type="submit" class="pn-linha adm-ed-perigo">
+              <span class="pn-linha-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></svg></span>
+              <span class="pn-linha-txt"><strong>Encerrar campanha</strong><small>Só depois dá para criar a próxima</small></span>
+            </button>
+          </form>
+        </div>
+      </div>
+    {{/unless}}
+  </div>
+</div>

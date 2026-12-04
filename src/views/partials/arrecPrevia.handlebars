@@ -1,0 +1,13 @@
+{{! Prévia das equipes antes de começar: quantas pessoas cada setor tem e a meta que sai para cada um. }}
+<div class="arr-previa-lista">
+  {{#each previa.equipes}}
+    <div class="arr-pv">
+      <span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>
+      <span class="arr-pv-txt"><strong>{{this.info.sigla}}</strong><small>{{this.info.nome}} · {{this.membros}} pessoa{{#unless (eq this.membros 1)}}s{{/unless}}</small></span>
+      <span class="arr-pv-meta"><strong>{{this.meta}}</strong><small>cesta{{#unless (eq this.meta 1)}}s{{/unless}}</small></span>
+    </div>
+  {{/each}}
+  {{#if previa.vazias.length}}
+    <p class="arr-pv-vazias">Sem ninguém ainda: {{#each previa.vazias}}{{this.nome}}{{#unless @last}}, {{/unless}}{{/each}}. Esses setores ficam fora da disputa.</p>
+  {{/if}}
+</div>

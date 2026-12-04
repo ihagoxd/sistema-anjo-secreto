@@ -1,0 +1,17 @@
+{{! Um lançamento de cestas (admin). Com a campanha aberta dá para desfazer (engano de digitação). }}
+<div class="adm-pessoa arr-doacao" data-arr-doacao="{{id_doacao}}">
+  <div class="adm-pessoa-link">
+    <span class="adm-av adm-av-ic arr-doacao-ic" aria-hidden="true">{{{info.icone}}}</span>
+    <span class="adm-pessoa-txt">
+      <strong>+{{cestas}} cesta{{#unless (eq cestas 1)}}s{{/unless}} · {{info.sigla}}</strong>
+      <small>{{#if observacao}}{{observacao}} · {{/if}}{{tempoRel criado_em}}{{#if registrado_nome}} · por {{nomeCurto registrado_nome}}{{/if}}</small>
+    </span>
+  </div>
+  {{#if aberta}}
+    <form action="/admin/campanhas/{{id_campanha}}/arrecadacao/doacoes/{{id_doacao}}/desfazer" method="POST" data-arr-desfazer
+      data-confirmar="Desfazer +{{cestas}} cesta{{#unless (eq cestas 1)}}s{{/unless}} do {{info.sigla}}?" data-confirmar-sub="Sai do placar e a equipe vê a correção no grupo." data-confirmar-ok="Desfazer">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <button type="submit" class="adm-mais" aria-label="Desfazer este lançamento"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg></button>
+    </form>
+  {{/if}}
+</div>

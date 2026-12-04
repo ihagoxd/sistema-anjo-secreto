@@ -4494,7 +4494,7 @@
       });
       es.addEventListener('contagem', function (ev) { try { setContagem(JSON.parse(ev.data).count); } catch (e) {} });
       // Barramento: outros módulos (Direct, feed) escutam os eventos como 'sse:<nome>' no document
-      ['dm', 'dm-lida', 'dm-tema', 'digitando', 'presenca', 'post-novo', 'post-video', 'grupo', 'adm-cadastro'].forEach(function (nome) {
+      ['dm', 'dm-lida', 'dm-tema', 'digitando', 'presenca', 'post-novo', 'post-video', 'grupo', 'adm-cadastro', 'placar'].forEach(function (nome) {
         es.addEventListener(nome, function (ev) {
           var d = null; try { d = JSON.parse(ev.data); } catch (e) {}
           document.dispatchEvent(new CustomEvent('sse:' + nome, { detail: d }));
@@ -8589,6 +8589,159 @@
     }
   })();
 
+  /* ---------- Campanha de arrecadação de cestas: tipo ao criar (o nome sugerido acompanha), meta que
+     recalcula as equipes (rascunho), lançar e desfazer cestas sem recarregar e o placar ao vivo
+     (admin, painel e feed escutam o evento 'placar' e trocam o pedaço com o HTML pronto). ---------- */
+  (function () {
+    function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
+    function postar(url, corpo) {
+      return fetch(url, { method: 'POST', body: corpo, headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json', 'X-CSRF-Token': csrf() } })
+        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+    }
+    function avisar(m) { if (window.toast && m) window.toast(m); }
+    function texto(sel, valor) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = valor; }); }
+
+    // Criar campanha: o nome sugerido acompanha o tipo escolhido
+    var nova = document.querySelector('[data-camp-nova]');
+    if (nova) nova.addEventListener('change', function (e) {
+      var r = e.target.closest('input[name="tipo"]');
+      var alvo = nova.querySelector('[data-camp-nome]');
+      if (r && alvo) alvo.textContent = r.getAttribute('data-nome') || '';
+    });
+
+    // Passo − / + (meta do escritório e quantidade de cestas)
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-arr-menos], [data-arr-mais]');
+      if (!b) return;
+      var inp = b.closest('[data-arr-passo]').querySelector('input');
+      var min = parseInt(inp.min, 10) || 1, max = parseInt(inp.max, 10) || 9999;
+      var v = (parseInt(inp.value, 10) || 0) + (b.hasAttribute('data-arr-mais') ? 1 : -1);
+      inp.value = Math.max(min, Math.min(max, v));
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    // Troca os pedaços da tela com o HTML que o servidor manda (placar, números e o lançamento novo)
+    function aplicar(h) {
+      if (!h) return;
+      var p = document.querySelector('[data-placar]');
+      if (p && h.placar) p.innerHTML = h.placar;
+      var s = document.querySelector('[data-arr-stats]');
+      if (s && h.stats) s.innerHTML = h.stats;
+      var lista = document.querySelector('[data-arr-doacoes]');
+      if (lista && h.doacao) {
+        lista.insertAdjacentHTML('afterbegin', h.doacao.trim());
+        var linha = lista.firstElementChild;
+        if (linha) {
+          linha.classList.add('trocou');
+          linha.querySelectorAll('input[name="_csrf"]').forEach(function (i) { i.value = csrf(); });
+        }
+      }
+      var vazio = document.querySelector('[data-arr-doacoes-vazio]');
+      if (vazio && lista) vazio.hidden = !!lista.querySelector('[data-arr-doacao]');
+    }
+
+    var tela = document.querySelector('[data-arr]');
+    if (tela) {
+      // Rascunho: mexer na meta recalcula a meta de cada equipe (a conta é do servidor)
+      var metaInp = tela.querySelector('[data-arr-meta]');
+      var previa = tela.querySelector('[data-arr-previa]');
+      var metaEnv = tela.querySelector('[data-arr-meta-env]');
+      var timer = null, pedido = 0;
+      var recalcular = function () {
+        var v = parseInt(metaInp.value, 10);
+        if (!(v >= 1)) return;
+        var meu = ++pedido;
+        previa.classList.add('carregando');
+        fetch(previa.getAttribute('data-url') + '?meta=' + v, { headers: { 'Accept': 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (meu !== pedido || !d.ok) return;
+            previa.innerHTML = d.html;
+            if (metaEnv) metaEnv.value = d.meta;
+            // meta menor que o nº de equipes sobe até dar 1 para cada
+            if (d.meta !== v && document.activeElement !== metaInp) metaInp.value = d.meta;
+          })
+          .catch(function () {})
+          .finally(function () { if (meu === pedido) previa.classList.remove('carregando'); });
+      };
+      if (metaInp && previa) {
+        metaInp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(recalcular, 250); });
+        metaInp.addEventListener('blur', function () { if (metaEnv && String(metaEnv.value) !== metaInp.value) metaInp.value = metaEnv.value; });
+      }
+
+      // Lançar cestas: equipe + quantidade (+ observação), sem recarregar
+      var form = tela.querySelector('[data-arr-lancar]');
+      if (form) {
+        var btn = form.querySelector('[data-arr-lancar-btn]');
+        var liberar = function () {
+          btn.disabled = !form.querySelector('input[name="setor"]:checked') || !(parseInt(form.elements.cestas.value, 10) >= 1);
+        };
+        form.addEventListener('change', liberar);
+        form.addEventListener('input', liberar);
+        form.addEventListener('submit', function (e) {
+          if (e.defaultPrevented) return;
+          e.preventDefault();
+          if (btn.disabled || form.dataset.enviando) return;
+          form.dataset.enviando = '1';
+          btn.classList.add('enviando');
+          postar(form.action, new URLSearchParams(new FormData(form)))
+            .then(function (d) {
+              if (!d || !d.ok) { avisar((d && d.erro) || 'Não foi possível lançar.'); return; }
+              aplicar(d.html);
+              form.elements.cestas.value = 1;
+              form.elements.observacao.value = '';
+              avisar(d.msg);
+            })
+            .catch(function () { avisar('Sem conexão. Tente de novo.'); })
+            .finally(function () { delete form.dataset.enviando; btn.classList.remove('enviando'); liberar(); });
+        });
+      }
+
+      // Desfazer um lançamento (o card de confirmação roda antes e cancela o primeiro envio)
+      tela.addEventListener('submit', function (e) {
+        var f = e.target.closest('[data-arr-desfazer]');
+        if (!f || e.defaultPrevented) return;
+        e.preventDefault();
+        if (f.dataset.enviando) return;
+        f.dataset.enviando = '1';
+        postar(f.action, new URLSearchParams({ _csrf: csrf() }))
+          .then(function (d) {
+            if (!d || !d.ok) { avisar((d && d.erro) || 'Não foi possível desfazer.'); return; }
+            var linha = f.closest('[data-arr-doacao]');
+            if (linha) linha.remove();
+            aplicar(d.html);
+            avisar(d.msg);
+          })
+          .catch(function () { avisar('Sem conexão. Tente de novo.'); })
+          .finally(function () { delete f.dataset.enviando; });
+      });
+    }
+
+    // Placar ao vivo: quando o admin lança cestas, quem está com o placar na tela recebe o novo
+    var recarregando = false;
+    document.addEventListener('sse:placar', function () {
+      var alvo = document.querySelector('[data-placar]');
+      if (!alvo || recarregando) return;
+      recarregando = true;
+      var compacto = alvo.hasAttribute('data-compacto') ? '1' : '0';
+      fetch('/participante/placar?compacto=' + compacto, { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) return;
+          aplicar({ placar: d.html, stats: d.stats });
+          var m = d.minha;
+          if (!m) return;
+          texto('[data-arr-minha-pct]', m.pct + '%');
+          texto('[data-arr-minha-cestas]', m.cestas);
+          texto('[data-arr-minha-meta]', m.meta);
+          texto('[data-arr-minha-pos]', m.posicao ? m.posicao + 'º de ' + m.total : 'sem cestas ainda');
+          document.querySelectorAll('[data-arr-minha-barra]').forEach(function (b) { b.style.width = m.barra + '%'; });
+        })
+        .catch(function () {})
+        .finally(function () { recarregando = false; });
+    });
+  })();
+
   /* ---------- Painel do admin fluido: ações sem recarregar ([data-adm-form] e a folha ⋯),
      busca e filtros de usuários na hora, novo usuário numa folha. O servidor devolve
      { ok, msg, erro, aviso, html, resumo }: a linha da pessoa já pronta e as contagens. ---------- */
@@ -8768,9 +8921,11 @@
     if (window.EventSource && !document.querySelector('[data-abrir-notif]')) {
       try {
         var esAdm = new EventSource('/notificacoes/stream');
-        esAdm.addEventListener('adm-cadastro', function (ev) {
-          var dd = null; try { dd = JSON.parse(ev.data); } catch (x) {}
-          document.dispatchEvent(new CustomEvent('sse:adm-cadastro', { detail: dd }));
+        ['adm-cadastro', 'placar'].forEach(function (nome) {
+          esAdm.addEventListener(nome, function (ev) {
+            var dd = null; try { dd = JSON.parse(ev.data); } catch (x) {}
+            document.dispatchEvent(new CustomEvent('sse:' + nome, { detail: dd }));
+          });
         });
         window.addEventListener('pagehide', function () { try { esAdm.close(); } catch (x) {} });
       } catch (x) { /* sem tempo real: os números atualizam na próxima tela */ }

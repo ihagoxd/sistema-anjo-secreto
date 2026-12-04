@@ -9,6 +9,9 @@ const notificacaoService = require('../services/notificacao.service');
 const avisoModel = require('../models/aviso.model');
 const { porChave: temaPorChave } = require('../config/temas');
 const { responder } = require('../utils/responder');
+const arrecadacaoCtrl = require('./arrecadacao.controller');
+const arrecadacaoService = require('../services/arrecadacao.service');
+const { DESCRICAO_PADRAO } = require('../config/arrecadacao');
 
 // O tema escolhido para a campanha passa a valer para todo mundo (igual a Admin → Tema da rede).
 async function ativarTemaDaCampanha(req, chave, avisar) {
@@ -39,10 +42,11 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 // Sugestão do nome da campanha do mês (a brincadeira é mensal).
-function sugestaoNome() {
+function sugestaoNome(tipo) {
   const d = new Date();
   const mes = MESES[d.getMonth()];
-  return `Anjo Secreto · ${mes.charAt(0).toUpperCase() + mes.slice(1)} de ${d.getFullYear()}`;
+  const quando = `${mes.charAt(0).toUpperCase() + mes.slice(1)} de ${d.getFullYear()}`;
+  return tipo === 'ARRECADACAO' ? `Arrecadação de Cestas Básicas · ${quando}` : `Anjo Secreto · ${quando}`;
 }
 
 function flash(req, tipo, msg) {
@@ -55,7 +59,10 @@ async function getLista(req, res, next) {
     // Campanha "em aberto" (rascunho ou em andamento): o botão de criar dá lugar ao atalho dela.
     const aberta = campanhas.find((c) => c.status !== 'ENCERRADA') || null;
     const temas = await temaService.listarParaAdmin();
-    res.render('admin/campanhas', { titulo: 'Campanhas', campanhas, aberta, sugestao: sugestaoNome(), temas });
+    res.render('admin/campanhas', {
+      titulo: 'Campanhas', campanhas, aberta, temas,
+      sugestao: sugestaoNome('ANJO'), sugestaoArrec: sugestaoNome('ARRECADACAO'),
+    });
   } catch (err) {
     next(err);
   }
@@ -64,10 +71,16 @@ async function getLista(req, res, next) {
 async function postCriar(req, res, next) {
   try {
     // Um clique: sem nome no corpo, a campanha nasce configurada com o nome do mês.
+    // Arrecadação: nasce com o texto da campanha e a meta sugerida (1 cesta a cada 3 pessoas), que o
+    // admin ajusta na prévia das equipes antes de começar
+    const tipo = req.body.tipo === 'ARRECADACAO' ? 'ARRECADACAO' : 'ANJO';
+    const arrec = tipo === 'ARRECADACAO';
     const r = await campanhaService.criarCampanha({
-      nome: req.body.nome || sugestaoNome(),
-      descricao: req.body.descricao,
+      nome: req.body.nome || sugestaoNome(tipo),
+      descricao: req.body.descricao || (arrec ? DESCRICAO_PADRAO : null),
       tema: req.body.tema,
+      tipo,
+      meta: arrec ? (await arrecadacaoService.previa()).meta : null,
     });
     if (!r.ok) {
       if (r.motivo === 'JA_EXISTE') {
@@ -94,6 +107,7 @@ async function getDetalhe(req, res, next) {
       flash(req, 'erro', MSG.NAO_ENCONTRADA);
       return res.redirect('/admin/campanhas');
     }
+    if (campanha.tipo === 'ARRECADACAO') return arrecadacaoCtrl.renderDetalhe(req, res, campanha);
     const [participantes, totalAptos, mensagens] = await Promise.all([
       participanteService.listarPorCampanha(campanha.id_campanha),
       usuarioModel.contarParticipantesAptos(),

@@ -25,6 +25,8 @@ function receberImagens(req, res, next) {
 }
 
 router.get('/', ctrl.getDashboard);
+// Placar da arrecadação de cestas (o painel, o feed e o admin recarregam ao vivo)
+router.get('/placar', require('../controllers/arrecadacao.controller').getPlacar);
 router.get('/protegido', ctrl.getProtegido);
 router.get('/preferencias', ctrl.getPreferencias);
 // Aba extra do tema ativo (ex.: Mês das Crianças → presentes que a pessoa quer ganhar)

@@ -1,0 +1,20 @@
+{{! Placar da arrecadação: equipes pela % da própria meta. O 1º lugar ganha o troféu, 2º e 3º um selo
+    com contorno, o resto só o número. Barra numa cor só (a do tema). A equipe de quem vê vem marcada.
+    compacto: versão curta do feed (sem a linha de números). }}
+<ol class="arr-placar{{#if compacto}} compacto{{/if}}">
+  {{#each equipes}}
+    <li class="arr-eq{{#if (eq this.setor ../minhaSetor)}} minha{{/if}}{{#if this.bateu}} bateu{{/if}}" data-setor="{{this.setor}}">
+      <span class="arr-pos{{#if (eq this.posicao 1)}} p1{{else if (eq this.posicao 2)}} p2{{else if (eq this.posicao 3)}} p3{{/if}}" aria-label="{{#if this.posicao}}{{this.posicao}}º lugar{{else}}Sem cestas ainda{{/if}}">{{#if (eq this.posicao 1)}}<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>{{else if this.posicao}}{{this.posicao}}{{else}}–{{/if}}</span>
+      <span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>
+      <span class="arr-eq-txt">
+        <span class="arr-eq-lin">
+          <strong>{{this.info.sigla}}</strong>
+          <small>{{#if (eq this.setor ../minhaSetor)}}Sua equipe{{else}}{{this.info.nome}}{{/if}}</small>
+          <b class="arr-eq-pct">{{this.pct}}%</b>
+        </span>
+        <span class="arr-barra" aria-hidden="true"><i style="width: {{this.barra}}%"></i></span>
+        {{#unless ../compacto}}<small class="arr-eq-num">{{this.cestas}} de {{this.meta}} cesta{{#unless (eq this.meta 1)}}s{{/unless}} · {{this.membros}} pessoa{{#unless (eq this.membros 1)}}s{{/unless}}{{#if this.bateu}} · <em>meta batida</em>{{/if}}</small>{{/unless}}
+      </span>
+    </li>
+  {{/each}}
+</ol>

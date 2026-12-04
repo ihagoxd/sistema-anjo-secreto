@@ -2,195 +2,195 @@
 
 /**
  * Campanha de arrecadação de cestas básicas (tipo ARRECADACAO): ninguém tira ninguém, cada setor é uma
- * equipe e todo mundo arrecada junto. No início a meta do escritório é dividida pelo tamanho de cada
- * equipe (config/arrecadacao.js) e cada equipe ganha um grupo no Direct. O admin lança as cestas que
- * chegam; o placar é pela % da meta de cada equipe.
+ * equipe e todo mundo arrecada junto. Ao começar, cada equipe ganha um grupo no Direct. Cada pessoa
+ * registra o que doou: a foto e o peso em kg (a foto também vai para o grupo da equipe). A conta final,
+ * kg por pessoa de cada setor, é feita pessoalmente pela administração: aqui só ficam os registros e
+ * os totais que ajudam nessa conta (sem meta nem placar).
  */
+const fs = require('fs');
+const path = require('path');
 const arrecadacaoModel = require('../models/arrecadacao.model');
 const campanhaModel = require('../models/campanha.model');
 const grupoModel = require('../models/grupo.model');
 const usuarioModel = require('../models/usuario.model');
+const grupoService = require('./grupo.service');
 const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
-const { SETORES, porChave, chaveValida } = require('../config/setores');
-const conta = require('../config/arrecadacao');
+const { SETORES, porChave } = require('../config/setores');
+const { lerKg, formatarKg } = require('../config/arrecadacao');
+const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
-const META_MAX = 5000;
-const CESTAS_MAX = 500;
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const primeiroNome = (nome) => String(nome || '').trim().split(/\s+/)[0] || 'Alguém';
+const ctxGrupo = (nome) => ({ tipo: 'g', escopo: 'g', titulo: nome, rotuloResposta: nome, grupo: true });
 
-// Equipes como estão agora (antes de começar): pessoas por setor e a meta de cada um para a meta dada
-async function previa(metaTotal) {
+// Equipes como estão agora (antes de começar): pessoas por setor e quem está sem setor
+async function previa() {
   const mapa = await arrecadacaoModel.membrosPorSetor();
-  const base = SETORES.map((s) => ({ setor: s.chave, membros: (mapa.get(s.chave) || []).length }));
-  const pessoas = base.reduce((s, e) => s + e.membros, 0);
-  const comGente = base.filter((e) => e.membros > 0).length;
-  const sugerida = conta.metaSugerida(pessoas, comGente);
-  const pedida = Math.floor(Number(metaTotal)) || sugerida;
-  const equipes = conta.dividirMeta(pedida, base).map((e) => ({ ...e, info: porChave(e.setor) }));
+  const base = SETORES.map((s) => ({ setor: s.chave, membros: (mapa.get(s.chave) || []).length, info: s }));
   return {
-    pessoas,
+    pessoas: base.reduce((s, e) => s + e.membros, 0),
     semSetor: await arrecadacaoModel.contarSemSetor(),
-    sugerida,
-    meta: equipes.reduce((s, e) => s + e.meta, 0),
-    equipes,
-    vazias: base.filter((e) => !e.membros).map((e) => porChave(e.setor)),
+    equipes: base.filter((e) => e.membros > 0),
+    vazias: base.filter((e) => !e.membros).map((e) => e.info),
     ids: mapa,
   };
 }
 
-function boasVindas(info, meta, membros) {
-  return `Esta é a equipe ${info.nome} na arrecadação de cestas básicas. `
-    + `Vocês são ${plural(membros, 'pessoa', 'pessoas')} e a meta é de ${plural(meta, 'cesta', 'cestas')}. `
-    + 'Combinem aqui quem traz o quê e entreguem na administração: cada entrega entra no placar.';
+function boasVindas(info, membros) {
+  return `Esta é a equipe ${info.nome} na arrecadação de cestas básicas (${plural(membros, 'pessoa', 'pessoas')}). `
+    + 'Combinem aqui quem traz o quê. Quem doar registra a foto e os kg no painel, e a foto aparece aqui também.';
 }
 
 /**
- * Começa a campanha: congela equipes e metas, cria os grupos e avisa todo mundo.
- * motivos: NAO_ENCONTRADA, TIPO, NAO_RASCUNHO, JA_ATIVA, META, POUCAS_EQUIPES
+ * Começa a campanha: congela as equipes, cria os grupos e avisa todo mundo.
+ * motivos: NAO_ENCONTRADA, TIPO, NAO_RASCUNHO, JA_ATIVA, POUCAS_EQUIPES
  */
-async function iniciar(idCampanha, metaTotal, idAdmin) {
+async function iniciar(idCampanha, idAdmin) {
   const c = await campanhaModel.buscarPorId(idCampanha);
   if (!c) return { ok: false, motivo: 'NAO_ENCONTRADA' };
   if (c.tipo !== 'ARRECADACAO') return { ok: false, motivo: 'TIPO' };
   if (c.status !== 'RASCUNHO') return { ok: false, motivo: 'NAO_RASCUNHO' };
   if (await campanhaModel.buscarAtiva()) return { ok: false, motivo: 'JA_ATIVA' };
-  const meta = Math.floor(Number(metaTotal));
-  if (!(meta >= 1 && meta <= META_MAX)) return { ok: false, motivo: 'META' };
 
-  const p = await previa(meta);
+  const p = await previa();
   if (p.equipes.length < 2) return { ok: false, motivo: 'POUCAS_EQUIPES' };
   const equipes = p.equipes.map((e) => ({
     setor: e.setor,
     membros: e.membros,
-    meta: e.meta,
     ids: p.ids.get(e.setor) || [],
     nomeGrupo: `Equipe ${e.info.sigla} · Cestas básicas`,
-    boasVindas: boasVindas(e.info, e.meta, e.membros),
+    boasVindas: boasVindas(e.info, e.membros),
   }));
   try {
-    await arrecadacaoModel.iniciar(idCampanha, p.meta, equipes, idAdmin);
+    await arrecadacaoModel.iniciar(idCampanha, equipes, idAdmin);
   } catch (err) {
     if (err.motivo) return { ok: false, motivo: err.motivo };
     if (err.code === '23505') return { ok: false, motivo: 'JA_ATIVA' }; // índice único de EM_ANDAMENTO
     throw err;
   }
 
-  // Avisos: notificação para cada participante de equipe e o grupo novo aparece ao vivo no Direct
+  // Avisos: notificação para cada pessoa das equipes e o grupo novo aparece ao vivo no Direct
   for (const e of equipes) {
     const idGrupo = await arrecadacaoModel.grupoDaEquipe(idCampanha, e.setor);
     for (const id of e.ids) {
-      await notificacaoService.notificarCampanha(id, { link: '/participante', detalhe: 'inicio' });
+      await notificacaoService.notificarCampanha(id, { link: '/participante#arrecadacao', detalhe: 'inicio' });
       if (idGrupo) tempoReal.publicar(id, 'grupo', { acao: 'novo', id_grupo: idGrupo, nome: e.nomeGrupo });
     }
   }
-  return { ok: true, meta: p.meta, equipes, semSetor: p.semSetor };
+  return { ok: true, equipes, semSetor: p.semSetor };
 }
 
-// Placar da campanha (equipes ordenadas pela % da meta) e o total geral
-async function placar(idCampanha) {
-  const linhas = await arrecadacaoModel.listarEquipes(idCampanha);
-  const equipes = conta.montarPlacar(linhas).map((e) => ({ ...e, info: porChave(e.setor), barra: Math.min(e.pct, 100) }));
-  const cestas = equipes.reduce((s, e) => s + e.cestas, 0);
-  const meta = equipes.reduce((s, e) => s + e.meta, 0);
-  return { equipes, cestas, meta, pct: meta ? Math.round((cestas / meta) * 100) : 0 };
+// Totais por setor (kg, doações, quem doou, kg por pessoa) e da campanha: base para a conta pessoal
+async function resumo(idCampanha) {
+  const [linhas, t] = await Promise.all([arrecadacaoModel.resumoEquipes(idCampanha), arrecadacaoModel.totais(idCampanha)]);
+  const ordem = SETORES.map((s) => s.chave);
+  const equipes = linhas
+    .map((e) => ({
+      ...e,
+      info: porChave(e.setor),
+      kgTxt: formatarKg(e.kg),
+      porPessoaTxt: formatarKg(e.membros ? e.kg / e.membros : 0),
+    }))
+    .sort((a, b) => ordem.indexOf(a.setor) - ordem.indexOf(b.setor));
+  return { equipes, ...t, kgTxt: formatarKg(t.kg), kgSemSetorTxt: formatarKg(t.kg_sem_setor) };
 }
 
-// Mensagem "de sistema" no grupo da equipe, ao vivo para quem está com a conversa aberta
-async function avisarEquipe(idGrupo, texto) {
-  if (!idGrupo) return;
-  const grupo = await grupoModel.buscar(idGrupo);
-  if (!grupo) return;
-  const m = await grupoModel.inserirMensagem({ idGrupo, idRemetente: null, texto, sistema: true });
-  const html = await conversaService.bolhaGrupo(m.id_mensagem, 0, { tipo: 'g', escopo: 'g', titulo: grupo.nome, rotuloResposta: grupo.nome, grupo: true });
-  const membros = await grupoModel.idsMembros(idGrupo);
-  membros.forEach((id) => tempoReal.publicar(id, 'dm', { canal: 'g', grupo: idGrupo, id_mensagem: m.id_mensagem, html, previa: texto, sistema: true }));
+function enfeitar(d) {
+  return { ...d, info: porChave(d.setor), kgTxt: formatarKg(d.kg) };
 }
 
-// Placar ao vivo para todas as abas abertas (painel, feed e admin)
-async function publicarPlacar(idCampanha) {
-  const p = await placar(idCampanha);
-  tempoReal.publicarTodos('placar', {
-    campanha: idCampanha,
-    cestas: p.cestas, meta: p.meta, pct: p.pct,
-    equipes: p.equipes.map((e) => ({ setor: e.setor, cestas: e.cestas, meta: e.meta, pct: e.pct, posicao: e.posicao })),
-  });
-  return p;
+async function doacoes(idCampanha, opcoes) {
+  return (await arrecadacaoModel.listarDoacoes(idCampanha, opcoes)).map(enfeitar);
 }
 
-async function campanhaAberta(idCampanha) {
-  const c = await campanhaModel.buscarPorId(idCampanha);
-  if (!c) return { erro: 'NAO_ENCONTRADA' };
-  if (c.tipo !== 'ARRECADACAO') return { erro: 'TIPO' };
-  if (c.status !== 'EM_ANDAMENTO') return { erro: 'NAO_ANDAMENTO' };
-  return { campanha: c };
+// Copia a foto da doação para a mensagem do grupo (cada uma com o seu arquivo: apagar uma não quebra a outra)
+function copiarFoto(caminhoPublico) {
+  const origem = path.join(UPLOAD_DIR, path.basename(caminhoPublico));
+  const nome = `img-${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(origem)}`;
+  fs.copyFileSync(origem, path.join(UPLOAD_DIR, nome));
+  return '/uploads/' + nome;
+}
+
+// Posta a foto da doação no grupo da equipe, como mensagem da própria pessoa (ao vivo para quem está lá)
+async function postarNoGrupo(me, idGrupo, foto, texto) {
+  const imagem = copiarFoto(foto);
+  const r = await grupoService.enviar(me, idGrupo, texto, imagem);
+  if (!r.ok) { apagarUpload(imagem); return null; }
+  const ctx = ctxGrupo(r.grupo.nome);
+  const [htmlMeu, htmlDeles, eu] = await Promise.all([
+    conversaService.bolhaGrupo(r.id_mensagem, me, ctx),
+    conversaService.bolhaGrupo(r.id_mensagem, 0, ctx),
+    usuarioModel.buscarPorId(me),
+  ]);
+  const previa = `${primeiroNome(eu && eu.nome)}: ${texto}`;
+  r.membros.forEach((m) => tempoReal.publicar(m, 'dm', { canal: 'g', grupo: idGrupo, de: me, id_mensagem: r.id_mensagem, html: htmlDeles, previa }));
+  tempoReal.publicar(me, 'dm', { canal: 'g', grupo: idGrupo, de: me, id_mensagem: r.id_mensagem, html: htmlMeu, previa: texto, eco: true });
+  return r.id_mensagem;
 }
 
 /**
- * Admin lança cestas entregues por uma equipe.
- * motivos: NAO_ENCONTRADA, TIPO, NAO_ANDAMENTO, SETOR, CESTAS
+ * A pessoa registra o que doou: foto (obrigatória) + kg (+ observação). Vale só com uma arrecadação em
+ * andamento. Quem está sem setor também pode doar (entra no total, fora das equipes).
+ * motivos: SEM_CAMPANHA, FOTO, KG
  */
-async function lancar(idCampanha, { setor, cestas, observacao }, idAdmin) {
-  const { erro } = await campanhaAberta(idCampanha);
-  if (erro) return { ok: false, motivo: erro };
-  const chave = chaveValida(setor);
-  const equipe = chave ? await arrecadacaoModel.buscarEquipe(idCampanha, chave) : null;
-  if (!equipe) return { ok: false, motivo: 'SETOR' };
-  const n = Number(cestas);
-  if (!Number.isInteger(n) || n < 1 || n > CESTAS_MAX) return { ok: false, motivo: 'CESTAS' };
+async function doar(me, { kg, observacao }, foto) {
+  const c = await campanhaModel.buscarAtiva();
+  if (!c || c.tipo !== 'ARRECADACAO') return { ok: false, motivo: 'SEM_CAMPANHA' };
+  if (!foto) return { ok: false, motivo: 'FOTO' };
+  const peso = lerKg(kg);
+  if (!peso) return { ok: false, motivo: 'KG' };
   const obs = String(observacao || '').trim().replace(/\s+/g, ' ').slice(0, 160) || null;
+  const u = await usuarioModel.buscarPorId(me);
+  const setor = u && u.setor && (await arrecadacaoModel.buscarEquipe(c.id_campanha, u.setor)) ? u.setor : null;
 
-  const doacao = await arrecadacaoModel.inserirDoacao({ idCampanha, setor: chave, cestas: n, observacao: obs, registradoPor: idAdmin });
-  const p = await publicarPlacar(idCampanha);
-  const eq = p.equipes.find((e) => e.setor === chave);
-  const bateuAgora = eq.bateu && eq.cestas - n < eq.meta;
-  const texto = bateuAgora
-    ? `Meta batida! Mais ${plural(n, 'cesta entregue', 'cestas entregues')}: a equipe chegou a ${eq.cestas} de ${eq.meta} (${eq.pct}%).`
-    : `Mais ${plural(n, 'cesta entregue', 'cestas entregues')}: a equipe está com ${eq.cestas} de ${eq.meta} (${eq.pct}% da meta).`;
-  await avisarEquipe(equipe.id_grupo, texto);
-  const ids = equipe.id_grupo ? await grupoModel.idsMembros(equipe.id_grupo) : [];
-  for (const id of ids) {
-    await notificacaoService.notificarCampanha(id, { link: '/participante', detalhe: `+${n}|${eq.pct}` });
+  const nova = await arrecadacaoModel.inserirDoacao({ idCampanha: c.id_campanha, idUsuario: me, setor, kg: peso, foto, observacao: obs });
+  const idGrupo = setor ? await arrecadacaoModel.grupoDaEquipe(c.id_campanha, setor) : null;
+  if (idGrupo) {
+    const texto = `Doei ${formatarKg(peso)} para a arrecadação${obs ? `: ${obs}` : ''}`;
+    const idMensagem = await postarNoGrupo(me, idGrupo, foto, texto).catch((e) => { console.error('[arrecadacao] foto no grupo:', e.message); return null; });
+    if (idMensagem) await arrecadacaoModel.definirMensagem(nova.id_doacao, idMensagem);
   }
-  return { ok: true, doacao, placar: p, equipe: eq };
-}
-
-// Desfaz um lançamento (engano do admin): some do placar e a equipe fica sabendo
-async function desfazer(idCampanha, idDoacao) {
-  const { erro } = await campanhaAberta(idCampanha);
-  if (erro) return { ok: false, motivo: erro };
-  const d = await arrecadacaoModel.removerDoacao(idCampanha, Number(idDoacao));
-  if (!d) return { ok: false, motivo: 'DOACAO' };
-  const p = await publicarPlacar(idCampanha);
-  const eq = p.equipes.find((e) => e.setor === d.setor);
-  const equipe = await arrecadacaoModel.buscarEquipe(idCampanha, d.setor);
-  if (equipe && eq) {
-    await avisarEquipe(equipe.id_grupo, `Um lançamento de ${plural(d.cestas, 'cesta', 'cestas')} foi corrigido: a equipe está com ${eq.cestas} de ${eq.meta} (${eq.pct}% da meta).`);
-  }
-  return { ok: true, doacao: d, placar: p };
-}
-
-async function doacoes(idCampanha, limite) {
-  const rows = await arrecadacaoModel.listarDoacoes(idCampanha, limite);
-  return rows.map((d) => ({ ...d, info: porChave(d.setor) }));
+  const t = await arrecadacaoModel.totais(c.id_campanha);
+  tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
+  return { ok: true, doacao: enfeitar(await arrecadacaoModel.buscarDoacao(nova.id_doacao)), totais: t };
 }
 
 /**
- * Pessoa trocou de setor no meio da campanha: sai do grupo da equipe antiga e entra no da nova (as metas
- * ficam como foram calculadas no início). Não faz nada sem campanha de arrecadação em andamento.
+ * Apaga uma doação: a própria pessoa (enquanto a campanha está aberta) ou o admin (foto errada, engano).
+ * A foto sai do disco e a mensagem do grupo some junto.
+ * motivos: DOACAO, NAO_PERMITIDO, ENCERRADA
+ */
+async function apagarDoacao(idDoacao, { me, admin = false }) {
+  const d = await arrecadacaoModel.buscarDoacao(Number(idDoacao));
+  if (!d) return { ok: false, motivo: 'DOACAO' };
+  if (!admin && d.id_usuario !== me) return { ok: false, motivo: 'NAO_PERMITIDO' };
+  const c = await campanhaModel.buscarPorId(d.id_campanha);
+  if (!admin && (!c || c.status !== 'EM_ANDAMENTO')) return { ok: false, motivo: 'ENCERRADA' };
+  await arrecadacaoModel.removerDoacao(d.id_doacao);
+  apagarUpload(d.foto);
+  if (d.id_mensagem && d.id_usuario) await grupoService.apagar(d.id_usuario, d.id_mensagem).catch(() => {});
+  const t = await arrecadacaoModel.totais(d.id_campanha);
+  tempoReal.publicarTodos('arrecadacao', { campanha: d.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
+  return { ok: true, doacao: enfeitar(d), totais: t };
+}
+
+/**
+ * Pessoa trocou de setor no meio da campanha: sai do grupo da equipe antiga e entra no da nova.
+ * Não faz nada sem campanha de arrecadação em andamento.
  */
 async function sincronizarSetor(idUsuario, anterior, novo) {
   if ((anterior || null) === (novo || null)) return;
   const c = await campanhaModel.buscarAtiva();
   if (!c || c.tipo !== 'ARRECADACAO') return;
   const u = await usuarioModel.buscarPorId(idUsuario);
-  const primeiro = u ? String(u.nome).trim().split(/\s+/)[0] : 'Alguém';
+  const nome = primeiroNome(u && u.nome);
   if (anterior) {
     const g = await arrecadacaoModel.grupoDaEquipe(c.id_campanha, anterior);
     if (g && await grupoModel.remover(g, idUsuario)) {
       tempoReal.publicar(idUsuario, 'grupo', { acao: 'saiu', id_grupo: g });
-      await avisarEquipe(g, `${primeiro} mudou de setor e saiu da equipe`);
+      await avisarEquipe(g, `${nome} mudou de setor e saiu da equipe`);
     }
   }
   if (novo) {
@@ -200,27 +200,45 @@ async function sincronizarSetor(idUsuario, anterior, novo) {
       if (entrou.length) {
         const grupo = await grupoModel.buscar(g);
         tempoReal.publicar(idUsuario, 'grupo', { acao: 'novo', id_grupo: g, nome: grupo.nome });
-        await avisarEquipe(g, `${primeiro} entrou na equipe`);
+        await avisarEquipe(g, `${nome} entrou na equipe`);
       }
     }
   }
 }
 
-// O que o participante vê no painel: a equipe dele (se tem), o placar e a cesta
-async function painelDe(idCampanha, idUsuario) {
-  const p = await placar(idCampanha);
+// Mensagem "de sistema" no grupo da equipe, ao vivo para quem está com a conversa aberta
+async function avisarEquipe(idGrupo, texto) {
+  const grupo = await grupoModel.buscar(idGrupo);
+  if (!grupo) return;
+  const m = await grupoModel.inserirMensagem({ idGrupo, idRemetente: null, texto, sistema: true });
+  const html = await conversaService.bolhaGrupo(m.id_mensagem, 0, ctxGrupo(grupo.nome));
+  const membros = await grupoModel.idsMembros(idGrupo);
+  membros.forEach((id) => tempoReal.publicar(id, 'dm', { canal: 'g', grupo: idGrupo, id_mensagem: m.id_mensagem, html, previa: texto, sistema: true }));
+}
+
+// O que o participante vê no painel: a equipe dele, o grupo, as doações dele e as do escritório
+async function painelDe(campanha, idUsuario) {
+  const id = campanha.id_campanha;
   const u = await usuarioModel.buscarPorId(idUsuario);
-  const minha = u && u.setor ? p.equipes.find((e) => e.setor === u.setor) || null : null;
-  return { ...p, minha, total: p.equipes.length };
+  const equipe = u && u.setor ? await arrecadacaoModel.buscarEquipe(id, u.setor) : null;
+  const [minhas, recentes, t] = await Promise.all([
+    doacoes(id, { idUsuario, limite: 30 }),
+    doacoes(id, { limite: 24 }),
+    arrecadacaoModel.totais(id),
+  ]);
+  const meuKg = minhas.reduce((s, d) => s + d.kg, 0);
+  return {
+    aberta: campanha.status === 'EM_ANDAMENTO',
+    setor: equipe ? porChave(equipe.setor) : null,
+    membros: equipe ? equipe.membros : 0,
+    idGrupo: equipe ? equipe.id_grupo : null,
+    minhas,
+    meuKgTxt: formatarKg(meuKg),
+    recentes,
+    totalKgTxt: formatarKg(t.kg),
+    totalDoacoes: t.doacoes,
+    totalDoadores: t.doadores,
+  };
 }
 
-// Trava as mudanças nos grupos de equipe enquanto a campanha está aberta (sair, renomear, remover, adicionar)
-async function grupoTravado(idGrupo) {
-  const g = await arrecadacaoModel.campanhaDoGrupo(Number(idGrupo));
-  return !!(g && g.status !== 'ENCERRADA');
-}
-
-module.exports = {
-  META_MAX, CESTAS_MAX,
-  previa, iniciar, placar, lancar, desfazer, doacoes, sincronizarSetor, painelDe, grupoTravado,
-};
+module.exports = { previa, iniciar, resumo, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe };

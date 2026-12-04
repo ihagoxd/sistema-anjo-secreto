@@ -14,12 +14,8 @@ const { porChave: temaPorChave } = require('../config/temas');
 function temaValido(chave) { return temaPorChave(String(chave || '')) ? String(chave) : null; }
 
 const TIPOS = ['ANJO', 'ARRECADACAO'];
-function metaValida(meta) {
-  const n = Math.floor(Number(meta));
-  return n >= 1 && n <= 5000 ? n : null;
-}
 
-async function criarCampanha({ nome, descricao, tema, tipo, meta }) {
+async function criarCampanha({ nome, descricao, tema, tipo }) {
   if (!nomeValido(nome)) return { ok: false, motivo: 'NOME' };
   // Uma rodada por vez: se já existe campanha em aberto (rascunho ou em andamento),
   // não cria outra — devolve a aberta para o admin continuar de onde parou.
@@ -31,12 +27,11 @@ async function criarCampanha({ nome, descricao, tema, tipo, meta }) {
     descricao: descricao ? String(descricao).trim() : null,
     tema: temaValido(tema) || 'padrao',
     tipo: TIPOS.includes(tipo) ? tipo : 'ANJO',
-    metaCestas: tipo === 'ARRECADACAO' ? metaValida(meta) : null,
   });
   return { ok: true, campanha: nova };
 }
 
-async function editarCampanha(idCampanha, { nome, descricao, tema, meta }) {
+async function editarCampanha(idCampanha, { nome, descricao, tema }) {
   const c = await campanhaModel.buscarPorId(idCampanha);
   if (!c) return { ok: false, motivo: 'NAO_ENCONTRADA' };
   if (c.status === 'ENCERRADA') return { ok: false, motivo: 'ENCERRADA' };
@@ -45,8 +40,6 @@ async function editarCampanha(idCampanha, { nome, descricao, tema, meta }) {
     nome: String(nome).trim(),
     descricao: descricao ? String(descricao).trim() : null,
     tema: temaValido(tema),
-    // a meta só muda antes de começar (depois as equipes já têm a meta congelada)
-    metaCestas: c.tipo === 'ARRECADACAO' && c.status === 'RASCUNHO' ? metaValida(meta) : null,
   });
   return { ok: true, campanha: atualizada };
 }

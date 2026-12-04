@@ -562,32 +562,33 @@ CREATE TABLE IF NOT EXISTS conversa_ajustes (
 
 -- ---------- CAMPANHA DE ARRECADAÇÃO (cestas básicas, equipes por setor) ----------
 -- tipo: ANJO (sorteio individual, a brincadeira de sempre) | ARRECADACAO (o escritório inteiro arrecada
--- cestas básicas; cada setor é uma equipe e a disputa é pela % da meta de cada uma)
+-- alimentos para as cestas; cada setor é uma equipe e cada pessoa registra a foto e os kg do que doou.
+-- A conta final, kg por pessoa de cada setor, é feita pessoalmente pela administração)
 ALTER TABLE campanhas ADD COLUMN IF NOT EXISTS tipo VARCHAR(20) NOT NULL DEFAULT 'ANJO';
 ALTER TABLE campanhas DROP CONSTRAINT IF EXISTS campanhas_tipo_check;
 ALTER TABLE campanhas ADD CONSTRAINT campanhas_tipo_check CHECK (tipo IN ('ANJO', 'ARRECADACAO'));
--- Meta do escritório inteiro (em cestas): ao iniciar, é dividida entre as equipes pelo tamanho de cada uma
-ALTER TABLE campanhas ADD COLUMN IF NOT EXISTS meta_cestas INTEGER CHECK (meta_cestas IS NULL OR meta_cestas > 0);
--- Equipes congeladas ao iniciar: quantas pessoas cada setor tinha, a meta dele e o grupo do Direct
+-- Equipes congeladas ao iniciar: quantas pessoas cada setor tinha e o grupo do Direct
 CREATE TABLE IF NOT EXISTS campanha_equipes (
   id_campanha  INTEGER NOT NULL REFERENCES campanhas(id_campanha) ON DELETE CASCADE,
   setor        VARCHAR(8) NOT NULL,
   membros      INTEGER NOT NULL CHECK (membros > 0),
-  meta         INTEGER NOT NULL CHECK (meta > 0),
   id_grupo     INTEGER REFERENCES grupos(id_grupo) ON DELETE SET NULL,
   PRIMARY KEY (id_campanha, setor)
 );
--- Cestas entregues (o admin lança): cada lançamento soma no placar da equipe
+-- Doações registradas pela própria pessoa: foto do que doou e o peso em kg (setor guardado na hora)
 CREATE TABLE IF NOT EXISTS campanha_doacoes (
-  id_doacao       SERIAL PRIMARY KEY,
-  id_campanha     INTEGER NOT NULL REFERENCES campanhas(id_campanha) ON DELETE CASCADE,
-  setor           VARCHAR(8) NOT NULL,
-  cestas          INTEGER NOT NULL CHECK (cestas > 0 AND cestas <= 500),
-  observacao      VARCHAR(160),
-  registrado_por  INTEGER REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
-  criado_em       TIMESTAMPTZ NOT NULL DEFAULT now()
+  id_doacao    SERIAL PRIMARY KEY,
+  id_campanha  INTEGER NOT NULL REFERENCES campanhas(id_campanha) ON DELETE CASCADE,
+  id_usuario   INTEGER REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
+  setor        VARCHAR(8),
+  kg           NUMERIC(7,2) NOT NULL CHECK (kg > 0 AND kg <= 1000),
+  foto         TEXT NOT NULL,
+  observacao   VARCHAR(160),
+  id_mensagem  INTEGER, -- a foto também vai para o grupo da equipe (some de lá se a doação for apagada)
+  criado_em    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_campanha_doacoes ON campanha_doacoes (id_campanha, setor);
+CREATE INDEX IF NOT EXISTS idx_campanha_doacoes ON campanha_doacoes (id_campanha, id_doacao DESC);
+CREATE INDEX IF NOT EXISTS idx_campanha_doacoes_usuario ON campanha_doacoes (id_campanha, id_usuario);
 -- Grupo de equipe da campanha (criado ao iniciar): fica fixo na área da campanha no Direct e é
 -- gerenciado pelo sistema (ninguém sai, renomeia ou tira gente enquanto a campanha está aberta)
 ALTER TABLE grupos ADD COLUMN IF NOT EXISTS id_campanha INTEGER REFERENCES campanhas(id_campanha) ON DELETE SET NULL;

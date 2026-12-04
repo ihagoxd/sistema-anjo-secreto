@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * Campanha de arrecadação de cestas básicas: o texto que explica a campanha, o que vai na cesta e as
- * contas da disputa (meta de cada equipe proporcional ao tamanho dela e o placar pela % da meta).
- * Nada aqui toca o banco: as funções são puras (testadas em tests/arrecadacao.test.js).
+ * Campanha de arrecadação de cestas básicas: o texto que explica a campanha, o que vai na cesta e a
+ * leitura do peso que a pessoa digita ao registrar a doação. A conta final (kg por pessoa de cada
+ * setor) é feita pessoalmente pela administração, então aqui não tem meta nem placar.
+ * As funções são puras (testadas em tests/arrecadacao.test.js).
  */
 const ic = (p) => '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
 
@@ -25,72 +26,38 @@ const NATAL = [
 const REGRAS = [
   'Ninguém tira ninguém: o escritório inteiro vira anjo e arrecada junto.',
   'Cada setor é uma equipe: ADM, PET, JUD, FIN, Recepção, Parceiros e Copa.',
-  'A meta de cada equipe é do tamanho dela: quem tem mais gente tem meta maior.',
-  'Ganha quem chegar mais longe na própria meta (em %), não quem tem mais pessoas.',
+  'Comprou ou separou os alimentos? Tire uma foto e registre quantos quilos são.',
+  'Entregue na administração. A conta final, kg por pessoa de cada setor, é feita lá, pessoalmente, para ser justa com equipes grandes e pequenas.',
   'Combine com a sua equipe no grupo da campanha, no Direct.',
-  'Entregue as cestas na administração: cada entrega entra no placar.',
 ];
 
 // Texto que já vem na descrição da campanha (o admin pode mudar)
-const DESCRICAO_PADRAO = 'Neste Natal, ninguém tira ninguém: o escritório inteiro vira anjo para arrecadar cestas básicas '
-  + 'para quem mais precisa. Cada setor é uma equipe, e cada equipe tem uma meta do tamanho dela. Ganha quem '
-  + 'chegar mais longe na própria meta. Na cesta: arroz, feijão, óleo, açúcar, café e macarrão, com o toque de '
-  + 'Natal de um panetone (ou chocotone) e uma caixa de bombons.';
+const DESCRICAO_PADRAO = 'Neste Natal, ninguém tira ninguém: o escritório inteiro vira anjo para arrecadar alimentos '
+  + 'para cestas básicas de quem mais precisa. Cada setor é uma equipe. Registre aqui a foto e o peso (em kg) '
+  + 'do que você doar; a conta final, kg por pessoa de cada setor, é feita pessoalmente para ser justa com '
+  + 'todo mundo. Na cesta: arroz, feijão, óleo, açúcar, café e macarrão, com o toque de Natal de um panetone '
+  + '(ou chocotone) e uma caixa de bombons.';
+
+const KG_MAX = 1000;
 
 /**
- * Divide a meta do escritório entre as equipes, proporcional ao número de pessoas de cada uma (método do
- * maior resto, para a soma bater com a meta). Toda equipe tem pelo menos 1 cesta de meta; se a meta for
- * menor que o número de equipes, ela sobe até dar 1 para cada.
- * equipes: [{ setor, membros }] → [{ setor, membros, meta }] (na mesma ordem)
+ * Lê o peso digitado: "2,5", "2.5", "2,5 kg", "1.250,5" → número com até 2 casas, ou null se não der
+ * (vazio, zero, negativo ou acima de KG_MAX).
  */
-function dividirMeta(metaTotal, equipes) {
-  const validas = equipes.filter((e) => e.membros > 0);
-  const pessoas = validas.reduce((s, e) => s + e.membros, 0);
-  if (!pessoas) return [];
-  const total = Math.max(Math.floor(Number(metaTotal) || 0), validas.length);
-  const lista = validas.map((e, i) => {
-    const cota = (total * e.membros) / pessoas;
-    return { ...e, meta: Math.floor(cota), resto: cota - Math.floor(cota), i };
-  });
-  // o mínimo de 1 para cada equipe sai das sobras
-  lista.forEach((e) => { if (e.meta < 1) { e.meta = 1; e.resto = -1; } });
-  let sobra = total - lista.reduce((s, e) => s + e.meta, 0);
-  // sobrou: vai para quem tem o maior resto (empate: a equipe maior)
-  const porResto = [...lista].sort((a, b) => b.resto - a.resto || b.membros - a.membros || a.i - b.i);
-  for (let k = 0; sobra > 0; k = (k + 1) % porResto.length) { porResto[k].meta++; sobra--; }
-  // passou (por causa do mínimo de 1): tira de quem tem a meta maior e o menor resto
-  while (sobra < 0) {
-    const alvo = [...lista].filter((e) => e.meta > 1).sort((a, b) => b.meta - a.meta || a.resto - b.resto || b.i - a.i)[0];
-    if (!alvo) break;
-    alvo.meta--; sobra++;
-  }
-  return lista.map(({ resto, i, ...e }) => e);
+function lerKg(valor) {
+  let t = String(valor == null ? '' : valor).trim().toLowerCase().replace(/kg|quilos?|\s/g, '');
+  if (!t) return null;
+  // "1.250,5" (milhar com ponto e decimal com vírgula) e "2,5" (decimal com vírgula)
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Math.round(Number(t) * 100) / 100;
+  return n > 0 && n <= KG_MAX ? n : null;
 }
 
-/**
- * Placar: % da meta de cada equipe (pode passar de 100%) e a posição. Empate na % divide a posição.
- * equipes: [{ setor, membros, meta, cestas }] → mesma lista ordenada, com pct, porPessoa e posicao.
- */
-function montarPlacar(equipes) {
-  const lista = equipes.map((e) => {
-    const cestas = Number(e.cestas) || 0;
-    const pct = e.meta > 0 ? Math.round((cestas / e.meta) * 100) : 0;
-    return { ...e, cestas, pct, bateu: cestas >= e.meta, porPessoa: e.membros ? Math.round((cestas / e.membros) * 100) / 100 : 0 };
-  });
-  lista.sort((a, b) => (b.cestas / b.meta) - (a.cestas / a.meta) || b.cestas - a.cestas || String(a.setor).localeCompare(String(b.setor)));
-  let pos = 0, anterior = null;
-  lista.forEach((e, k) => {
-    const razao = e.cestas / e.meta;
-    if (anterior === null || razao !== anterior) pos = k + 1;
-    e.posicao = e.cestas > 0 ? pos : null; // sem nenhuma cesta ainda: sem posição
-    anterior = razao;
-  });
-  return lista;
+// 2.5 → "2,5 kg" · 3 → "3 kg" · 0.25 → "0,25 kg"
+function formatarKg(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`;
 }
 
-// Meta sugerida ao criar a campanha: 1 cesta a cada 3 pessoas (pelo menos 1 por equipe)
-function metaSugerida(pessoas, equipes) {
-  return Math.max(Math.ceil((Number(pessoas) || 0) / 3), Number(equipes) || 1, 1);
-}
-
-module.exports = { ITENS, NATAL, REGRAS, DESCRICAO_PADRAO, dividirMeta, montarPlacar, metaSugerida };
+module.exports = { ITENS, NATAL, REGRAS, DESCRICAO_PADRAO, KG_MAX, lerKg, formatarKg };

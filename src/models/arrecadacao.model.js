@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Banco da campanha de arrecadação: equipes (uma por setor, com o tamanho e a meta congelados no início),
- * doações (cestas entregues, lançadas pelo admin) e o grupo do Direct de cada equipe.
+ * Banco da campanha de arrecadação: equipes (uma por setor, com o tamanho congelado no início e o grupo
+ * do Direct) e as doações que cada pessoa registra (foto + kg).
  */
 const db = require('../config/db');
 
@@ -25,9 +25,9 @@ async function contarSemSetor() {
 /**
  * Começa a campanha numa transação só: grava as equipes, cria o grupo de cada uma (com os membros do
  * setor, sem admin dentro), a mensagem de boas-vindas e muda o status para EM_ANDAMENTO.
- * equipes: [{ setor, membros, meta, nomeGrupo, ids, boasVindas }]
+ * equipes: [{ setor, membros, nomeGrupo, ids, boasVindas }]
  */
-async function iniciar(idCampanha, metaTotal, equipes, idAdmin) {
+async function iniciar(idCampanha, equipes, idAdmin) {
   const cli = await db.getClient();
   try {
     await cli.query('BEGIN');
@@ -46,13 +46,13 @@ async function iniciar(idCampanha, metaTotal, equipes, idAdmin) {
         [idGrupo, e.boasVindas]
       );
       await cli.query(
-        'INSERT INTO campanha_equipes (id_campanha, setor, membros, meta, id_grupo) VALUES ($1, $2, $3, $4, $5)',
-        [idCampanha, e.setor, e.membros, e.meta, idGrupo]
+        'INSERT INTO campanha_equipes (id_campanha, setor, membros, id_grupo) VALUES ($1, $2, $3, $4)',
+        [idCampanha, e.setor, e.membros, idGrupo]
       );
     }
     const c = await cli.query(
-      `UPDATE campanhas SET status = 'EM_ANDAMENTO', meta_cestas = $2 WHERE id_campanha = $1 AND status = 'RASCUNHO' RETURNING id_campanha`,
-      [idCampanha, metaTotal]
+      `UPDATE campanhas SET status = 'EM_ANDAMENTO' WHERE id_campanha = $1 AND status = 'RASCUNHO' RETURNING id_campanha`,
+      [idCampanha]
     );
     if (!c.rowCount) throw Object.assign(new Error('campanha não está em rascunho'), { motivo: 'NAO_RASCUNHO' });
     await cli.query('COMMIT');
@@ -64,17 +64,30 @@ async function iniciar(idCampanha, metaTotal, equipes, idAdmin) {
   }
 }
 
-// Equipes da campanha com o total de cestas de cada uma
-async function listarEquipes(idCampanha) {
+// Equipes com o total de kg, quantas doações e quantas pessoas diferentes já doaram
+async function resumoEquipes(idCampanha) {
   const res = await db.query(
-    `SELECT e.setor, e.membros, e.meta, e.id_grupo, COALESCE(SUM(d.cestas), 0)::int AS cestas
+    `SELECT e.setor, e.membros, e.id_grupo,
+            COALESCE(SUM(d.kg), 0)::float AS kg, COUNT(d.id_doacao)::int AS doacoes,
+            COUNT(DISTINCT d.id_usuario)::int AS doadores
        FROM campanha_equipes e
        LEFT JOIN campanha_doacoes d ON d.id_campanha = e.id_campanha AND d.setor = e.setor
       WHERE e.id_campanha = $1
-      GROUP BY e.setor, e.membros, e.meta, e.id_grupo`,
+      GROUP BY e.setor, e.membros, e.id_grupo`,
     [idCampanha]
   );
   return res.rows;
+}
+
+// Totais da campanha inteira (inclui quem doou sem setor)
+async function totais(idCampanha) {
+  const res = await db.query(
+    `SELECT COALESCE(SUM(kg), 0)::float AS kg, COUNT(*)::int AS doacoes, COUNT(DISTINCT id_usuario)::int AS doadores,
+            COALESCE(SUM(kg) FILTER (WHERE setor IS NULL), 0)::float AS kg_sem_setor
+       FROM campanha_doacoes WHERE id_campanha = $1`,
+    [idCampanha]
+  );
+  return res.rows[0];
 }
 
 async function buscarEquipe(idCampanha, setor) {
@@ -82,34 +95,47 @@ async function buscarEquipe(idCampanha, setor) {
   return res.rows[0] || null;
 }
 
-async function inserirDoacao({ idCampanha, setor, cestas, observacao, registradoPor }) {
+async function inserirDoacao({ idCampanha, idUsuario, setor, kg, foto, observacao }) {
   const res = await db.query(
-    `INSERT INTO campanha_doacoes (id_campanha, setor, cestas, observacao, registrado_por)
-     VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-    [idCampanha, setor, cestas, observacao, registradoPor]
+    `INSERT INTO campanha_doacoes (id_campanha, id_usuario, setor, kg, foto, observacao)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id_doacao, criado_em`,
+    [idCampanha, idUsuario, setor, kg, foto, observacao]
   );
   return res.rows[0];
 }
 
-async function removerDoacao(idCampanha, idDoacao) {
+async function definirMensagem(idDoacao, idMensagem) {
+  await db.query('UPDATE campanha_doacoes SET id_mensagem = $2 WHERE id_doacao = $1', [idDoacao, idMensagem]);
+}
+
+const SEL_DOACAO = `d.id_doacao, d.id_campanha, d.id_usuario, d.setor, d.kg::float AS kg, d.foto, d.observacao,
+            d.id_mensagem, d.criado_em, u.nome, u.usuario, u.foto_perfil`;
+
+async function buscarDoacao(idDoacao) {
   const res = await db.query(
-    'DELETE FROM campanha_doacoes WHERE id_campanha = $1 AND id_doacao = $2 RETURNING *',
-    [idCampanha, idDoacao]
+    `SELECT ${SEL_DOACAO} FROM campanha_doacoes d LEFT JOIN usuarios u ON u.id_usuario = d.id_usuario WHERE d.id_doacao = $1`,
+    [idDoacao]
   );
   return res.rows[0] || null;
 }
 
-async function listarDoacoes(idCampanha, limite = 30) {
+async function removerDoacao(idDoacao) {
+  const res = await db.query('DELETE FROM campanha_doacoes WHERE id_doacao = $1 RETURNING id_doacao', [idDoacao]);
+  return res.rowCount > 0;
+}
+
+// Doações da campanha, mais recentes primeiro (todas, ou só as de uma pessoa)
+async function listarDoacoes(idCampanha, { limite = 60, idUsuario = null } = {}) {
   const res = await db.query(
-    `SELECT d.id_doacao, d.setor, d.cestas, d.observacao, d.criado_em, u.nome AS registrado_nome
-       FROM campanha_doacoes d LEFT JOIN usuarios u ON u.id_usuario = d.registrado_por
-      WHERE d.id_campanha = $1 ORDER BY d.id_doacao DESC LIMIT $2`,
-    [idCampanha, limite]
+    `SELECT ${SEL_DOACAO} FROM campanha_doacoes d LEFT JOIN usuarios u ON u.id_usuario = d.id_usuario
+      WHERE d.id_campanha = $1 AND ($2::int IS NULL OR d.id_usuario = $2)
+      ORDER BY d.id_doacao DESC LIMIT $3`,
+    [idCampanha, idUsuario, limite]
   );
   return res.rows;
 }
 
-// Grupo da equipe na campanha (para mover quem troca de setor no meio da campanha)
+// Grupo da equipe na campanha (para mover quem troca de setor e postar a foto da doação)
 async function grupoDaEquipe(idCampanha, setor) {
   const res = await db.query('SELECT id_grupo FROM grupos WHERE id_campanha = $1 AND setor = $2', [idCampanha, setor]);
   return res.rows[0] ? res.rows[0].id_grupo : null;
@@ -129,9 +155,12 @@ module.exports = {
   membrosPorSetor,
   contarSemSetor,
   iniciar,
-  listarEquipes,
+  resumoEquipes,
+  totais,
   buscarEquipe,
   inserirDoacao,
+  definirMensagem,
+  buscarDoacao,
   removerDoacao,
   listarDoacoes,
   grupoDaEquipe,

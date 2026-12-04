@@ -178,6 +178,8 @@ async function postSetor(req, res, next) {
     const r = await usuarioModel.definirSetor(req.params.id_usuario, setor);
     if (!r) return responder(req, res, { ok: false, erro: 'Só participantes ativos têm setor.', destino: '/admin/setores' });
     if (r.anterior !== r.setor) {
+      // Arrecadação em andamento: a pessoa muda de grupo de equipe no Direct
+      await require('../services/arrecadacao.service').sincronizarSetor(r.id_usuario, r.anterior, r.setor).catch((e) => console.error('[arrecadacao] sincronizar setor:', e.message));
       await registrarLog({ idUsuario: req.session.usuario.id_usuario, acao: 'SETOR_DEFINIDO', descricao: `${r.usuario}: ${r.anterior || 'sem setor'} → ${r.setor || 'sem setor'}`, entidade: 'usuario', idReferencia: r.id_usuario, ip: req.ip });
     }
     const info = porSetor(r.setor);

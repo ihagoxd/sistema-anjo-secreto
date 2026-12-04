@@ -101,7 +101,7 @@ async function apagarGrupo(idGrupo) {
 // dois membros de amostra (para o avatar empilhado, como no Instagram).
 async function listarDoUsuario(idUsuario) {
   const res = await db.query(
-    `SELECT g.id_grupo, g.nome, g.foto, g.criado_em,
+    `SELECT g.id_grupo, g.nome, g.foto, g.criado_em, g.id_campanha, g.setor, cp.status AS campanha_status,
             (SELECT COUNT(*)::int FROM grupo_membros x WHERE x.id_grupo = g.id_grupo) AS membros_n,
             (SELECT COUNT(*)::int FROM grupo_mensagens m
               WHERE m.id_grupo = g.id_grupo AND m.id_mensagem > gm.lida_ate AND m.id_remetente IS DISTINCT FROM $1::int) AS nao_lidas,
@@ -116,6 +116,7 @@ async function listarDoUsuario(idUsuario) {
        JOIN grupos g ON g.id_grupo = gm.id_grupo
        LEFT JOIN LATERAL (SELECT * FROM grupo_mensagens m WHERE m.id_grupo = g.id_grupo ORDER BY m.id_mensagem DESC LIMIT 1) u ON TRUE
        LEFT JOIN usuarios ur ON ur.id_usuario = u.id_remetente
+       LEFT JOIN campanhas cp ON cp.id_campanha = g.id_campanha
       WHERE gm.id_usuario = $1
       ORDER BY COALESCE(u.criado_em, g.criado_em) DESC`,
     [idUsuario]

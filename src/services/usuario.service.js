@@ -106,6 +106,8 @@ async function editarUsuario(idUsuario, { nome, usuario, tipoUsuario, setor }, i
     // Setor só para participante (admin não entra nas equipes); valor fora do catálogo vira "sem setor"
     const setorFinal = v.tipoUsuario === 'PARTICIPANTE' ? chaveSetor(setor) : null;
     const atualizado = await usuarioModel.atualizar(idUsuario, { ...v, setor: setorFinal });
+    // Arrecadação em andamento: trocar de setor troca a pessoa de grupo de equipe no Direct
+    await require('./arrecadacao.service').sincronizarSetor(idUsuario, alvo.setor, setorFinal).catch((e) => console.error('[arrecadacao] sincronizar setor:', e.message));
     // Mudou o tipo de OUTRA pessoa: derruba a sessão dela para o novo perfil valer já.
     if (mudouTipo && !ehProprio) await usuarioModel.derrubarSessoes(idUsuario);
     return { ok: true, usuario: atualizado, ehProprio, mudouTipo };

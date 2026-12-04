@@ -5322,3 +5322,7 @@ form.treme { animation: auth-treme 0.42s ease; }
 .arr-natal { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .arr-natal-tit { padding: 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
 @media (min-width: 600px) { .arr-cesta { grid-template-columns: repeat(3, minmax(0, 1fr)); } .arr-ops { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+
+/* Direct: grupo da equipe na arrecadação, fixado no topo com o ícone do setor */
+.secao-campanha { color: var(--accent-strong); }
+.equipe-av { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--accent); color: var(--on-accent, #fff); }

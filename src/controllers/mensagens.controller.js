@@ -44,6 +44,7 @@ const MSG = {
   NOME: 'Dê um nome ao grupo.',
   SEM_MEMBROS: 'Escolha pelo menos uma pessoa.',
   SO_ADMIN: 'Só quem criou o grupo pode remover participantes.',
+  EQUIPE: 'Grupo da equipe na arrecadação: quem está nele é definido pelo setor, até a campanha acabar.',
 };
 
 function ehFetch(req) {
@@ -103,9 +104,11 @@ async function montarContexto(me) {
   };
   equipe.forEach((u) => aplicar(u, 'u:' + u.id_usuario));
   grupos.forEach((g) => aplicar(g, 'g:' + g.id_grupo));
-  const lista = equipe.concat(grupos).sort(ordem);
+  // Arrecadação em andamento: o grupo da minha equipe sai da lista e fica fixado numa seção própria
+  const grupoEquipe = grupos.find((g) => g.equipe) || null;
+  const lista = equipe.concat(grupos.filter((g) => g !== grupoEquipe)).sort(ordem);
 
-  return { campanha, protegido, participaJogo, unread, equipe, lista };
+  return { campanha, protegido, participaJogo, unread, equipe, lista, grupoEquipe };
 }
 
 // Avisa o OUTRO lado que eu li a thread (vira "Visto" debaixo da última mensagem dele)
@@ -206,6 +209,7 @@ async function renderInbox(req, res, sel) {
     unread: ctx.unread,
     equipe: ctx.equipe,
     lista: ctx.lista,
+    grupoEquipe: ctx.grupoEquipe ? Object.assign({ ativa: !!(conversa && conversa.tipo === 'g' && Number(conversa.id) === ctx.grupoEquipe.id_grupo) }, ctx.grupoEquipe) : null,
     conversa,
     limite: mensagemService.LIMITE,
     notaEu,
@@ -378,7 +382,7 @@ async function postGrupoSair(req, res, next) {
     const me = req.session.usuario.id_usuario;
     const id = Number(req.params.id);
     const r = await grupoService.sair(me, id);
-    if (!r.ok) return res.status(400).json({ ok: false, erro: 'Você não está neste grupo.' });
+    if (!r.ok) return res.status(400).json({ ok: false, erro: r.motivo === 'EQUIPE' ? MSG.EQUIPE : 'Você não está neste grupo.' });
     tempoReal.publicar(me, 'grupo', { acao: 'saiu', id_grupo: id });
     if (!r.apagado) await avisarGrupo(id, r.grupo.nome, r.id_mensagem, r.texto, r.membros);
     res.json({ ok: true, url: '/mensagens' });

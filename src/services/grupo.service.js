@@ -12,6 +12,15 @@ const usuarioModel = require('../models/usuario.model');
 const notificacaoService = require('./notificacao.service');
 const conversaService = require('./conversa.service');
 const { apagarUpload } = require('../config/upload');
+const arrecadacaoModel = require('../models/arrecadacao.model');
+const { porChave: setorPorChave } = require('../config/setores');
+
+// Grupo de equipe da campanha de arrecadação ainda aberta: ninguém sai, entra, é removido ou renomeia
+// (a equipe é o setor da pessoa; quando a campanha encerra, vira um grupo comum)
+async function travadoPelaCampanha(idGrupo) {
+  const g = await arrecadacaoModel.campanhaDoGrupo(Number(idGrupo));
+  return !!(g && g.status !== 'ENCERRADA');
+}
 
 const LIMITE = 1000;
 const NOME_MAX = 60;
@@ -93,6 +102,7 @@ async function listarConversa(idGrupo, me) {
 async function adicionar(me, idGrupo, ids) {
   idGrupo = Number(idGrupo);
   if (!idGrupo || !(await grupoModel.ehMembro(idGrupo, me))) return { ok: false, motivo: 'ALVO_INVALIDO' };
+  if (await travadoPelaCampanha(idGrupo)) return { ok: false, motivo: 'EQUIPE' };
   const convidados = await filtrarConvidados(ids, me);
   const novos = await grupoModel.adicionar(idGrupo, convidados.map((u) => u.id_usuario));
   if (!novos.length) return { ok: false, motivo: 'SEM_MEMBROS' };
@@ -106,6 +116,7 @@ async function adicionar(me, idGrupo, ids) {
 
 async function sair(me, idGrupo) {
   idGrupo = Number(idGrupo);
+  if (idGrupo && await travadoPelaCampanha(idGrupo)) return { ok: false, motivo: 'EQUIPE' };
   if (!idGrupo || !(await grupoModel.remover(idGrupo, me))) return { ok: false, motivo: 'ALVO_INVALIDO' };
   const restantes = await grupoModel.idsMembros(idGrupo);
   if (!restantes.length) {
@@ -122,6 +133,7 @@ async function renomear(me, idGrupo, nome) {
   nome = limparNome(nome);
   if (!nome) return { ok: false, motivo: 'NOME' };
   if (!idGrupo || !(await grupoModel.ehMembro(idGrupo, me))) return { ok: false, motivo: 'ALVO_INVALIDO' };
+  if (await travadoPelaCampanha(idGrupo)) return { ok: false, motivo: 'EQUIPE' };
   await grupoModel.renomear(idGrupo, nome);
   const eu = await usuarioModel.buscarPorId(me);
   const s = await sistema(idGrupo, me, `${primeiroNome(eu)} mudou o nome do grupo para "${nome}"`);
@@ -144,6 +156,7 @@ async function definirFoto(me, idGrupo, caminho) {
 async function removerMembro(me, idGrupo, alvo) {
   idGrupo = Number(idGrupo); alvo = Number(alvo);
   if (!idGrupo || !alvo || alvo === me) return { ok: false, motivo: 'ALVO_INVALIDO' };
+  if (await travadoPelaCampanha(idGrupo)) return { ok: false, motivo: 'EQUIPE' };
   if (!(await grupoModel.ehAdmin(idGrupo, me))) return { ok: false, motivo: 'SO_ADMIN' };
   const u = await usuarioModel.buscarPorId(alvo);
   if (!u || !(await grupoModel.remover(idGrupo, alvo))) return { ok: false, motivo: 'ALVO_INVALIDO' };
@@ -187,6 +200,9 @@ async function listarDoUsuario(me) {
   return rows.map((r) => ({
     ehGrupo: true,
     id_grupo: r.id_grupo,
+    // equipe da arrecadação em andamento: fica fixada no topo do Direct, com o ícone do setor
+    equipe: r.id_campanha && r.campanha_status !== 'ENCERRADA' ? setorPorChave(r.setor) : null,
+    id_campanha: r.id_campanha || null,
     nome: r.nome,
     foto: r.foto,
     membrosN: r.membros_n,
@@ -199,5 +215,5 @@ async function listarDoUsuario(me) {
 
 module.exports = {
   criar, abrir, enviar, listarConversa, adicionar, sair, renomear, definirFoto, removerMembro, editar, apagar,
-  marcarLidas, contarNaoLidasTotal, listarDoUsuario, LIMITE, NOME_MAX,
+  marcarLidas, contarNaoLidasTotal, listarDoUsuario, travadoPelaCampanha, LIMITE, NOME_MAX,
 };

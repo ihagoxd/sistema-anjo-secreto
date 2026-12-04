@@ -33,7 +33,15 @@
     </div>
 
     <div class="direct-scroll">
-      {{#if participaJogo}}
+      {{#if grupoEquipe}}
+        {{! Arrecadação de cestas: o grupo da minha equipe fixado no topo (no lugar do canal do Anjo) }}
+        <div class="direct-secao secao-campanha">
+          <span>Arrecadação de cestas</span>
+          <span class="secao-hint">sua equipe</span>
+        </div>
+        {{#with grupoEquipe}}{{> convGrupo}}{{/with}}
+        <div class="direct-secao">Escritório</div>
+      {{else if participaJogo}}
         <div class="direct-secao secao-secreta">
           <span>Anjo Secreto</span>
           <span class="secao-hint">anônimo · só você vê</span>

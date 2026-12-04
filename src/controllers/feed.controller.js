@@ -5,6 +5,9 @@ const postModel = require('../models/post.model');
 const usuarioModel = require('../models/usuario.model');
 const preferenciaService = require('../services/preferencia.service');
 const storyService = require('../services/story.service');
+const campanhaService = require('../services/campanha.service');
+const arrecadacaoModel = require('../models/arrecadacao.model');
+const { formatarKg } = require('../config/arrecadacao');
 const temaService = require('../services/tema.service');
 const geoService = require('../services/geo.service');
 const tempoReal = require('../services/tempoReal.service');
@@ -106,9 +109,15 @@ async function getFeed(req, res, next) {
       return b.storyUltimo - a.storyUltimo;
     });
     const meuAnel = aneis[me] || null;
+    // Arrecadação de cestas em andamento: cartão no topo do feed com o total e o atalho para doar
+    const campanha = await campanhaService.buscarCampanhaAtiva();
+    const arrFeed = campanha && campanha.tipo === 'ARRECADACAO'
+      ? { kgTxt: formatarKg((await arrecadacaoModel.totais(campanha.id_campanha)).kg) }
+      : null;
     // (o tutorial passo a passo é decidido no contextoApp e marcado no layout)
     res.render('feed/index', {
       titulo: 'Feed',
+      arrFeed,
       posts,
       limite: postService.LIMITE_TEXTO,
       equipe,

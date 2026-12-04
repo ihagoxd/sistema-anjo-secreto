@@ -5332,3 +5332,12 @@ form.treme { animation: auth-treme 0.42s ease; }
 /* Direct: grupo da equipe na arrecadação, fixado no topo com o ícone do setor */
 .secao-campanha { color: var(--accent-strong); }
 .equipe-av { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--accent); color: var(--on-accent, #fff); }
+
+/* Feed: cartão da arrecadação de cestas (total ao vivo + atalho para doar) */
+.arr-feed { display: flex; align-items: center; gap: 12px; margin: 8px 12px 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); text-decoration: none; transition: transform 0.15s var(--ease-spring), background 0.15s; }
+.arr-feed:active { transform: scale(0.98); }
+.arr-feed-ic { width: 42px; height: 42px; flex-shrink: 0; border-radius: 14px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent, #fff); }
+.arr-feed-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.arr-feed-txt strong { font-size: 14.5px; }
+.arr-feed-txt small { font-size: 12.5px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arr-feed-txt b { color: var(--accent-strong); font-weight: 800; }

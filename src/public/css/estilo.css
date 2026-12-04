@@ -4256,6 +4256,10 @@ body.tour-trocando { opacity: 0; transition: opacity 0.26s ease; }
 .pf-stat:hover { text-decoration: none; }
 .pf-stat strong { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pf-stat span { font-size: 13px; color: var(--text-soft); }
+.pf-setor { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 13.5px; font-weight: 600; color: var(--text-soft, var(--text-faint)); }
+.pf-setor-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pf-setor-sigla { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; color: var(--text-faint); background: var(--surface-2, rgba(127,127,127,.12)); }
+.pf-setor + .pf-bio { margin-top: 8px; }
 .pf-bio { margin-top: 12px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 .pf-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--text-faint); }
 .pf-meta svg { width: 14px; height: 14px; }

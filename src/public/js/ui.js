@@ -8634,6 +8634,12 @@
     document.addEventListener('sse:arrecadacao', function (e) {
       var d = e.detail || {};
       if (d.kgTxt) document.querySelectorAll('[data-arr-kg-total]').forEach(function (el) { el.textContent = d.kgTxt; });
+      // Ranking das equipes: busca o novo já montado
+      var rk = document.querySelector('[data-arr-ranking]');
+      if (rk) fetch('/participante/arrecadacao/ranking', { headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok && j.html) rk.innerHTML = j.html; })
+        .catch(function () {});
     });
 
     function atualizarMinhas(meuKgTxt) {

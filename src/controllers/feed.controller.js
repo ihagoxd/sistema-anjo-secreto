@@ -7,7 +7,7 @@ const preferenciaService = require('../services/preferencia.service');
 const storyService = require('../services/story.service');
 const campanhaService = require('../services/campanha.service');
 const arrecadacaoModel = require('../models/arrecadacao.model');
-const { formatarKg } = require('../config/arrecadacao');
+const { formatarKg, prazoInfo, diaISO, ITENS: ITENS_CESTA, NATAL: NATAL_CESTA } = require('../config/arrecadacao');
 const temaService = require('../services/tema.service');
 const geoService = require('../services/geo.service');
 const tempoReal = require('../services/tempoReal.service');
@@ -109,10 +109,15 @@ async function getFeed(req, res, next) {
       return b.storyUltimo - a.storyUltimo;
     });
     const meuAnel = aneis[me] || null;
-    // Arrecadação de cestas em andamento: cartão no topo do feed com o total e o atalho para doar
+    // Arrecadação de cestas em andamento: card no topo do feed com o prazo (contagem regressiva), a cesta, o total e o atalho para doar
     const campanha = await campanhaService.buscarCampanhaAtiva();
     const arrFeed = campanha && campanha.tipo === 'ARRECADACAO'
-      ? { kgTxt: formatarKg((await arrecadacaoModel.totais(campanha.id_campanha)).kg) }
+      ? {
+        kgTxt: formatarKg((await arrecadacaoModel.totais(campanha.id_campanha)).kg),
+        prazo: prazoInfo(campanha.prazo, diaISO(campanha.criado_em)),
+        itens: ITENS_CESTA,
+        natal: NATAL_CESTA,
+      }
       : null;
     // (o tutorial passo a passo é decidido no contextoApp e marcado no layout)
     res.render('feed/index', {

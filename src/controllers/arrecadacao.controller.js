@@ -11,7 +11,7 @@ const temaService = require('../services/tema.service');
 const render = require('../services/render.service');
 const { registrarLog } = require('../services/log.service');
 const { porChave: temaPorChave } = require('../config/temas');
-const { ITENS, NATAL, REGRAS, formatarKg } = require('../config/arrecadacao');
+const { ITENS, NATAL, REGRAS, formatarKg, prazoInfo, diaISO } = require('../config/arrecadacao');
 const { apagarUpload } = require('../config/upload');
 const { responder } = require('../utils/responder');
 
@@ -49,6 +49,7 @@ async function renderDetalhe(req, res, campanha) {
     itens: ITENS,
     natal: NATAL,
     regras: REGRAS,
+    prazo: campanha.status === 'ENCERRADA' ? null : prazoInfo(campanha.prazo, diaISO(campanha.criado_em)),
   };
   if (campanha.status === 'RASCUNHO') {
     ctx.previa = await arrecadacaoService.previa();
@@ -129,4 +130,14 @@ async function postApagarDoacao(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { renderDetalhe, postIniciar, postRemoverDoacao, postDoar, postApagarDoacao };
+// Ranking das equipes já montado (o painel troca ao vivo quando alguém registra ou apaga uma doação)
+async function getRanking(req, res, next) {
+  try {
+    const c = await campanhaService.buscarCampanhaAtiva();
+    if (!c || c.tipo !== 'ARRECADACAO') return res.json({ ok: false });
+    const ranking = await arrecadacaoService.ranking(c.id_campanha, req.session.usuario.id_usuario);
+    res.json({ ok: true, html: await render.partial('arrecRanking', { ranking }) });
+  } catch (err) { next(err); }
+}
+
+module.exports = { renderDetalhe, postIniciar, postRemoverDoacao, postDoar, postApagarDoacao, getRanking };

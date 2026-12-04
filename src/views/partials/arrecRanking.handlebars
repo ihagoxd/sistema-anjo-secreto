@@ -1,0 +1,17 @@
+{{! Ranking das equipes por kg (parcial, pelo que foi registrado). Todo mundo vê, inclusive quem não está
+    em nenhuma equipe (TI, diretoria). A sua equipe vem marcada. }}
+<div class="arr-rank">
+  {{#each ranking.equipes}}
+    <div class="arr-rk{{#if this.minha}} minha{{/if}}{{#if (eq this.posicao 1)}} lider{{/if}}">
+      <span class="arr-rk-pos">{{#if this.posicao}}{{this.posicao}}º{{else}}–{{/if}}</span>
+      <span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>
+      <span class="arr-rk-txt">
+        <strong>{{this.info.nome}}{{#if this.minha}}<em>sua equipe</em>{{/if}}</strong>
+        <small>{{this.doadores}} de {{this.membros}} doaram</small>
+        <span class="arr-rk-barra" aria-hidden="true"><i style="width:{{this.pct}}%"></i></span>
+      </span>
+      <span class="arr-rk-kg">{{this.kgTxt}}</span>
+    </div>
+  {{/each}}
+  {{#if ranking.kg_sem_setor}}<p class="arr-rk-sem">+ {{ranking.kgSemSetorTxt}} de quem não está em nenhuma equipe</p>{{/if}}
+</div>

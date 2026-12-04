@@ -1,0 +1,27 @@
+{{! Card do prazo da arrecadação: até quando juntar a cesta completa (calendário + dias que faltam),
+    a barra do tempo da campanha e o recado do momento. No feed vem com o título, os itens da cesta e o total. }}
+<div class="arr-prazo{{#if prazo}} est-{{prazo.estado}}{{/if}}">
+  {{#if mostrarTitulo}}<div class="arr-prazo-tit"><span class="arr-prazo-tit-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg></span>Arrecadação de cestas</div>{{/if}}
+  {{#if prazo}}
+    <div class="arr-prazo-linha">
+      <span class="arr-prazo-cal" aria-hidden="true"><small>{{prazo.mes}}</small><strong>{{prazo.dia}}</strong></span>
+      <span class="arr-prazo-txt"><small>Cesta completa até {{prazo.semana}}</small><strong>{{prazo.dataTxt}}</strong></span>
+      {{#if prazo.numero}}<span class="arr-prazo-num"><strong>{{prazo.numero}}</strong><small>{{prazo.numeroRot}}</small></span>{{/if}}
+      {{#if (eq prazo.estado "hoje")}}<span class="arr-prazo-num"><strong class="hoje">Hoje</strong><small>último dia</small></span>{{/if}}
+    </div>
+    {{#if prazo.pct}}<div class="arr-prazo-barra" role="progressbar" aria-valuenow="{{prazo.pct}}" aria-valuemin="0" aria-valuemax="100" aria-label="Tempo da campanha até o prazo"><i style="width:{{prazo.pct}}%"></i></div>{{/if}}
+    <p class="arr-prazo-dica"><b>{{prazo.contagem}}</b> · {{prazo.chamada}}</p>
+  {{/if}}
+  {{#if cestaItens}}
+    <div class="arr-prazo-itens" aria-label="Itens da cesta completa">
+      {{#each cestaItens}}<span title="{{this.nome}}">{{{this.icone}}}</span>{{/each}}
+      {{#each cestaNatal}}<span class="natal" title="{{this.nome}}">{{{this.icone}}}</span>{{/each}}
+    </div>
+  {{/if}}
+  {{#if totalKgTxt}}
+    <div class="arr-prazo-rodape">
+      <span><b data-arr-kg-total>{{totalKgTxt}}</b> arrecadados</span>
+      <span class="arr-prazo-cta">Registrar doação<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
+    </div>
+  {{/if}}
+</div>

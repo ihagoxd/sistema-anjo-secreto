@@ -18,7 +18,7 @@ const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
 const { SETORES, porChave } = require('../config/setores');
-const { lerKg, formatarKg } = require('../config/arrecadacao');
+const { lerKg, formatarKg, prazoInfo, diaISO } = require('../config/arrecadacao');
 const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -95,6 +95,27 @@ async function resumo(idCampanha) {
     }))
     .sort((a, b) => ordem.indexOf(a.setor) - ordem.indexOf(b.setor));
   return { equipes, ...t, kgTxt: formatarKg(t.kg), kgSemSetorTxt: formatarKg(t.kg_sem_setor) };
+}
+
+/**
+ * Ranking das equipes por kg (parcial, pelo que foi registrado aqui). Todo mundo vê, inclusive quem não
+ * está em nenhuma equipe (TI, diretoria). Empate divide a posição; equipe sem doação fica sem posição.
+ * A conta oficial, kg por pessoa de cada setor, continua sendo feita pessoalmente.
+ */
+async function ranking(idCampanha, idUsuario = null) {
+  const [r, u] = await Promise.all([resumo(idCampanha), idUsuario ? usuarioModel.buscarPorId(idUsuario) : null]);
+  const max = r.equipes.reduce((m, e) => Math.max(m, e.kg), 0);
+  const equipes = [...r.equipes].sort((a, b) => b.kg - a.kg); // sort estável: empate fica na ordem dos setores
+  let pos = 0; let kgAnterior = null;
+  equipes.forEach((e, i) => {
+    if (e.kg > 0) {
+      if (e.kg !== kgAnterior) { pos = i + 1; kgAnterior = e.kg; }
+      e.posicao = pos;
+    } else e.posicao = null;
+    e.pct = max && e.kg > 0 ? Math.max(4, Math.round((e.kg / max) * 100)) : 0;
+    e.minha = !!(u && u.setor === e.setor);
+  });
+  return { equipes, kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
 }
 
 function enfeitar(d) {
@@ -234,10 +255,11 @@ async function painelDe(campanha, idUsuario) {
   const id = campanha.id_campanha;
   const u = await usuarioModel.buscarPorId(idUsuario);
   const equipe = u && u.setor ? await arrecadacaoModel.buscarEquipe(id, u.setor) : null;
-  const [minhas, recentes, t] = await Promise.all([
+  const [minhas, recentes, t, rk] = await Promise.all([
     doacoes(id, { idUsuario, limite: 30 }),
     doacoes(id, { limite: 24 }),
     arrecadacaoModel.totais(id),
+    ranking(id, idUsuario),
   ]);
   const meuKg = minhas.reduce((s, d) => s + d.kg, 0);
   return {
@@ -251,7 +273,9 @@ async function painelDe(campanha, idUsuario) {
     totalKgTxt: formatarKg(t.kg),
     totalDoacoes: t.doacoes,
     totalDoadores: t.doadores,
+    ranking: rk,
+    prazo: prazoInfo(campanha.prazo, diaISO(campanha.criado_em)),
   };
 }
 
-module.exports = { previa, iniciar, resumo, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe };
+module.exports = { previa, iniciar, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe };

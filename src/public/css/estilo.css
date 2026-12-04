@@ -4812,6 +4812,22 @@ html.mini .tema-banner { animation: none !important; }
 .adm-tipo:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .adm-tipo:has(input:checked) .adm-tipo-ic { background: var(--accent); color: var(--on-accent, #fff); }
 .adm-tipo:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent-ring); }
+/* Setor da pessoa (Editar usuário): grade de opções com ícone, sigla e nome do setor */
+.adm-setores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 6px; }
+.adm-setor { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; min-width: 0; transition: border-color 0.15s, background 0.15s; }
+.adm-setor input { position: absolute; opacity: 0; pointer-events: none; }
+.adm-setor-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--surface-2); color: var(--text-soft); transition: background 0.15s, color 0.15s; }
+.adm-setor-txt { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.adm-setor-txt strong { font-size: 13.5px; letter-spacing: 0.02em; }
+.adm-setor-txt small { font-size: 12px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-setor:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.adm-setor:has(input:checked) .adm-setor-ic { background: var(--accent); color: var(--on-accent, #fff); }
+.adm-setor:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent-ring); }
+.adm-setores-ajuda { display: block; margin-bottom: 14px; }
+@media (min-width: 600px) { .adm-setores { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Selo do setor (lista de usuários, equipes): sigla curta com o ícone */
+.setor-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.6; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-strong); vertical-align: 1px; }
+.setor-chip .setor-ic { font-size: 12px; }
 .adm-folha-ok { width: 100%; min-height: 46px; border-radius: 999px; font-size: 15.5px; font-weight: 700; }
 .adm-folha-ok.enviando { opacity: 0.6; pointer-events: none; }
 .adm-op-quem { display: flex; align-items: center; gap: 12px; padding: 4px 2px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }

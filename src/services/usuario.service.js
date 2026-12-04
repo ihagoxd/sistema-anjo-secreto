@@ -14,6 +14,7 @@ const usuarioModel = require('../models/usuario.model');
 const sorteioModel = require('../models/sorteio.model');
 const { apagarUpload } = require('../config/upload');
 const { normalizarUsuario, usuarioValido, SENHA_MIN } = require('./auth.service');
+const { chaveValida: chaveSetor } = require('../config/setores');
 
 const TIPOS = ['ADMINISTRADOR', 'PARTICIPANTE'];
 
@@ -78,7 +79,7 @@ async function criarUsuario({ nome, usuario, senha, tipoUsuario }) {
   }
 }
 
-async function editarUsuario(idUsuario, { nome, usuario, tipoUsuario }, idAtor) {
+async function editarUsuario(idUsuario, { nome, usuario, tipoUsuario, setor }, idAtor) {
   const alvo = await usuarioModel.buscarPorId(idUsuario);
   if (!alvo) return { ok: false, motivo: 'NAO_ENCONTRADO' };
 
@@ -102,7 +103,9 @@ async function editarUsuario(idUsuario, { nome, usuario, tipoUsuario }, idAtor) 
   }
 
   try {
-    const atualizado = await usuarioModel.atualizar(idUsuario, v);
+    // Setor só para participante (admin não entra nas equipes); valor fora do catálogo vira "sem setor"
+    const setorFinal = v.tipoUsuario === 'PARTICIPANTE' ? chaveSetor(setor) : null;
+    const atualizado = await usuarioModel.atualizar(idUsuario, { ...v, setor: setorFinal });
     // Mudou o tipo de OUTRA pessoa: derruba a sessão dela para o novo perfil valer já.
     if (mudouTipo && !ehProprio) await usuarioModel.derrubarSessoes(idUsuario);
     return { ok: true, usuario: atualizado, ehProprio, mudouTipo };

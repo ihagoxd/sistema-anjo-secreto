@@ -254,6 +254,9 @@ ALTER TABLE notificacoes ADD COLUMN IF NOT EXISTS lida_em TIMESTAMPTZ;
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS notif_prefs JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- Tutorial "passo a passo" do app: quando a pessoa terminou (ou pulou). NULL = ainda não viu.
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS tutorial_visto_em TIMESTAMPTZ;
+-- Setor da pessoa no escritório (ADM, PET, JUD, FIN, RECEP, PARC, COPA — catálogo em src/config/setores.js).
+-- O admin define; na campanha de arrecadação cada setor vira uma equipe. NULL = sem setor.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS setor VARCHAR(8);
 
 -- ---------- PUSH (Web Push: avisos no celular/desktop mesmo com o app fechado) ----------
 -- Cada navegador/aparelho que ativou as notificações vira uma inscrição.

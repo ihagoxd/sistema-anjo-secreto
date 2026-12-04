@@ -5,6 +5,7 @@ const { buscarPorId } = require('../models/usuario.model');
 const { semAcentoJs } = require('../config/db');
 const { registrarLog } = require('../services/log.service');
 const { responder, renderizar, ehFetch } = require('../utils/responder');
+const { SETORES } = require('../config/setores');
 
 const MSG = {
   NOME: 'Informe o nome completo.',
@@ -123,6 +124,7 @@ async function getEditar(req, res, next) {
       alvo,
       senhaResetada,
       ehProprio: Number(alvo.id_usuario) === Number(req.session.usuario.id_usuario),
+      setores: SETORES,
     });
   } catch (err) {
     next(err);
@@ -131,9 +133,9 @@ async function getEditar(req, res, next) {
 
 async function postEditar(req, res, next) {
   try {
-    const { nome, usuario, tipo_usuario } = req.body;
+    const { nome, usuario, tipo_usuario, setor } = req.body;
     const idAtor = req.session.usuario.id_usuario;
-    const r = await usuarioService.editarUsuario(req.params.id_usuario, { nome, usuario, tipoUsuario: tipo_usuario }, idAtor);
+    const r = await usuarioService.editarUsuario(req.params.id_usuario, { nome, usuario, tipoUsuario: tipo_usuario, setor }, idAtor);
     if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível salvar.', destino: `/admin/usuarios/${req.params.id_usuario}/editar` });
     // Editou a si mesmo: a sessão passa a refletir o novo nome/login na hora.
     if (r.ehProprio) {

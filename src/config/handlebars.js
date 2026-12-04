@@ -10,6 +10,7 @@ const path = require('path');
 const humores = require('./humores');
 const mencoes = require('./mencoes');
 const { fuso } = require('./fuso');
+const setores = require('./setores');
 
 const viewsDir = path.join(__dirname, '..', 'views');
 
@@ -150,6 +151,11 @@ const helpers = {
     const d = new Date(data);
     if (Number.isNaN(d.getTime())) return '';
     return d.toLocaleDateString(PT, tz({ month: 'long', year: 'numeric' }));
+  },
+
+  // Setor da pessoa (ADM, PET…): o objeto do catálogo, ou null para "sem setor"
+  setorInfo(chave) {
+    return setores.porChave(chave);
   },
 
   // Emoji / rótulo do status do dia (humor)

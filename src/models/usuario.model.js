@@ -6,7 +6,7 @@
  */
 const db = require('../config/db');
 
-const COLUNAS = `id_usuario, nome, usuario, email, tipo_usuario, status, ativo, senha_provisoria, foto_perfil, perfil_completo, bio, data_nascimento, tutorial_visto_em, criado_em`;
+const COLUNAS = `id_usuario, nome, usuario, email, tipo_usuario, status, ativo, senha_provisoria, foto_perfil, perfil_completo, bio, data_nascimento, tutorial_visto_em, setor, criado_em`;
 
 // Busca pelo login (case-insensitive). Inclui o hash da senha (uso interno do login).
 async function buscarPorUsuario(usuario) {
@@ -80,11 +80,11 @@ async function criar({ nome, usuario, senhaHash, tipoUsuario }) {
   return res.rows[0];
 }
 
-async function atualizar(idUsuario, { nome, usuario, tipoUsuario }) {
+async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null }) {
   const res = await db.query(
-    `UPDATE usuarios SET nome = $2, usuario = $3, tipo_usuario = $4
+    `UPDATE usuarios SET nome = $2, usuario = $3, tipo_usuario = $4, setor = $5
       WHERE id_usuario = $1 RETURNING ${COLUNAS}`,
-    [idUsuario, nome, usuario, tipoUsuario]
+    [idUsuario, nome, usuario, tipoUsuario, setor]
   );
   return res.rows[0];
 }

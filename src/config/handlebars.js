@@ -158,6 +158,11 @@ const helpers = {
   },
 
   // Setor da pessoa (ADM, PET…): o objeto do catálogo, ou null para "sem setor"
+  // 2.5 → "2,5 kg" (doação da arrecadação de cestas)
+  kg(n) {
+    return require('./arrecadacao').formatarKg(n);
+  },
+
   setorInfo(chave) {
     return setores.porChave(chave);
   },

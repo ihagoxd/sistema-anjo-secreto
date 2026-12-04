@@ -108,8 +108,12 @@ async function definirMensagem(idDoacao, idMensagem) {
   await db.query('UPDATE campanha_doacoes SET id_mensagem = $2 WHERE id_doacao = $1', [idDoacao, idMensagem]);
 }
 
+async function definirPost(idDoacao, idPost) {
+  await db.query('UPDATE campanha_doacoes SET id_post = $2 WHERE id_doacao = $1', [idDoacao, idPost]);
+}
+
 const SEL_DOACAO = `d.id_doacao, d.id_campanha, d.id_usuario, d.setor, d.kg::float AS kg, d.foto, d.observacao,
-            d.id_mensagem, d.criado_em, u.nome, u.usuario, u.foto_perfil`;
+            d.id_mensagem, d.id_post, d.criado_em, u.nome, u.usuario, u.foto_perfil`;
 
 async function buscarDoacao(idDoacao) {
   const res = await db.query(
@@ -159,7 +163,7 @@ module.exports = {
   totais,
   buscarEquipe,
   inserirDoacao,
-  definirMensagem,
+  definirMensagem, definirPost,
   buscarDoacao,
   removerDoacao,
   listarDoacoes,

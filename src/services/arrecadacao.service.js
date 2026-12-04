@@ -130,6 +130,17 @@ async function postarNoGrupo(me, idGrupo, foto, texto) {
   return r.id_mensagem;
 }
 
+// A doação vira um post no feed (card dourado com a cesta), com a observação como legenda
+async function postarNoFeed(me, idDoacao, foto, obs, peso, setor) {
+  const postService = require('./post.service');
+  const imagem = copiarFoto(foto);
+  const r = await postService.criarPost(me, obs, imagem, null, null, null, false, { doacaoKg: peso, doacaoSetor: setor });
+  if (!r.ok) { apagarUpload(imagem); return null; }
+  await arrecadacaoModel.definirPost(idDoacao, r.id_post);
+  tempoReal.publicarTodos('post-novo', { id_post: r.id_post, de: me });
+  return r.id_post;
+}
+
 /**
  * A pessoa registra o que doou: foto (obrigatória) + kg (+ observação). Vale só com uma arrecadação em
  * andamento. Quem está sem setor também pode doar (entra no total, fora das equipes).
@@ -152,6 +163,7 @@ async function doar(me, { kg, observacao }, foto) {
     const idMensagem = await postarNoGrupo(me, idGrupo, foto, texto).catch((e) => { console.error('[arrecadacao] foto no grupo:', e.message); return null; });
     if (idMensagem) await arrecadacaoModel.definirMensagem(nova.id_doacao, idMensagem);
   }
+  await postarNoFeed(me, nova.id_doacao, foto, obs, peso, setor).catch((e) => { console.error('[arrecadacao] post no feed:', e.message); });
   const t = await arrecadacaoModel.totais(c.id_campanha);
   tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
   return { ok: true, doacao: enfeitar(await arrecadacaoModel.buscarDoacao(nova.id_doacao)), totais: t };
@@ -159,7 +171,7 @@ async function doar(me, { kg, observacao }, foto) {
 
 /**
  * Apaga uma doação: a própria pessoa (enquanto a campanha está aberta) ou o admin (foto errada, engano).
- * A foto sai do disco e a mensagem do grupo some junto.
+ * A foto sai do disco e a mensagem do grupo e o post do feed somem junto.
  * motivos: DOACAO, NAO_PERMITIDO, ENCERRADA
  */
 async function apagarDoacao(idDoacao, { me, admin = false }) {
@@ -171,6 +183,7 @@ async function apagarDoacao(idDoacao, { me, admin = false }) {
   await arrecadacaoModel.removerDoacao(d.id_doacao);
   apagarUpload(d.foto);
   if (d.id_mensagem && d.id_usuario) await grupoService.apagar(d.id_usuario, d.id_mensagem).catch(() => {});
+  if (d.id_post) await require('./post.service').removerPost(d.id_post, 0, true).catch(() => {});
   const t = await arrecadacaoModel.totais(d.id_campanha);
   tempoReal.publicarTodos('arrecadacao', { campanha: d.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
   return { ok: true, doacao: enfeitar(d), totais: t };

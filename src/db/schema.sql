@@ -589,6 +589,10 @@ CREATE TABLE IF NOT EXISTS campanha_doacoes (
 );
 CREATE INDEX IF NOT EXISTS idx_campanha_doacoes ON campanha_doacoes (id_campanha, id_doacao DESC);
 CREATE INDEX IF NOT EXISTS idx_campanha_doacoes_usuario ON campanha_doacoes (id_campanha, id_usuario);
+-- A doação também vira um post no feed, com o card dourado do Presente de Anjo (some junto se a doação for apagada)
+ALTER TABLE campanha_doacoes ADD COLUMN IF NOT EXISTS id_post INTEGER;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_kg NUMERIC(7,2);
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_setor VARCHAR(8);
 -- Grupo de equipe da campanha (criado ao iniciar): fica fixo na área da campanha no Direct e é
 -- gerenciado pelo sistema (ninguém sai, renomeia ou tira gente enquanto a campanha está aberta)
 ALTER TABLE grupos ADD COLUMN IF NOT EXISTS id_campanha INTEGER REFERENCES campanhas(id_campanha) ON DELETE SET NULL;

@@ -108,7 +108,7 @@ function limparLocal(v) {
 }
 
 // presenteAnjo: a pessoa marcou "Presente de Anjo" antes de publicar → card premium dourado.
-// extras: { local, imagens: [caminhos] } — várias fotos viram carrossel (a 1ª continua em posts.imagem)
+// extras: { local, imagens: [caminhos], doacaoKg, doacaoSetor (post da arrecadação de cestas) } — várias fotos viram carrossel (a 1ª continua em posts.imagem)
 async function criarPost(idUsuario, texto, imagemPath, videoPath = null, colaboradorId = null, enqueteBruta = null, presenteAnjo = false, extras = {}) {
   const t = String(texto || '').trim();
   const e = normalizarEnquete(enqueteBruta);
@@ -133,6 +133,8 @@ async function criarPost(idUsuario, texto, imagemPath, videoPath = null, colabor
     enquetePergunta: e.enquete ? e.enquete.pergunta : null,
     presenteAnjo: !!presenteAnjo,
     local: limparLocal(extras.local),
+    doacaoKg: extras.doacaoKg || null,
+    doacaoSetor: extras.doacaoSetor || null,
   });
   if (imagens.length > 1) await postModel.adicionarMidias(novo.id_post, imagens);
   if (videoPath) {

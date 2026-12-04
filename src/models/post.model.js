@@ -6,7 +6,7 @@
 const db = require('../config/db');
 
 const SELECT_POST = `
-  SELECT p.id_post, p.texto, p.imagem, p.video, p.video_poster, p.criado_em, p.editado_em, p.presente_anjo, p.local,
+  SELECT p.id_post, p.texto, p.imagem, p.video, p.video_poster, p.criado_em, p.editado_em, p.presente_anjo, p.local, p.doacao_kg::float AS doacao_kg, p.doacao_setor,
          u.id_usuario, u.nome, u.usuario, u.foto_perfil,
          (SELECT COALESCE(json_agg(pm.caminho ORDER BY pm.ordem, pm.id_midia), '[]'::json)
             FROM post_midias pm WHERE pm.id_post = p.id_post) AS midias,
@@ -35,10 +35,10 @@ const SELECT_POST = `
     JOIN usuarios u ON u.id_usuario = p.id_usuario
     LEFT JOIN usuarios uc ON uc.id_usuario = p.id_colaborador`;
 
-async function criar({ idUsuario, texto, imagem, video = null, idColaborador = null, enqueteMultipla = false, enquetePergunta = null, presenteAnjo = false, local = null }) {
+async function criar({ idUsuario, texto, imagem, video = null, idColaborador = null, enqueteMultipla = false, enquetePergunta = null, presenteAnjo = false, local = null, doacaoKg = null, doacaoSetor = null }) {
   const res = await db.query(
-    `INSERT INTO posts (id_usuario, texto, imagem, video, id_colaborador, enquete_multipla, enquete_pergunta, presente_anjo, local) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id_post`,
-    [idUsuario, texto, imagem, video, idColaborador, !!enqueteMultipla, enquetePergunta, !!presenteAnjo, local]
+    `INSERT INTO posts (id_usuario, texto, imagem, video, id_colaborador, enquete_multipla, enquete_pergunta, presente_anjo, local, doacao_kg, doacao_setor) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id_post`,
+    [idUsuario, texto, imagem, video, idColaborador, !!enqueteMultipla, enquetePergunta, !!presenteAnjo, local, doacaoKg, doacaoSetor]
   );
   return res.rows[0];
 }

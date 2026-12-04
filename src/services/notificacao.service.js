@@ -118,6 +118,15 @@ const TIPOS = {
     titulo: () => 'Notificação de teste',
     texto: () => 'Tudo certo! É assim que você será avisado.',
   },
+  CAMPANHA: {
+    emoji: '🧺', categoria: 'sistema', temAtor: false,
+    titulo: (r) => (r.detalhe === 'inicio' ? 'A arrecadação de cestas começou' : 'Mais cestas para a sua equipe'),
+    texto: (r) => {
+      if (r.detalhe === 'inicio') return 'Veja a meta da sua equipe e combine no grupo';
+      const [n, pct] = String(r.detalhe || '').replace('+', '').split('|').map(Number);
+      return n ? `+${n} ${n === 1 ? 'cesta' : 'cestas'} · ${pct || 0}% da meta` : 'Veja o placar da campanha';
+    },
+  },
   TEMA: {
     emoji: '🎨', categoria: 'sistema', temAtor: false,
     titulo: () => 'O app está de cara nova!',
@@ -189,6 +198,7 @@ const ICONES_TIPO = {
   SORTEIO: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
   AVISO: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
   TESTE: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  CAMPANHA: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg>',
   TEMA: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.4-4.5-8.4-10-8.4z"/></svg>',
 };
 
@@ -209,7 +219,7 @@ function renderizar(row) {
     icSvg: ICONES_TIPO[row.tipo] || ICONES_TIPO.TESTE,
     titulo: def.titulo(row, vezes),
     texto: def.texto(row, vezes),
-    detalhe: row.tipo === 'SORTEIO' ? null : (row.detalhe || null),
+    detalhe: (row.tipo === 'SORTEIO' || row.tipo === 'CAMPANHA') ? null : (row.detalhe || null),
     ref: row.ref || null,
     imagem: row.imagem || null,
     temAtor,
@@ -502,6 +512,11 @@ async function notificarTema(idsUsuarios, tema) {
   }
 }
 
+// Campanha de arrecadação: começou (detalhe 'inicio') ou a equipe recebeu cestas (detalhe '+n|pct')
+function notificarCampanha(idUsuario, { link = '/participante', detalhe = null } = {}) {
+  return seguro(() => criar({ idUsuario, tipo: 'CAMPANHA', idAtor: null, link, detalhe }));
+}
+
 module.exports = {
   TIPOS,
   PREFS_PADRAO,
@@ -530,6 +545,7 @@ module.exports = {
   notificarSorteio,
   notificarAviso,
   notificarTema,
+  notificarCampanha,
   gerarAniversarios,
   notificarTeste,
 };

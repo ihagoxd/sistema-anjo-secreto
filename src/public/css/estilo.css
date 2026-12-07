@@ -5437,11 +5437,11 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 
 .arr-its-dica { text-align: left; }
 .doacao-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 12px 0 4px; }
-.doacao-it { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 6px 9px; border: 1px solid color-mix(in srgb, var(--ouro) 38%, transparent); border-radius: 16px; text-align: center; line-height: 1.2; background: color-mix(in srgb, var(--ouro) 10%, transparent); animation: chip-pop 0.35s var(--ease-spring) both; }
+.doacao-it { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 6px 9px; border: 1px solid rgba(227, 179, 65, 0.4); border-radius: 16px; text-align: center; line-height: 1.2; background: rgba(227, 179, 65, 0.1); animation: chip-pop 0.35s var(--ease-spring) both; }
 .doacao-it-emoji { margin-bottom: 3px; font-size: 24px; line-height: 1; }
 .doacao-it b { font-size: 16px; font-weight: 800; }
 .doacao-it small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-faint); }
-.doacao-it-total { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px; padding: 10px 12px; border-color: transparent; color: #3a2804; background: linear-gradient(135deg, #f6dc8c, #d9a93a); box-shadow: 0 8px 18px color-mix(in srgb, var(--ouro) 30%, transparent); }
+.doacao-it-total { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px; padding: 10px 12px; border-color: transparent; color: #3a2804; background: linear-gradient(135deg, #f6dc8c, #d9a93a); box-shadow: 0 8px 18px rgba(227, 179, 65, 0.3); }
 .doacao-it-total small { color: rgba(58, 40, 4, 0.75); font-weight: 700; font-size: 13px; }
 .doacao-it-total .doacao-it-emoji { margin: 0; font-size: 20px; }
 .doacao-it-total b { font-size: 17px; }
@@ -5449,3 +5449,9 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .comp-doacao { padding: 2px 0 8px; }
 .comp-doacao[hidden] { display: none; }
 .post-compositor.doacao [data-colab-btn], .post-compositor.doacao [data-local-btn], .post-compositor.doacao [data-presente-btn] { display: none; }
+/* Post da doação: a cesta é o emoji 🧺, em dourado (sem o rosa do tema) */
+.post-doacao .presente-faixa-ic { font-size: 28px; }
+.post-doacao .presente-laco { font-size: 21px; background: linear-gradient(135deg, #f6dc8c, #d9a93a); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+.post-doacao .presente-av-badge { font-size: 11px; box-shadow: 0 0 0 2px #d9a93a; }
+.post-doacao .ig-cab .ig-av { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #e3b341, 0 0 18px rgba(227, 179, 65, 0.5); }
+.comp-doacao-btn .comp-presente-ic { font-size: 19px; line-height: 1; }

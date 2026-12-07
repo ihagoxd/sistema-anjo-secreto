@@ -5420,6 +5420,10 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .arr-como-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 1px; line-height: 1.35; }
 .arr-como-txt strong { font-size: 14.5px; }
 .arr-como-txt small { font-size: 12.5px; color: var(--text-faint); }
+/* Premiação: o último passo em dourado */
+.arr-como-premio .arr-como-ic { color: #3a2804; background: linear-gradient(135deg, #f6dc8c, #d9a93a); box-shadow: 0 6px 14px rgba(227, 179, 65, 0.35); }
+.arr-como-premio .arr-como-ic::after { color: #3a2804; background: #f6dc8c; }
+.arr-como-premio .arr-como-txt strong { color: #e3b341; }
 
 .camp-arr { order: 2; flex-basis: 100%; display: flex; flex-direction: column; gap: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .camp-arr[hidden] { display: none; }

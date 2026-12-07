@@ -30,7 +30,7 @@ const REGRAS = [
   'Comprou ou separou os alimentos? Tire uma foto e registre quantos quilos são.',
   'Entregue na administração. A conta final, kg por pessoa de cada setor, é feita lá, pessoalmente, para ser justa com equipes grandes e pequenas.',
   'Combine com a sua equipe no grupo da campanha, no Direct.',
-  'Quem não está em nenhuma equipe (TI e diretoria) acompanha o ranking de kg e também pode doar.',
+  'Vai ter premiação! Capriche nas doações e anime a sua equipe.',
 ];
 
 // Texto que já vem na descrição da campanha (o admin pode mudar)

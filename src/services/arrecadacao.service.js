@@ -99,7 +99,7 @@ async function resumo(idCampanha) {
 
 /**
  * Ranking das equipes por kg (parcial, pelo que foi registrado aqui). Todo mundo vê, inclusive quem não
- * está em nenhuma equipe (TI, diretoria). Empate divide a posição; equipe sem doação fica sem posição.
+ * está em nenhuma equipe. Empate divide a posição; equipe sem doação fica sem posição.
  * A conta oficial, kg por pessoa de cada setor, continua sendo feita pessoalmente.
  */
 async function ranking(idCampanha, idUsuario = null) {

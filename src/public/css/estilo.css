@@ -5311,7 +5311,7 @@ form.treme { animation: auth-treme 0.42s ease; }
 @media (min-width: 600px) { .arr-galeria { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Painel: topo da equipe */
-.arr-hero-setor { display: grid; place-items: center; font-size: 32px; }
+.arr-hero-setor { display: grid; place-items: center; font-size: 38px; line-height: 1; }
 .arr-hero .pn-btn { min-width: 0; padding: 0 10px; }
 
 /* Folha de registrar a doação: foto grande, peso com − / + e o que é */
@@ -5353,7 +5353,7 @@ form.treme { animation: auth-treme 0.42s ease; }
 
 /* Direct: grupo da equipe na arrecadação, fixado no topo com o ícone do setor */
 .secao-campanha { color: var(--accent-strong); }
-.equipe-av { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--accent); color: var(--on-accent, #fff); }
+.equipe-av { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-size: 26px; line-height: 1; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* Feed: cartão da arrecadação de cestas (total ao vivo + atalho para doar) */
 

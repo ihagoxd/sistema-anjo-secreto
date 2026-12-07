@@ -5427,13 +5427,17 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .arr-it-chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-strong); }
 .arr-its-linhas { display: flex; flex-direction: column; gap: 6px; }
 .arr-its-linhas:not(:has(.arr-it-linha:not([hidden]))) { display: none; }
-.arr-it-linha { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 8px; border-radius: 14px; background: var(--surface); animation: chip-pop 0.25s var(--ease-spring) both; }
+.arr-it-linha { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 8px; border-radius: 14px; background: var(--surface); animation: chip-pop 0.25s var(--ease-spring) both; }
 .arr-it-linha[hidden] { display: none; }
-.arr-it-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 19px; line-height: 1; background: var(--accent-soft); }
+.arr-it-ic { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-size: 19px; line-height: 1; background: var(--accent-soft); }
 .arr-it-nome { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arr-passo-mini { gap: 2px; }
-.arr-passo-mini .arr-passo-btn { width: 30px; height: 30px; }
-.arr-passo-mini input { width: 46px; height: 34px; font-size: 18px !important; }
+.arr-passo-mini .arr-passo-btn { width: 28px; height: 28px; }
+.arr-passo-mini input { width: 32px; height: 32px; padding: 0; text-align: right; font-size: 18px !important; }
+.arr-passo-mini input:focus { outline: none; }
+.arr-it-valor { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 7px 0 3px; border-radius: 10px; background: var(--surface-2); cursor: text; }
+.arr-it-valor:focus-within { outline: 2px solid var(--accent); }
+.arr-it-valor span { font-size: 13px; font-weight: 700; color: var(--text-faint); }
 
 .arr-its-dica { text-align: left; }
 .doacao-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 12px 0 4px; }

@@ -12,7 +12,7 @@
         <span class="arr-it-nome">{{this.curto}}</span>
         <div class="arr-passo arr-passo-mini" data-arr-passo>
           <button type="button" class="arr-passo-btn" data-arr-menos aria-label="Menos meio quilo de {{this.curto}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-          <input type="text" name="kg_{{this.chave}}" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="6" aria-label="Quilos de {{this.curto}}" data-arr-kg>
+          <label class="arr-it-valor"><input type="text" name="kg_{{this.chave}}" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="6" aria-label="Quilos de {{this.curto}}" data-arr-kg><span aria-hidden="true">kg</span></label>
           <button type="button" class="arr-passo-btn" data-arr-mais aria-label="Mais meio quilo de {{this.curto}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         </div>
       </div>

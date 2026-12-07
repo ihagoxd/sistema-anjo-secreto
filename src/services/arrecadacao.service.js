@@ -158,7 +158,7 @@ async function postarNoFeed(me, idDoacao, foto, obs, peso, setor, itens) {
   const r = await postService.criarPost(me, obs, imagem, null, null, null, false, { doacaoKg: peso, doacaoSetor: setor, doacaoItens: itens });
   if (!r.ok) { apagarUpload(imagem); return null; }
   await arrecadacaoModel.definirPost(idDoacao, r.id_post);
-  tempoReal.publicarTodos('post-novo', { id_post: r.id_post, de: me });
+  tempoReal.publicarTodos('post-novo', { id_post: r.id_post, de: me }, me); // quem publicou já vê o card na hora
   return r.id_post;
 }
 
@@ -187,7 +187,7 @@ async function doar(me, corpo, foto) {
     const idMensagem = await postarNoGrupo(me, idGrupo, foto, texto).catch((e) => { console.error('[arrecadacao] foto no grupo:', e.message); return null; });
     if (idMensagem) await arrecadacaoModel.definirMensagem(nova.id_doacao, idMensagem);
   }
-  await postarNoFeed(me, nova.id_doacao, foto, obs, peso, setor, itens).catch((e) => { console.error('[arrecadacao] post no feed:', e.message); });
+  await postarNoFeed(me, nova.id_doacao, foto, String((corpo && corpo.legenda) || '').trim() || obs, peso, setor, itens).catch((e) => { console.error('[arrecadacao] post no feed:', e.message); });
   const t = await arrecadacaoModel.totais(c.id_campanha);
   tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
   return { ok: true, doacao: enfeitar(await arrecadacaoModel.buscarDoacao(nova.id_doacao)), totais: t };

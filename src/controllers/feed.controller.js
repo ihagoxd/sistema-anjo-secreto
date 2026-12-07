@@ -7,7 +7,8 @@ const preferenciaService = require('../services/preferencia.service');
 const storyService = require('../services/story.service');
 const campanhaService = require('../services/campanha.service');
 const arrecadacaoModel = require('../models/arrecadacao.model');
-const { formatarKg, prazoInfo, diaISO, ITENS: ITENS_CESTA, NATAL: NATAL_CESTA } = require('../config/arrecadacao');
+const { formatarKg, prazoInfo, diaISO, ITENS: ITENS_CESTA, NATAL: NATAL_CESTA, ITENS_DOACAO } = require('../config/arrecadacao');
+const { apagarUpload } = require('../config/upload');
 const temaService = require('../services/tema.service');
 const geoService = require('../services/geo.service');
 const tempoReal = require('../services/tempoReal.service');
@@ -117,6 +118,7 @@ async function getFeed(req, res, next) {
         prazo: prazoInfo(campanha.prazo, diaISO(campanha.criado_em)),
         itens: ITENS_CESTA,
         natal: NATAL_CESTA,
+        itensDoacao: ITENS_DOACAO,
       }
       : null;
     // (o tutorial passo a passo é decidido no contextoApp e marcado no layout)
@@ -136,6 +138,42 @@ async function getFeed(req, res, next) {
   }
 }
 
+// Publicar pelo compositor com "Doação para as cestas": registra a doação, que cria o post dourado
+async function publicarDoacao(req, res, next, imagens, video) {
+  const [foto, ...sobras] = imagens;
+  sobras.forEach(apagarUpload); // a doação leva uma foto só
+  if (video) apagarUpload(video);
+  const ERROS = {
+    SEM_CAMPANHA: 'Nenhuma arrecadação em andamento agora.',
+    FOTO: 'Coloque a foto do que você doou.',
+    KG: 'Toque no que você doou e coloque os kg.',
+  };
+  const me = req.session.usuario.id_usuario;
+  const fetch = (req.get('x-requested-with') || '') === 'fetch';
+  try {
+    const arrecadacaoService = require('../services/arrecadacao.service');
+    const corpo = { ...req.body, observacao: req.body.texto, legenda: req.body.texto };
+    const r = await arrecadacaoService.doar(me, corpo, foto || null);
+    if (!r.ok || !r.doacao.id_post) {
+      if (foto && !r.ok) apagarUpload(foto);
+      const erro = r.ok ? 'A doação foi registrada, mas o post não saiu. Veja no seu painel.' : (ERROS[r.motivo] || 'Não foi possível registrar a doação.');
+      if (fetch) return res.status(400).json({ ok: false, erro });
+      req.session.flash = { erro };
+      return res.redirect('/feed');
+    }
+    if (!fetch) { req.session.flash = { sucesso: `Doação de ${r.doacao.kgTxt} registrada.` }; return res.redirect('/feed'); }
+    const post = await postService.buscarPost(r.doacao.id_post, me);
+    anotarStories([post], await storyService.resumoAneis(me));
+    return res.render('feed/_post', { layout: false, posts: [post] }, (err, html) => {
+      if (err) return next(err);
+      res.json({ ok: true, id_post: post.id_post, html, msg: `Doação de ${r.doacao.kgTxt} registrada` });
+    });
+  } catch (err) {
+    if (foto) apagarUpload(foto);
+    next(err);
+  }
+}
+
 async function postCriar(req, res, next) {
   try {
     const um = (campo) => {
@@ -149,6 +187,8 @@ async function postCriar(req, res, next) {
       : null;
     // Várias fotos (carrossel, até 10) + localização opcional
     const imagens = (req.files && req.files.imagem ? req.files.imagem : []).map((f) => '/uploads/' + f.filename);
+    // "Doação para as cestas" ligada: o post vira a doação (a 1ª foto + os kg de cada item + a legenda)
+    if (req.body.doacao === '1') return publicarDoacao(req, res, next, imagens, um('video'));
     const r = await postService.criarPost(req.session.usuario.id_usuario, req.body.texto, um('imagem'), um('video'), req.body.colaborador || null, enquete, req.body.presente_anjo === '1', { local: req.body.local, imagens });
     const ERROS = {
       LONGO: 'Texto longo demais.',

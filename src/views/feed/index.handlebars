@@ -119,6 +119,15 @@
           <span class="comp-op-txt"><strong>Presente de Anjo</strong><small>O post sai em destaque, dourado</small></span>
           <span class="comp-switch" aria-hidden="true"><i></i></span>
         </button>
+        {{#if arrFeed}}
+          {{! Arrecadação de cestas: o post vira a doação (foto + o que doou, com os kg de cada item) }}
+          <button type="button" class="comp-op comp-presente comp-doacao-btn" data-doacao-btn aria-pressed="false">
+            <span class="comp-op-ic comp-presente-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg></span>
+            <span class="comp-op-txt"><strong>Doação para as cestas</strong><small>O post vira a sua doação, com os kg</small></span>
+            <span class="comp-switch" aria-hidden="true"><i></i></span>
+          </button>
+          <div class="comp-doacao" data-doacao-box hidden>{{> arrecItens itensDoacao=arrFeed.itensDoacao}}</div>
+        {{/if}}
       </div>
       <div class="compositor-rodape">
         <div class="compositor-acoes">
@@ -127,6 +136,7 @@
           <button type="button" class="comp-acao" data-enquete-btn aria-label="Enquete" title="Enquete"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></button>
         </div>
         <input type="hidden" name="presente_anjo" value="" data-presente-input>
+        <input type="hidden" name="doacao" value="" data-doacao-input>
         <input type="file" name="imagem" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/quicktime,video/webm,video/x-m4v" class="visualmente-oculto" data-foto multiple>
         <input type="file" name="video" accept="video/webm,video/mp4,video/quicktime" class="visualmente-oculto" data-video tabindex="-1">
         <input type="hidden" name="local" value="" data-local-input>

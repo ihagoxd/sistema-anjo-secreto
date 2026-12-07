@@ -2665,7 +2665,7 @@
         form.classList.add('publicado');
         setTimeout(function () { form.classList.remove('publicado'); }, 600);
         terminar();
-        toast('Publicado.');
+        toast(d.msg || 'Publicado.');
         // No celular, garante que o post novo apareça na tela
         if (card && window.matchMedia('(max-width: 899px)').matches) {
           setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
@@ -4142,8 +4142,8 @@
     });
     // Tocou e saiu sem escrever nem escolher nada: volta a ser uma linha só
     function temOpcoes() {
-      var colab = comp.querySelector('[data-colab-id]'), local = comp.querySelector('[data-local-input]'), pres = comp.querySelector('[data-presente-input]');
-      return !!((colab && colab.value) || (local && local.value) || (pres && pres.value));
+      var colab = comp.querySelector('[data-colab-id]'), local = comp.querySelector('[data-local-input]'), pres = comp.querySelector('[data-presente-input]'), doa = comp.querySelector('[data-doacao-input]');
+      return !!((colab && colab.value) || (local && local.value) || (pres && pres.value) || (doa && doa.value));
     }
     comp.addEventListener('focusout', function () {
       setTimeout(function () {
@@ -8654,42 +8654,66 @@
       if (kg) kg.textContent = tem && meuKgTxt ? ' · ' + meuKgTxt : '';
     }
 
-    // Registrar doação: foto (com prévia) + o que doou (cada item com os seus kg; o total soma sozinho) + legenda
+    // ---- Itens da doação ([data-arr-its], na folha do painel e no compositor do feed): toque liga/desliga o
+    //      item (a linha aparece com 1 kg), o "−" que chega a zero tira o item e o total soma sozinho ----
+    var itsSomar = function (box) {
+      var s = 0;
+      box.querySelectorAll('[data-arr-linha]:not([hidden]) [data-arr-kg]').forEach(function (inp) { s += lerKg(inp.value); });
+      return Math.round(s * 100) / 100;
+    };
+    var itsAtualizar = function (box) {
+      var t = itsSomar(box);
+      box.setAttribute('data-total', t);
+      var el = box.querySelector('[data-arr-total]');
+      if (el) el.textContent = kgTxt(t) + ' kg';
+      box.dispatchEvent(new CustomEvent('arr:its', { bubbles: true, detail: { total: t } }));
+    };
+    var itsMarcar = function (box, chave, ligado) {
+      var chip = box.querySelector('[data-arr-item="' + chave + '"]');
+      var linha = box.querySelector('[data-arr-linha="' + chave + '"]');
+      if (!chip || !linha) return;
+      var inp = linha.querySelector('[data-arr-kg]');
+      chip.setAttribute('aria-pressed', ligado ? 'true' : 'false');
+      linha.hidden = !ligado;
+      if (ligado && !lerKg(inp.value)) inp.value = '1';
+      if (!ligado) inp.value = '';
+      itsAtualizar(box);
+    };
+    var itsLimpar = function (box) {
+      box.querySelectorAll('[data-arr-item]').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+      box.querySelectorAll('[data-arr-linha]').forEach(function (l) { l.hidden = true; l.querySelector('[data-arr-kg]').value = ''; });
+      itsAtualizar(box);
+    };
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-arr-item]');
+      var box = chip && chip.closest('[data-arr-its]');
+      if (box) itsMarcar(box, chip.getAttribute('data-arr-item'), chip.getAttribute('aria-pressed') !== 'true');
+    });
+    document.addEventListener('input', function (e) {
+      var inp = e.target.closest('[data-arr-kg]');
+      var box = inp && inp.closest('[data-arr-its]');
+      if (!box) return;
+      var limpo = inp.value.replace(/[^0-9.,]/g, '');
+      if (limpo !== inp.value) inp.value = limpo;
+      var linha = inp.closest('[data-arr-linha]');
+      if (!e.isTrusted && !inp.value && linha) { itsMarcar(box, linha.getAttribute('data-arr-linha'), false); return; }
+      itsAtualizar(box);
+    });
+
+    // Registrar doação na folha do painel: foto (com prévia) + os itens + legenda
     var form = document.querySelector('[data-arr-doar]');
     if (form) {
       var inpFoto = form.querySelector('[data-arr-foto-inp]');
       var previa = form.querySelector('[data-arr-foto-previa]');
       var trocar = form.querySelector('[data-arr-foto-trocar]');
       var caixa = form.querySelector('[data-arr-foto]');
-      var totalEl = form.querySelector('[data-arr-total]');
+      var its = form.querySelector('[data-arr-its]');
       var btn = form.querySelector('[data-arr-doar-btn]');
       var url = null;
-      var somar = function () {
-        var s = 0;
-        form.querySelectorAll('[data-arr-linha]:not([hidden]) [data-arr-kg]').forEach(function (inp) { s += lerKg(inp.value); });
-        return Math.round(s * 100) / 100;
-      };
       var liberar = function () {
-        var t = somar();
-        if (totalEl) totalEl.textContent = kgTxt(t) + ' kg';
-        btn.disabled = !(inpFoto.files && inpFoto.files[0]) || !t;
+        btn.disabled = !(inpFoto.files && inpFoto.files[0]) || !Number(its && its.getAttribute('data-total'));
       };
-      // Liga/desliga um item: a linha aparece com 1 kg (ou some e zera)
-      var marcar = function (chave, ligado) {
-        var chip = form.querySelector('[data-arr-item="' + chave + '"]');
-        var linha = form.querySelector('[data-arr-linha="' + chave + '"]');
-        if (!chip || !linha) return;
-        var inp = linha.querySelector('[data-arr-kg]');
-        chip.setAttribute('aria-pressed', ligado ? 'true' : 'false');
-        linha.hidden = !ligado;
-        if (ligado && !lerKg(inp.value)) inp.value = '1';
-        if (!ligado) inp.value = '';
-        liberar();
-      };
-      form.addEventListener('click', function (e) {
-        var chip = e.target.closest('[data-arr-item]');
-        if (chip) marcar(chip.getAttribute('data-arr-item'), chip.getAttribute('aria-pressed') !== 'true');
-      });
+      form.addEventListener('arr:its', liberar);
       inpFoto.addEventListener('change', function () {
         var f = inpFoto.files && inpFoto.files[0];
         if (url) { URL.revokeObjectURL(url); url = null; }
@@ -8697,20 +8721,9 @@
         previa.hidden = !f; trocar.hidden = !f; caixa.classList.toggle('com-foto', !!f);
         liberar();
       });
-      // Só número, vírgula e ponto nos kg; o "−" que chega a zero tira o item
-      form.addEventListener('input', function (e) {
-        var inp = e.target.closest('[data-arr-kg]');
-        if (!inp) return;
-        var limpo = inp.value.replace(/[^0-9.,]/g, '');
-        if (limpo !== inp.value) inp.value = limpo;
-        var linha = inp.closest('[data-arr-linha]');
-        if (!e.isTrusted && !inp.value && linha) { marcar(linha.getAttribute('data-arr-linha'), false); return; }
-        liberar();
-      });
       var limpar = function () {
         form.reset();
-        form.querySelectorAll('[data-arr-item]').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
-        form.querySelectorAll('[data-arr-linha]').forEach(function (l) { l.hidden = true; });
+        if (its) itsLimpar(its);
         if (url) { URL.revokeObjectURL(url); url = null; }
         previa.hidden = true; trocar.hidden = true; caixa.classList.remove('com-foto');
       };
@@ -8736,6 +8749,43 @@
           .catch(function () { avisar('Sem conexão. Tente de novo.'); })
           .finally(function () { delete form.dataset.enviando; btn.classList.remove('enviando'); liberar(); });
       });
+    }
+
+    // Compositor do feed: "Doação para as cestas" liga a escolha dos itens; o post vira a doação
+    var comp = document.querySelector('form.post-compositor');
+    var dBtn = comp && comp.querySelector('[data-doacao-btn]');
+    var dInp = comp && comp.querySelector('[data-doacao-input]');
+    var dBox = comp && comp.querySelector('[data-doacao-box]');
+    if (dBtn && dInp && dBox) {
+      var dIts = dBox.querySelector('[data-arr-its]');
+      var dTa = comp.querySelector('textarea[name="texto"]');
+      var dPlaceholder = dTa ? dTa.getAttribute('placeholder') : '';
+      var aplicarDoacao = function (ligado) {
+        dInp.value = ligado ? '1' : '';
+        dBtn.classList.toggle('ativo', ligado);
+        dBtn.setAttribute('aria-pressed', ligado ? 'true' : 'false');
+        comp.classList.toggle('doacao', ligado);
+        dBox.hidden = !ligado;
+        if (!ligado && dIts) itsLimpar(dIts);
+        if (dTa) dTa.setAttribute('placeholder', ligado ? 'Escreva uma legenda para a sua doação…' : dPlaceholder);
+        // Doação já sai dourada: desliga o Presente de Anjo
+        var pres = comp.querySelector('[data-presente-input]');
+        var presBtn = document.querySelector('[data-presente-btn]');
+        if (ligado && pres && pres.value === '1' && presBtn) presBtn.click();
+      };
+      dBtn.addEventListener('click', function () { aplicarDoacao(dInp.value !== '1'); });
+      comp.addEventListener('reset', function () { setTimeout(function () { aplicarDoacao(false); }, 0); });
+      // Antes do envio: precisa da foto e de pelo menos um item com kg
+      comp.addEventListener('submit', function (e) {
+        if (dInp.value !== '1') return;
+        var foto = comp.querySelector('[data-foto]');
+        var temFoto = foto && foto.files && foto.files.length;
+        var total = Number(dIts && dIts.getAttribute('data-total'));
+        if (temFoto && total) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        avisar(!temFoto ? 'Coloque a foto do que você doou.' : 'Toque no que você doou e coloque os kg.');
+      }, true);
     }
 
     // Apagar a própria doação (o card de confirmação roda antes e cancela o primeiro envio)

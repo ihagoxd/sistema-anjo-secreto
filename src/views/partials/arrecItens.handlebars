@@ -1,0 +1,22 @@
+{{! O que a pessoa doou: toque nos itens (com emoji); cada um ganha a sua linha com os kg (meio quilo por toque)
+    e o total soma sozinho. Campos kg_<item>. Usado na folha do painel e no compositor do feed. }}
+<div class="arr-its" data-arr-its>
+  <div class="arr-its-cab"><span class="arr-meta-rot">O que você doou</span><span class="arr-its-total">Total <strong data-arr-total>0 kg</strong></span></div>
+  <div class="arr-its-chips">
+    {{#each itensDoacao}}<button type="button" class="arr-it-chip" data-arr-item="{{this.chave}}" aria-pressed="false"><span class="arr-it-chip-ic" aria-hidden="true">{{this.emoji}}</span><span>{{this.curto}}</span></button>{{/each}}
+  </div>
+  <div class="arr-its-linhas">
+    {{#each itensDoacao}}
+      <div class="arr-it-linha" data-arr-linha="{{this.chave}}" hidden>
+        <span class="arr-it-ic" aria-hidden="true">{{this.emoji}}</span>
+        <span class="arr-it-nome">{{this.curto}}</span>
+        <div class="arr-passo arr-passo-mini" data-arr-passo>
+          <button type="button" class="arr-passo-btn" data-arr-menos aria-label="Menos meio quilo de {{this.curto}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          <input type="text" name="kg_{{this.chave}}" inputmode="decimal" placeholder="0" autocomplete="off" maxlength="6" aria-label="Quilos de {{this.curto}}" data-arr-kg>
+          <button type="button" class="arr-passo-btn" data-arr-mais aria-label="Mais meio quilo de {{this.curto}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        </div>
+      </div>
+    {{/each}}
+  </div>
+  <small class="arr-meta-dica arr-its-dica">Toque no que você doou e ajuste os kg de cada um. O total soma sozinho.</small>
+</div>

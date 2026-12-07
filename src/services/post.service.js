@@ -350,6 +350,13 @@ async function removerPost(idPost, idUsuario, ehAdmin) {
   const post = await postModel.buscarPorId(idPost);
   if (!post) return { ok: false, motivo: 'NAO_ENCONTRADO' };
   if (post.id_usuario !== idUsuario && !ehAdmin) return { ok: false, motivo: 'SEM_PERMISSAO' };
+  // Post da doação: a doação sai junto. Com a campanha já encerrada (e sem ser admin) o resultado
+  // fica como está e só o post some.
+  const doacao = await require('../models/arrecadacao.model').doacaoDoPost(Number(idPost));
+  if (doacao) {
+    const r = await require('./arrecadacao.service').apagarDoacao(doacao.id_doacao, { me: idUsuario, admin: !!ehAdmin });
+    if (r.ok) return { ok: true, doacao: true };
+  }
   if (post.imagem) apagarUpload(post.imagem);
   if (post.video) apagarUpload(post.video);
   (await postModel.listarMidias(idPost)).forEach(apagarUpload); // fotos do carrossel

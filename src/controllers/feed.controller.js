@@ -363,7 +363,7 @@ async function postComentar(req, res, next) {
 async function postRemover(req, res, next) {
   try {
     const r = await postService.removerPost(req.params.id_post, req.session.usuario.id_usuario, ehAdmin(req));
-    req.session.flash = r.ok ? { sucesso: 'Publicação removida.' } : { erro: 'Não foi possível remover.' };
+    req.session.flash = r.ok ? { sucesso: r.doacao ? 'Doação removida da arrecadação.' : 'Publicação removida.' } : { erro: 'Não foi possível remover.' };
     res.redirect(req.get('Referer') || '/feed');
   } catch (err) {
     next(err);

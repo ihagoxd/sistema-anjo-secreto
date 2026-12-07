@@ -115,6 +115,11 @@ async function definirPost(idDoacao, idPost) {
 const SEL_DOACAO = `d.id_doacao, d.id_campanha, d.id_usuario, d.setor, d.kg::float AS kg, d.foto, d.observacao,
             d.id_mensagem, d.id_post, d.itens, d.criado_em, u.nome, u.usuario, u.foto_perfil`;
 
+async function doacaoDoPost(idPost) {
+  const res = await db.query('SELECT id_doacao FROM campanha_doacoes WHERE id_post = $1', [idPost]);
+  return res.rows[0] || null;
+}
+
 async function buscarDoacao(idDoacao) {
   const res = await db.query(
     `SELECT ${SEL_DOACAO} FROM campanha_doacoes d LEFT JOIN usuarios u ON u.id_usuario = d.id_usuario WHERE d.id_doacao = $1`,
@@ -156,6 +161,7 @@ async function campanhaDoGrupo(idGrupo) {
 }
 
 module.exports = {
+  doacaoDoPost,
   membrosPorSetor,
   contarSemSetor,
   iniciar,

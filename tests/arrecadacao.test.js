@@ -106,6 +106,7 @@ test('rankear: empate no kg por pessoa divide a posição e a medalha', () => {
   assert.deepStrictEqual(r.map((e) => e.setor), ['ADM', 'PET', 'FIN']); // desempate: mais kg no total
   assert.deepStrictEqual(r.map((e) => e.posicao), [1, 1, 3]);
   assert.deepStrictEqual(r.map((e) => e.medalha), ['🥇', '🥇', '🥉']);
+  assert.deepStrictEqual(r.map((e) => e.podio), ['ouro', 'ouro', 'bronze']);
 });
 
 test('rankear: anjo sem pessoas não divide por zero', () => {

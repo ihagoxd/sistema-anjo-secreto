@@ -177,6 +177,7 @@ function itensTexto(itens) {
 
 // ---------- Ranking justo: kg por pessoa de cada anjo ----------
 const MEDALHAS = ['🥇', '🥈', '🥉'];
+const PODIO = ['ouro', 'prata', 'bronze'];
 
 /**
  * Ordena os anjos pelo kg POR PESSOA (total do anjo ÷ pessoas do setor), para setores grandes e pequenos
@@ -200,6 +201,7 @@ function rankear(equipes, setorMeu = null) {
     e.pessoasTxt = `${e.membros} ${e.membros === 1 ? 'pessoa' : 'pessoas'}`;
     e.minha = !!setorMeu && setorMeu === e.setor;
     e.medalha = MEDALHAS[e.posicao - 1] || null;
+    e.podio = PODIO[e.posicao - 1] || null; // cor da linha: ouro, prata ou bronze
   });
   return lista;
 }

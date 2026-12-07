@@ -2,7 +2,7 @@
     medalha até o 3º. Embaixo do nome, a conta. Todo mundo vê, inclusive quem não tem setor. O seu anjo vem marcado. }}
 <div class="arr-rank">
   {{#each ranking.equipes}}
-    <div class="arr-rk{{#if this.minha}} minha{{/if}}{{#if (eq this.posicao 1)}} lider{{/if}}">
+    <div class="arr-rk{{#if this.minha}} minha{{/if}}{{#if (eq this.posicao 1)}} lider{{/if}}{{#if this.podio}} podio {{this.podio}}{{/if}}">
       <span class="arr-rk-pos{{#if this.medalha}} medalha{{/if}}">{{#if this.medalha}}{{this.medalha}}{{else if this.posicao}}{{this.posicao}}º{{else}}–{{/if}}</span>
       <span class="arr-eq-ic arr-rk-emoji" aria-hidden="true">{{this.info.emoji}}</span>
       <span class="arr-rk-txt">

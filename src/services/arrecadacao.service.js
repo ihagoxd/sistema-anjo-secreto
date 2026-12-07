@@ -97,6 +97,9 @@ async function resumo(idCampanha) {
   return { equipes, ...t, kgTxt: formatarKg(t.kg), kgSemSetorTxt: formatarKg(t.kg_sem_setor) };
 }
 
+// Medalha do 1º ao 3º no ranking
+const MEDALHAS = ['🥇', '🥈', '🥉'];
+
 /**
  * Ranking das equipes por kg (parcial, pelo que foi registrado aqui). Todo mundo vê, inclusive quem não
  * está em nenhuma equipe. Empate divide a posição; equipe sem doação fica sem posição.
@@ -114,6 +117,7 @@ async function ranking(idCampanha, idUsuario = null) {
     } else e.posicao = null;
     e.pct = max && e.kg > 0 ? Math.max(4, Math.round((e.kg / max) * 100)) : 0;
     e.minha = !!(u && u.setor === e.setor);
+    e.medalha = MEDALHAS[e.posicao - 1] || null; // até o 3º (empate divide a medalha)
   });
   return { equipes, kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
 }

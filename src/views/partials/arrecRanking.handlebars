@@ -1,10 +1,10 @@
-{{! Ranking dos anjos (um por setor) por kg (parcial, pelo que foi registrado). Todo mundo vê, inclusive quem não está
-    em nenhuma equipe. A sua equipe vem marcada. }}
+{{! Ranking dos anjos (um por setor) por kg (parcial, pelo que foi registrado), com o emoji do setor e medalha
+    até o 3º. Todo mundo vê, inclusive quem não tem setor. O seu anjo vem marcado. }}
 <div class="arr-rank">
   {{#each ranking.equipes}}
     <div class="arr-rk{{#if this.minha}} minha{{/if}}{{#if (eq this.posicao 1)}} lider{{/if}}">
-      <span class="arr-rk-pos">{{#if this.posicao}}{{this.posicao}}º{{else}}–{{/if}}</span>
-      <span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>
+      <span class="arr-rk-pos{{#if this.medalha}} medalha{{/if}}">{{#if this.medalha}}{{this.medalha}}{{else if this.posicao}}{{this.posicao}}º{{else}}–{{/if}}</span>
+      <span class="arr-eq-ic arr-rk-emoji" aria-hidden="true">{{this.info.emoji}}</span>
       <span class="arr-rk-txt">
         <strong>{{this.info.nome}}{{#if this.minha}}<em>seu anjo</em>{{/if}}</strong>
         <small>{{this.doadores}} de {{this.membros}} doaram</small>

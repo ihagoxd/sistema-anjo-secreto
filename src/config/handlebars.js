@@ -174,6 +174,11 @@ const helpers = {
     return setores.porChave(chave);
   },
 
+  // Anjo da arrecadação ("Recepção e Copa" quando setores se juntam)
+  anjoInfo(chave) {
+    return setores.anjoInfo(chave);
+  },
+
   // Emoji / rótulo do status do dia (humor)
   emojiHumor(chave) {
     return humores.emojiDe(chave);

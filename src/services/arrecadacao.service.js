@@ -16,7 +16,7 @@ const grupoService = require('./grupo.service');
 const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
-const { SETORES, porChave } = require('../config/setores');
+const { ANJOS, JUNTAR, porChave, anjoDe, anjoInfo } = require('../config/setores');
 const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, rankear, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
 const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
@@ -24,10 +24,28 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const primeiroNome = (nome) => String(nome || '').trim().split(/\s+/)[0] || 'Alguém';
 const ctxGrupo = (nome) => ({ tipo: 'g', escopo: 'g', titulo: nome, rotuloResposta: nome, grupo: true });
 
-// Equipes como estão agora (antes de começar): pessoas por setor e quem está sem setor
+// Quem está em cada anjo agora: Map anjo → [ids] (setores juntos somam)
+async function pessoasPorAnjo() {
+  const porAnjo = new Map();
+  for (const [setor, ids] of await arrecadacaoModel.membrosPorSetor()) {
+    const a = anjoDe(setor);
+    if (a) porAnjo.set(a, (porAnjo.get(a) || []).concat(ids));
+  }
+  return porAnjo;
+}
+
+// Recalcula quantas pessoas cada anjo tem (o admin mudou alguém de setor no meio da campanha)
+async function recontar(idCampanha) {
+  const porAnjo = await pessoasPorAnjo();
+  await arrecadacaoModel.definirMembros(idCampanha, new Map([...porAnjo].map(([a, ids]) => [a, ids.length])));
+}
+
+const nomeGrupo = (info) => `Anjo ${info.sigla} · Cestas básicas`;
+
+// Anjos como estão agora (antes de começar): pessoas por anjo e quem está sem setor
 async function previa() {
-  const mapa = await arrecadacaoModel.membrosPorSetor();
-  const base = SETORES.map((s) => ({ setor: s.chave, membros: (mapa.get(s.chave) || []).length, info: s }));
+  const mapa = await pessoasPorAnjo();
+  const base = ANJOS.map((s) => ({ setor: s.chave, membros: (mapa.get(s.chave) || []).length, info: s }));
   return {
     pessoas: base.reduce((s, e) => s + e.membros, 0),
     semSetor: await arrecadacaoModel.contarSemSetor(),
@@ -59,7 +77,7 @@ async function iniciar(idCampanha, idAdmin) {
     setor: e.setor,
     membros: e.membros,
     ids: p.ids.get(e.setor) || [],
-    nomeGrupo: `Anjo ${e.info.sigla} · Cestas básicas`,
+    nomeGrupo: nomeGrupo(e.info),
     boasVindas: boasVindas(e.info, e.membros),
   }));
   try {
@@ -84,11 +102,11 @@ async function iniciar(idCampanha, idAdmin) {
 // Totais por setor (kg, doações, quem doou, kg por pessoa) e da campanha
 async function resumo(idCampanha) {
   const [linhas, t] = await Promise.all([arrecadacaoModel.resumoEquipes(idCampanha), arrecadacaoModel.totais(idCampanha)]);
-  const ordem = SETORES.map((s) => s.chave);
+  const ordem = ANJOS.map((s) => s.chave);
   const equipes = linhas
     .map((e) => ({
       ...e,
-      info: porChave(e.setor),
+      info: anjoInfo(e.setor),
       kgTxt: formatarKg(e.kg),
       porPessoaTxt: formatarKg(e.membros ? e.kg / e.membros : 0),
     }))
@@ -99,11 +117,11 @@ async function resumo(idCampanha) {
 // Ranking dos anjos pelo kg por pessoa (a conta, pura e testada, fica em config/arrecadacao.js → rankear)
 async function ranking(idCampanha, idUsuario = null) {
   const [r, u] = await Promise.all([resumo(idCampanha), idUsuario ? usuarioModel.buscarPorId(idUsuario) : null]);
-  return { equipes: rankear(r.equipes, u && u.setor), kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
+  return { equipes: rankear(r.equipes, u && anjoDe(u.setor)), kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
 }
 
 function enfeitar(d) {
-  return { ...d, info: porChave(d.setor), kgTxt: formatarKg(d.kg), itensTxt: itensTexto(d.itens) };
+  return { ...d, info: anjoInfo(d.setor), kgTxt: formatarKg(d.kg), itensTxt: itensTexto(d.itens) };
 }
 
 async function doacoes(idCampanha, opcoes) {
@@ -163,7 +181,8 @@ async function doar(me, corpo, foto) {
   if (!peso || peso > KG_MAX) return { ok: false, motivo: 'KG' };
   const obs = String(observacao || '').trim().replace(/\s+/g, ' ').slice(0, 160) || null;
   const u = await usuarioModel.buscarPorId(me);
-  const setor = u && u.setor && (await arrecadacaoModel.buscarEquipe(c.id_campanha, u.setor)) ? u.setor : null;
+  const anjo = u ? anjoDe(u.setor) : null;
+  const setor = anjo && (await arrecadacaoModel.buscarEquipe(c.id_campanha, anjo)) ? anjo : null;
 
   const nova = await arrecadacaoModel.inserirDoacao({ idCampanha: c.id_campanha, idUsuario: me, setor, kg: peso, foto, observacao: obs, itens });
   const idGrupo = setor ? await arrecadacaoModel.grupoDaEquipe(c.id_campanha, setor) : null;
@@ -203,6 +222,7 @@ async function apagarDoacao(idDoacao, { me, admin = false }) {
  * Não faz nada sem campanha de arrecadação em andamento.
  */
 async function sincronizarSetor(idUsuario, anterior, novo) {
+  anterior = anjoDe(anterior); novo = anjoDe(novo); // Copa ↔ Recepção: o mesmo anjo, nada muda
   if ((anterior || null) === (novo || null)) return;
   const c = await campanhaModel.buscarAtiva();
   if (!c || c.tipo !== 'ARRECADACAO') return;
@@ -226,7 +246,7 @@ async function sincronizarSetor(idUsuario, anterior, novo) {
       }
     }
   }
-  await arrecadacaoModel.recontarMembros(c.id_campanha);
+  await recontar(c.id_campanha);
   tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha });
 }
 
@@ -244,7 +264,7 @@ async function avisarEquipe(idGrupo, texto) {
 async function painelDe(campanha, idUsuario) {
   const id = campanha.id_campanha;
   const u = await usuarioModel.buscarPorId(idUsuario);
-  const equipe = u && u.setor ? await arrecadacaoModel.buscarEquipe(id, u.setor) : null;
+  const equipe = u && u.setor ? await arrecadacaoModel.buscarEquipe(id, anjoDe(u.setor)) : null;
   const [minhas, recentes, t, rk] = await Promise.all([
     doacoes(id, { idUsuario, limite: 30 }),
     doacoes(id, { limite: 24 }),
@@ -254,7 +274,7 @@ async function painelDe(campanha, idUsuario) {
   const meuKg = minhas.reduce((s, d) => s + d.kg, 0);
   return {
     aberta: campanha.status === 'EM_ANDAMENTO',
-    setor: equipe ? porChave(equipe.setor) : null,
+    setor: equipe ? anjoInfo(equipe.setor) : null,
     membros: equipe ? equipe.membros : 0,
     idGrupo: equipe ? equipe.id_grupo : null,
     minhas,
@@ -269,4 +289,28 @@ async function painelDe(campanha, idUsuario) {
   };
 }
 
-module.exports = { previa, iniciar, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe };
+/**
+ * Campanha já em andamento quando setores foram juntados (JUNTAR em config/setores.js): o anjo do setor
+ * pequeno entra no outro (grupo, doações e posts), o grupo junto ganha o nome novo e um aviso. Idempotente.
+ */
+async function juntarAnjos() {
+  const c = await campanhaModel.buscarAtiva();
+  if (!c || c.tipo !== 'ARRECADACAO') return [];
+  const feitos = [];
+  for (const [de, para] of Object.entries(JUNTAR)) {
+    const info = anjoInfo(para);
+    const r = await arrecadacaoModel.juntarEquipes(c.id_campanha, de, para, nomeGrupo(info));
+    if (!r) continue;
+    feitos.push(r);
+    if (r.idGrupoAntigo && r.apagouAntigo) r.movidos.forEach((id) => tempoReal.publicar(id, 'grupo', { acao: 'saiu', id_grupo: r.idGrupoAntigo }));
+    r.movidos.forEach((id) => tempoReal.publicar(id, 'grupo', { acao: 'novo', id_grupo: r.idGrupo, nome: nomeGrupo(info) }));
+    if (r.idGrupo) await avisarEquipe(r.idGrupo, `${porChave(de).nome} entrou neste anjo: agora é o Anjo ${info.nome}`);
+  }
+  if (feitos.length) {
+    await recontar(c.id_campanha);
+    tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha });
+  }
+  return feitos;
+}
+
+module.exports = { previa, iniciar, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos };

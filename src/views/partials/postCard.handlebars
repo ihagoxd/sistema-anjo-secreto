@@ -14,7 +14,7 @@
     <a class="presente-faixa" href="/participante#arrecadacao" aria-label="Doação para a arrecadação de cestas">
       <span class="presente-faixa-brilho" aria-hidden="true"></span>
       <span class="presente-faixa-ic" aria-hidden="true">🧺</span>
-      <div class="presente-faixa-txt"><strong>Doou {{kg this.doacao_kg}}</strong><small>Cestas básicas{{#with (setorInfo this.doacao_setor)}} · Anjo {{this.sigla}}{{/with}}</small></div>
+      <div class="presente-faixa-txt"><strong>Doou {{kg this.doacao_kg}}</strong><small>Cestas básicas{{#with (anjoInfo this.doacao_setor)}} · Anjo {{this.sigla}}{{/with}}</small></div>
       <span class="presente-faixa-estrelas" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></span>
     </a>
   {{/if}}

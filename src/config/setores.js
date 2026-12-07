@@ -2,7 +2,8 @@
 
 /**
  * Setores do escritório. Cada pessoa tem o seu (o admin define em Usuários → Setores). Na campanha de
- * arrecadação cada setor vira um anjo. A sigla é o que aparece nos chips e no placar; o emoji, no ranking.
+ * arrecadação cada setor vira um anjo (os pequenos se juntam: veja JUNTAR). A sigla é o que aparece nos chips e
+ * no placar; o emoji, no ranking.
  */
 // Ícones (SVG, traço na cor do texto, tamanho 1em: acompanham o tamanho de onde entram)
 const ic = (p) => '<svg class="setor-ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
@@ -36,4 +37,31 @@ function chaveValida(valor) {
   return s ? s.chave : null;
 }
 
-module.exports = { SETORES, porChave, chaveValida };
+// ---------- Anjos da arrecadação: cada setor vira um anjo; setores pequenos se juntam num só ----------
+// setor → setor do anjo em que ele entra (a Copa e a Recepção têm pouca gente: viram um anjo só)
+const JUNTAR = { COPA: 'RECEP' };
+
+const ANJOS = SETORES.filter((s) => !JUNTAR[s.chave]).map((s) => {
+  const todos = [s, ...SETORES.filter((o) => JUNTAR[o.chave] === s.chave)];
+  if (todos.length === 1) return { ...s, setores: [s.chave] };
+  return {
+    ...s,
+    sigla: todos.map((o) => o.sigla).join(' e '),
+    nome: todos.map((o) => o.nome).join(' e '),
+    setores: todos.map((o) => o.chave),
+  };
+});
+const ANJO_POR_CHAVE = Object.fromEntries(ANJOS.map((a) => [a.chave, a]));
+
+// Chave do anjo da pessoa (pelo setor dela) ou null para quem não tem setor
+function anjoDe(setor) {
+  const s = porChave(setor);
+  return s ? (JUNTAR[s.chave] || s.chave) : null;
+}
+
+// Nome, sigla, emoji e ícone do anjo ("Recepção e Copa"); chave antiga de setor cai no próprio setor
+function anjoInfo(chave) {
+  return ANJO_POR_CHAVE[String(chave || '').toUpperCase()] || porChave(chave);
+}
+
+module.exports = { SETORES, porChave, chaveValida, JUNTAR, ANJOS, anjoDe, anjoInfo };

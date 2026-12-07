@@ -114,3 +114,16 @@ test('rankear: anjo sem pessoas não divide por zero', () => {
   assert.strictEqual(r[1].porPessoaTxt, '0 kg');
   assert.ok(Number.isFinite(r[1].pct));
 });
+
+test('anjos: Copa entra no anjo da Recepção', () => {
+  const { anjoDe, anjoInfo, ANJOS } = require('../src/config/setores');
+  assert.strictEqual(anjoDe('COPA'), 'RECEP');
+  assert.strictEqual(anjoDe('recep'), 'RECEP');
+  assert.strictEqual(anjoDe('JUD'), 'JUD');
+  assert.strictEqual(anjoDe(null), null);
+  assert.strictEqual(anjoInfo('RECEP').nome, 'Recepção e Copa');
+  assert.strictEqual(anjoInfo('RECEP').sigla, 'RECEP e COPA');
+  assert.deepStrictEqual(anjoInfo('RECEP').setores, ['RECEP', 'COPA']);
+  assert.strictEqual(anjoInfo('COPA').nome, 'Copa'); // chave antiga cai no setor
+  assert.ok(!ANJOS.some((a) => a.chave === 'COPA'));
+});

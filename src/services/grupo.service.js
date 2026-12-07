@@ -13,7 +13,7 @@ const notificacaoService = require('./notificacao.service');
 const conversaService = require('./conversa.service');
 const { apagarUpload } = require('../config/upload');
 const arrecadacaoModel = require('../models/arrecadacao.model');
-const { porChave: setorPorChave } = require('../config/setores');
+const { anjoInfo } = require('../config/setores');
 
 // Grupo de equipe da campanha de arrecadação ainda aberta: ninguém sai, entra, é removido ou renomeia
 // (a equipe é o setor da pessoa; quando a campanha encerra, vira um grupo comum)
@@ -201,7 +201,7 @@ async function listarDoUsuario(me) {
     ehGrupo: true,
     id_grupo: r.id_grupo,
     // equipe da arrecadação em andamento: fica fixada no topo do Direct, com o ícone do setor
-    equipe: r.id_campanha && r.campanha_status !== 'ENCERRADA' ? setorPorChave(r.setor) : null,
+    equipe: r.id_campanha && r.campanha_status !== 'ENCERRADA' ? anjoInfo(r.setor) : null,
     id_campanha: r.id_campanha || null,
     nome: r.nome,
     foto: r.foto,

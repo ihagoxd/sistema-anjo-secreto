@@ -17,13 +17,65 @@ async function membrosPorSetor() {
   return mapa;
 }
 
-// Recalcula quantas pessoas cada anjo tem (o admin mudou alguém de setor no meio da campanha)
-async function recontarMembros(idCampanha) {
+// Grava quantas pessoas cada anjo tem agora (Map anjo → n); anjo que ficou vazio mantém o número antigo
+async function definirMembros(idCampanha, contagem) {
+  const chaves = [...contagem.keys()];
   await db.query(
-    `UPDATE campanha_equipes e SET membros = (SELECT COUNT(*) FROM usuarios WHERE ${ELEGIVEL} AND setor = e.setor)
-      WHERE e.id_campanha = $1`,
-    [idCampanha]
+    `UPDATE campanha_equipes e SET membros = v.n
+       FROM unnest($2::text[], $3::int[]) AS v(setor, n)
+      WHERE e.id_campanha = $1 AND e.setor = v.setor AND v.n > 0`,
+    [idCampanha, chaves, chaves.map((k) => contagem.get(k))]
   );
+}
+
+/**
+ * Junta o anjo "de" no anjo "para" numa campanha já em andamento (numa transação): quem estava no grupo
+ * de "de" entra no grupo de "para", as doações e os posts passam a contar para "para" e o grupo antigo
+ * some (ou, se teve conversa, vira um grupo comum). Sem o anjo "de" não faz nada (null).
+ */
+async function juntarEquipes(idCampanha, de, para, nomeGrupo) {
+  const cli = await db.getClient();
+  try {
+    await cli.query('BEGIN');
+    const eDe = (await cli.query('SELECT * FROM campanha_equipes WHERE id_campanha = $1 AND setor = $2 FOR UPDATE', [idCampanha, de])).rows[0];
+    if (!eDe) { await cli.query('ROLLBACK'); return null; }
+    const ePara = (await cli.query('SELECT * FROM campanha_equipes WHERE id_campanha = $1 AND setor = $2 FOR UPDATE', [idCampanha, para])).rows[0];
+    await cli.query('UPDATE campanha_doacoes SET setor = $3 WHERE id_campanha = $1 AND setor = $2', [idCampanha, de, para]);
+    await cli.query(
+      'UPDATE posts SET doacao_setor = $3 WHERE doacao_setor = $2 AND id_post IN (SELECT id_post FROM campanha_doacoes WHERE id_campanha = $1)',
+      [idCampanha, de, para]
+    );
+    let idGrupo = eDe.id_grupo; let movidos = []; let apagouAntigo = false;
+    if (!ePara) {
+      // Não tinha o anjo "para": o de "de" só muda de nome
+      await cli.query('UPDATE campanha_equipes SET setor = $3 WHERE id_campanha = $1 AND setor = $2', [idCampanha, de, para]);
+      if (idGrupo) await cli.query('UPDATE grupos SET setor = $2, nome = $3 WHERE id_grupo = $1', [idGrupo, para, nomeGrupo]);
+    } else {
+      idGrupo = ePara.id_grupo;
+      if (eDe.id_grupo && idGrupo) {
+        movidos = (await cli.query(
+          `INSERT INTO grupo_membros (id_grupo, id_usuario)
+             SELECT $1, id_usuario FROM grupo_membros WHERE id_grupo = $2
+           ON CONFLICT DO NOTHING RETURNING id_usuario`,
+          [idGrupo, eDe.id_grupo]
+        )).rows.map((r) => r.id_usuario);
+      }
+      await cli.query('DELETE FROM campanha_equipes WHERE id_campanha = $1 AND setor = $2', [idCampanha, de]);
+      if (eDe.id_grupo) {
+        const conversa = (await cli.query('SELECT EXISTS (SELECT 1 FROM grupo_mensagens WHERE id_grupo = $1 AND NOT sistema) AS tem', [eDe.id_grupo])).rows[0].tem;
+        if (conversa) await cli.query('UPDATE grupos SET id_campanha = NULL, setor = NULL WHERE id_grupo = $1', [eDe.id_grupo]);
+        else { await cli.query('DELETE FROM grupos WHERE id_grupo = $1', [eDe.id_grupo]); apagouAntigo = true; }
+      }
+      if (idGrupo) await cli.query('UPDATE grupos SET nome = $2 WHERE id_grupo = $1', [idGrupo, nomeGrupo]);
+    }
+    await cli.query('COMMIT');
+    return { de, para, idGrupo, idGrupoAntigo: eDe.id_grupo, apagouAntigo, movidos };
+  } catch (e) {
+    await cli.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    cli.release();
+  }
 }
 
 async function contarSemSetor() {
@@ -171,7 +223,8 @@ async function campanhaDoGrupo(idGrupo) {
 
 module.exports = {
   doacaoDoPost,
-  recontarMembros,
+  definirMembros,
+  juntarEquipes,
   membrosPorSetor,
   contarSemSetor,
   iniciar,

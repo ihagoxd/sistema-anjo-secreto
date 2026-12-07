@@ -26,7 +26,7 @@ const NATAL = [
 // Como funciona (lista curta que aparece no painel e no admin)
 const REGRAS = [
   'Ninguém tira ninguém: o escritório inteiro vira anjo e arrecada junto.',
-  'Cada setor virou um anjo: ADM, PET, JUD, FIN, Recepção, Parceiros e Copa.',
+  'Cada setor virou um anjo: ADM, PET, JUD, FIN e Parceiros, e a Recepção com a Copa num anjo só.',
   'Comprou ou separou os alimentos? Tire uma foto e registre quantos quilos são.',
   'O ranking vale pelo kg por pessoa de cada anjo (total ÷ pessoas do setor), para ser justo com setores grandes e pequenos.',
   'Entregue os alimentos na administração, onde eles são conferidos.',

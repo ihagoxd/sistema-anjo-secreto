@@ -39,7 +39,7 @@ async function previa() {
 }
 
 function boasVindas(info, membros) {
-  return `Esta é a equipe ${info.nome} na arrecadação de cestas básicas (${plural(membros, 'pessoa', 'pessoas')}). `
+  return `Este é o Anjo ${info.nome} na arrecadação de cestas básicas (${plural(membros, 'pessoa', 'pessoas')}). `
     + 'Combinem aqui quem traz o quê. Quem doar registra a foto e os kg no painel, e a foto aparece aqui também.';
 }
 
@@ -60,7 +60,7 @@ async function iniciar(idCampanha, idAdmin) {
     setor: e.setor,
     membros: e.membros,
     ids: p.ids.get(e.setor) || [],
-    nomeGrupo: `Equipe ${e.info.sigla} · Cestas básicas`,
+    nomeGrupo: `Anjo ${e.info.sigla} · Cestas básicas`,
     boasVindas: boasVindas(e.info, e.membros),
   }));
   try {
@@ -228,7 +228,7 @@ async function sincronizarSetor(idUsuario, anterior, novo) {
     const g = await arrecadacaoModel.grupoDaEquipe(c.id_campanha, anterior);
     if (g && await grupoModel.remover(g, idUsuario)) {
       tempoReal.publicar(idUsuario, 'grupo', { acao: 'saiu', id_grupo: g });
-      await avisarEquipe(g, `${nome} mudou de setor e saiu da equipe`);
+      await avisarEquipe(g, `${nome} mudou de setor e saiu deste anjo`);
     }
   }
   if (novo) {
@@ -238,7 +238,7 @@ async function sincronizarSetor(idUsuario, anterior, novo) {
       if (entrou.length) {
         const grupo = await grupoModel.buscar(g);
         tempoReal.publicar(idUsuario, 'grupo', { acao: 'novo', id_grupo: g, nome: grupo.nome });
-        await avisarEquipe(g, `${nome} entrou na equipe`);
+        await avisarEquipe(g, `${nome} entrou neste anjo`);
       }
     }
   }

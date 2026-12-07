@@ -28,25 +28,25 @@
       {{#if previa.semSetor}}
         <a class="adm-at alerta adm-cp-alerta arr-alerta" href="/admin/setores">
           <span class="adm-at-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-          <span class="adm-at-txt"><strong>{{previa.semSetor}} pessoa{{#unless (eq previa.semSetor 1)}}s{{/unless}} sem setor</strong> {{#if (eq previa.semSetor 1)}}fica{{else}}ficam{{/if}} fora das equipes (ainda podem doar). Toque para definir os setores antes de começar.</span>
+          <span class="adm-at-txt"><strong>{{previa.semSetor}} pessoa{{#unless (eq previa.semSetor 1)}}s{{/unless}} sem setor</strong> {{#if (eq previa.semSetor 1)}}fica{{else}}ficam{{/if}} fora dos anjos (ainda podem doar). Toque para definir os setores antes de começar.</span>
           <span class="pn-linha-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
         </a>
       {{/if}}
 
       <div class="adm-camp arr-inicio">
         <div class="arr-inicio-cab">
-          <strong>Equipes</strong>
-          <small>Cada setor com gente vira uma equipe e ganha um grupo no Direct. Cada pessoa registra a foto e os kg do que doar; a conta de kg por pessoa de cada setor fica com vocês, pessoalmente.</small>
+          <strong>Anjos</strong>
+          <small>Cada setor com gente vira um anjo e ganha um grupo no Direct. Cada pessoa registra a foto e os kg do que doar; a conta de kg por pessoa de cada setor fica com vocês, pessoalmente.</small>
         </div>
         <div class="arr-previa">{{> arrecPrevia previa=previa}}</div>
         {{#if podeIniciar}}
           <form action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/iniciar" method="POST"
-            data-confirmar="Começar a arrecadação?" data-confirmar-sub="As equipes ficam como estão agora, cada uma ganha um grupo no Direct e todo mundo é avisado." data-confirmar-ok="Começar">
+            data-confirmar="Começar a arrecadação?" data-confirmar-sub="Os anjos ficam como estão agora, cada um ganha um grupo no Direct e todo mundo é avisado." data-confirmar-ok="Começar">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
             <button type="submit" class="btn btn-primario adm-camp-btn">Começar a arrecadação</button>
           </form>
         {{else}}
-          <p class="adm-sortear-aviso">É preciso ter pelo menos <strong>2 setores com gente</strong> para formar as equipes.</p>
+          <p class="adm-sortear-aviso">É preciso ter pelo menos <strong>2 setores com gente</strong> para formar os anjos.</p>
           <a href="/admin/setores" class="btn btn-secundario adm-camp-btn">Definir setores</a>
         {{/if}}
       </div>
@@ -120,7 +120,7 @@
       <div class="pn-sec">
         <div class="pn-lista">
           <form action="/admin/campanhas/{{campanha.id_campanha}}/encerrar" method="POST"
-            data-confirmar="Encerrar a campanha &quot;{{campanha.nome}}&quot;?" data-confirmar-sub="Ninguém registra mais doações e os grupos das equipes viram grupos comuns. Isso não pode ser desfeito." data-confirmar-ok="Encerrar">
+            data-confirmar="Encerrar a campanha &quot;{{campanha.nome}}&quot;?" data-confirmar-sub="Ninguém registra mais doações e os grupos dos anjos viram grupos comuns. Isso não pode ser desfeito." data-confirmar-ok="Encerrar">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
             <button type="submit" class="pn-linha adm-ed-perigo">
               <span class="pn-linha-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></svg></span>

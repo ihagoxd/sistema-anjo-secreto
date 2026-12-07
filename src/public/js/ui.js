@@ -8573,7 +8573,7 @@
       var quem = folha.querySelector('.adm-op-quem');
       quem.innerHTML = '<span class="adm-av">' + (av ? av.innerHTML : '') + '</span><div><strong></strong><small></small></div>';
       quem.querySelector('strong').textContent = 'Setor de ' + String(nome).split(/\s+/)[0];
-      quem.querySelector('small').textContent = 'Na arrecadação, cada setor vira uma equipe';
+      quem.querySelector('small').textContent = 'Na arrecadação, cada setor vira um anjo';
       abrirModal(folha);
     });
     function salvar(linha, op) {

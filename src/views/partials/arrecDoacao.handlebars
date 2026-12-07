@@ -9,7 +9,7 @@
     </span>
   </div>
   <form action="/admin/campanhas/{{id_campanha}}/arrecadacao/doacoes/{{id_doacao}}/remover" method="POST" data-adm-form
-    data-confirmar="Remover a doação de {{kgTxt}}{{#if nome}} de {{nomeCurto nome}}{{/if}}?" data-confirmar-sub="Some daqui, do painel e do grupo da equipe. Não dá para desfazer." data-confirmar-ok="Remover">
+    data-confirmar="Remover a doação de {{kgTxt}}{{#if nome}} de {{nomeCurto nome}}{{/if}}?" data-confirmar-sub="Some daqui, do painel e do grupo do anjo. Não dá para desfazer." data-confirmar-ok="Remover">
     <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
     <button type="submit" class="adm-mais" aria-label="Remover esta doação"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
   </form>

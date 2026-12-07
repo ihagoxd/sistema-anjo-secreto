@@ -26,16 +26,16 @@ const NATAL = [
 // Como funciona (lista curta que aparece no painel e no admin)
 const REGRAS = [
   'Ninguém tira ninguém: o escritório inteiro vira anjo e arrecada junto.',
-  'Cada setor é uma equipe: ADM, PET, JUD, FIN, Recepção, Parceiros e Copa.',
+  'Cada setor virou um anjo: ADM, PET, JUD, FIN, Recepção, Parceiros e Copa.',
   'Comprou ou separou os alimentos? Tire uma foto e registre quantos quilos são.',
-  'Entregue na administração. A conta final, kg por pessoa de cada setor, é feita lá, pessoalmente, para ser justa com equipes grandes e pequenas.',
-  'Combine com a sua equipe no grupo da campanha, no Direct.',
-  'Vai ter premiação! Capriche nas doações e anime a sua equipe.',
+  'Entregue na administração. A conta final, kg por pessoa de cada setor, é feita lá, pessoalmente, para ser justa com setores grandes e pequenos.',
+  'Combine com o pessoal do seu anjo no grupo da campanha, no Direct.',
+  'Vai ter premiação! Capriche nas doações e anime o pessoal do seu anjo.',
 ];
 
 // Texto que já vem na descrição da campanha (o admin pode mudar)
 const DESCRICAO_PADRAO = 'Neste Natal, ninguém tira ninguém: o escritório inteiro vira anjo para arrecadar alimentos '
-  + 'para cestas básicas de quem mais precisa. Cada setor é uma equipe. Registre aqui a foto e o peso (em kg) '
+  + 'para cestas básicas de quem mais precisa. Cada setor virou um anjo. Registre aqui a foto e o peso (em kg) '
   + 'do que você doar; a conta final, kg por pessoa de cada setor, é feita pessoalmente para ser justa com '
   + 'todo mundo. Na cesta: arroz, feijão, óleo, açúcar, café e macarrão, com o toque de Natal de um panetone '
   + '(ou chocotone) e uma caixa de bombons.';

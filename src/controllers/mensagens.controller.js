@@ -44,7 +44,7 @@ const MSG = {
   NOME: 'Dê um nome ao grupo.',
   SEM_MEMBROS: 'Escolha pelo menos uma pessoa.',
   SO_ADMIN: 'Só quem criou o grupo pode remover participantes.',
-  EQUIPE: 'Grupo da equipe na arrecadação: quem está nele é definido pelo setor, até a campanha acabar.',
+  EQUIPE: 'Grupo do anjo na arrecadação: quem está nele é definido pelo setor, até a campanha acabar.',
 };
 
 function ehFetch(req) {

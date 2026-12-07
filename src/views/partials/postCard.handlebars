@@ -14,7 +14,7 @@
     <a class="presente-faixa" href="/participante#arrecadacao" aria-label="Doação para a arrecadação de cestas">
       <span class="presente-faixa-brilho" aria-hidden="true"></span>
       <span class="presente-faixa-ic" aria-hidden="true">🧺</span>
-      <div class="presente-faixa-txt"><strong>Doou {{kg this.doacao_kg}}</strong><small>Cestas básicas{{#with (setorInfo this.doacao_setor)}} · Equipe {{this.sigla}}{{/with}}</small></div>
+      <div class="presente-faixa-txt"><strong>Doou {{kg this.doacao_kg}}</strong><small>Cestas básicas{{#with (setorInfo this.doacao_setor)}} · Anjo {{this.sigla}}{{/with}}</small></div>
       <span class="presente-faixa-estrelas" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></span>
     </a>
   {{/if}}
@@ -41,7 +41,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
         {{/if}}
-        <form action="/feed/{{this.id_post}}/remover" method="POST" class="tw-post-del"{{#if this.doacao_kg}} data-confirmar="Remover esta doação?" data-confirmar-sub="A doação de {{kg this.doacao_kg}} sai da arrecadação, do ranking e do grupo da equipe."{{else}} data-confirmar="Remover esta publicação?"{{/if}}>
+        <form action="/feed/{{this.id_post}}/remover" method="POST" class="tw-post-del"{{#if this.doacao_kg}} data-confirmar="Remover esta doação?" data-confirmar-sub="A doação de {{kg this.doacao_kg}} sai da arrecadação, do ranking e do grupo do anjo."{{else}} data-confirmar="Remover esta publicação?"{{/if}}>
           <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
           <button type="submit" class="btn-icone" title="Remover" aria-label="Remover">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>

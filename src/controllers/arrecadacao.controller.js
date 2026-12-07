@@ -20,7 +20,7 @@ const MSG = {
   TIPO: 'Esta campanha não é de arrecadação.',
   NAO_RASCUNHO: 'A campanha já começou.',
   JA_ATIVA: 'Já existe uma campanha em andamento.',
-  POUCAS_EQUIPES: 'É preciso ter pelo menos 2 setores com gente para formar as equipes. Defina os setores primeiro.',
+  POUCAS_EQUIPES: 'É preciso ter pelo menos 2 setores com gente para formar os anjos. Defina os setores primeiro.',
   SEM_CAMPANHA: 'Nenhuma arrecadação em andamento agora.',
   FOTO: 'Coloque a foto do que você doou.',
   KG: 'Informe o peso em kg (por exemplo: 2,5).',
@@ -74,10 +74,10 @@ async function postIniciar(req, res, next) {
     const c = await campanhaService.buscarCampanhaPorId(id);
     await registrarLog({
       idUsuario: req.session.usuario.id_usuario, acao: 'ARRECADACAO_INICIADA',
-      descricao: `${c.nome}: ${plural(r.equipes.length, 'equipe', 'equipes')}`,
+      descricao: `${c.nome}: ${plural(r.equipes.length, 'anjo', 'anjos')}`,
       entidade: 'campanha', idReferencia: id, ip: req.ip,
     });
-    req.session.flash = { sucesso: `Arrecadação começou com ${plural(r.equipes.length, 'equipe', 'equipes')}. Cada uma ganhou um grupo no Direct e todo mundo foi avisado.` };
+    req.session.flash = { sucesso: `Arrecadação começou com ${plural(r.equipes.length, 'anjo', 'anjos')}. Cada uma ganhou um grupo no Direct e todo mundo foi avisado.` };
     res.redirect(destino);
   } catch (err) { next(err); }
 }

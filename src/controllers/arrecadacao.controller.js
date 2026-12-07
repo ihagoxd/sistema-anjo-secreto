@@ -11,7 +11,7 @@ const temaService = require('../services/tema.service');
 const render = require('../services/render.service');
 const { registrarLog } = require('../services/log.service');
 const { porChave: temaPorChave } = require('../config/temas');
-const { ITENS, NATAL, REGRAS, formatarKg, prazoInfo, diaISO } = require('../config/arrecadacao');
+const { ITENS, NATAL, REGRAS, formatarKg, prazoInfo, diaISO, situacaoDoAnjo } = require('../config/arrecadacao');
 const { apagarUpload } = require('../config/upload');
 const { responder } = require('../utils/responder');
 
@@ -136,7 +136,8 @@ async function getRanking(req, res, next) {
     const c = await campanhaService.buscarCampanhaAtiva();
     if (!c || c.tipo !== 'ARRECADACAO') return res.json({ ok: false });
     const ranking = await arrecadacaoService.ranking(c.id_campanha, req.session.usuario.id_usuario);
-    res.json({ ok: true, html: await render.partial('arrecRanking', { ranking }) });
+    const faixa = situacaoDoAnjo(ranking.equipes);
+    res.json({ ok: true, html: await render.partial('arrecRanking', { ranking }), faixa: faixa ? await render.partial('dmFaixaAnjo', faixa) : null });
   } catch (err) { next(err); }
 }
 

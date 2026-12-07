@@ -136,6 +136,7 @@
         {{/if}}
       </header>
 
+      {{#with conversa.faixaAnjo}}{{> dmFaixaAnjo}}{{/with}}
       <div class="dm-msgs" id="dmMsgs" data-editar-url="/mensagens/editar">
         {{#if conversa.secreto}}
           {{#if (eq conversa.tipo "anjo")}}

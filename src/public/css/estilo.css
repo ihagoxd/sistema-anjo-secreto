@@ -643,6 +643,28 @@ table.tabela tbody tr:hover { background: var(--hover); }
 .dm-dia { align-self: center; margin: 12px 0 6px; }
 .dm-dia span { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--text-faint); background: var(--surface-2); border: 1px solid var(--line); }
 .direct-conversa[data-tema]:not([data-tema="padrao"]) .dm-dia span { background: rgba(0, 0, 0, 0.28); border-color: rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.85); }
+/* Faixa do grupo do anjo: posição no ranking (ouro com a luz de LED, prata, bronze) */
+.dm-faixa-anjo { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 10px; margin: 8px 12px 0; padding: 9px 10px 9px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); color: var(--text); text-decoration: none; }
+.dm-faixa-anjo:hover { color: var(--text); filter: brightness(1.06); }
+.dm-fa-pos { width: 30px; flex-shrink: 0; text-align: center; font-size: 15px; font-weight: 800; line-height: 1; color: var(--text-faint); }
+.dm-fa-pos.medalha { font-size: 26px; }
+.dm-fa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.dm-fa-txt strong { font-size: 13.5px; }
+.dm-fa-txt small { font-size: 12px; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-fa-kg { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; font-size: 14.5px; font-weight: 800; line-height: 1.15; color: var(--accent-strong); white-space: nowrap; }
+.dm-fa-kg small { font-size: 10px; font-weight: 600; color: var(--text-faint); }
+.dm-fa-ir { flex-shrink: 0; color: var(--text-faint); }
+.dm-faixa-anjo.ouro { border-color: rgba(227, 179, 65, 0.6); background: linear-gradient(135deg, rgba(246, 220, 140, 0.3), rgba(217, 169, 58, 0.12)); animation: rk-led-pulso 2.4s ease-in-out infinite; }
+.dm-faixa-anjo.ouro::before { content: ''; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--rk-ang), transparent 0deg 250deg, #f6dc8c 300deg, #fff6d6 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: rk-led-gira 3.2s linear infinite; }
+.dm-faixa-anjo.ouro .dm-fa-kg { color: #f6dc8c; }
+.dm-faixa-anjo.prata { border-color: rgba(205, 213, 224, 0.45); background: linear-gradient(135deg, rgba(232, 237, 244, 0.16), rgba(150, 162, 178, 0.07)); }
+.dm-faixa-anjo.prata .dm-fa-kg { color: #e3e8ef; }
+.dm-faixa-anjo.bronze { border-color: rgba(205, 127, 50, 0.5); background: linear-gradient(135deg, rgba(232, 160, 100, 0.18), rgba(160, 90, 40, 0.08)); }
+.dm-faixa-anjo.bronze .dm-fa-kg { color: #eaa66a; }
+@media (prefers-reduced-motion: reduce) { .dm-faixa-anjo.ouro, .dm-faixa-anjo.ouro::before { animation: none; } }
 /* Doação para as cestas no grupo da equipe: um card dourado só (faixa com os kg, foto, itens e legenda) */
 .dm-bolha.tem-doacao { max-width: 84%; }
 .dm-doacao { width: 256px; max-width: 100%; overflow: hidden; border: 1px solid rgba(227, 179, 65, 0.45); border-radius: 20px; background: rgba(227, 179, 65, 0.08); }

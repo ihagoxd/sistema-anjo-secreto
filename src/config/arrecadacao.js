@@ -206,7 +206,28 @@ function rankear(equipes, setorMeu = null) {
   return lista;
 }
 
+/**
+ * Faixa do grupo do anjo: onde o MEU anjo está no ranking (lista já rankeada, com "minha") e uma frase curta:
+ * quanto falta por pessoa para subir uma posição, ou a vantagem de quem lidera. null se não tenho anjo.
+ */
+function situacaoDoAnjo(lista) {
+  const i = (lista || []).findIndex((e) => e.minha);
+  if (i < 0) return null;
+  const eu = lista[i];
+  const base = { posicao: eu.posicao, medalha: eu.medalha, podio: eu.podio, porPessoaTxt: eu.porPessoaTxt, kgTxt: eu.kgTxt, pessoasTxt: eu.pessoasTxt };
+  if (!eu.posicao) return { ...base, titulo: 'Ainda fora do ranking', frase: 'Registre a primeira doação do anjo' };
+  const titulo = `${eu.posicao}º lugar no ranking`;
+  const pouco = (n) => (n < 0.005 ? 'muito pouco' : formatarKg(n) + ' por pessoa');
+  const acima = lista.slice(0, i).filter((e) => e.posicao && e.posicao < eu.posicao).pop();
+  if (acima) return { ...base, titulo, frase: `Faltam ${pouco(acima.porPessoa - eu.porPessoa)} para o ${acima.posicao}º lugar` };
+  const empatados = lista.filter((e) => e.posicao === eu.posicao).length;
+  if (empatados > 1) return { ...base, titulo, frase: `Empatado no ${eu.posicao}º lugar` };
+  const atras = lista.find((e) => e.posicao && e.posicao > eu.posicao);
+  return { ...base, titulo, frase: atras ? `Na frente por ${pouco(eu.porPessoa - atras.porPessoa)}` : 'Na liderança' };
+}
+
 module.exports = {
   ITENS, NATAL, OUTROS, ITENS_DOACAO, REGRAS, DESCRICAO_PADRAO, KG_MAX,
   lerKg, formatarKg, lerItens, somaKg, itensInfo, itensTexto, diaISO, lerData, prazoPadrao, prazoInfo, rankear,
+  situacaoDoAnjo,
 };

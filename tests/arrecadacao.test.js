@@ -4,7 +4,7 @@
 // Rodar com: npm test   (node --test)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto, rankear } = require('../src/config/arrecadacao');
+const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto, rankear, situacaoDoAnjo } = require('../src/config/arrecadacao');
 
 test('lê o peso com vírgula, ponto ou com "kg" no fim', () => {
   assert.strictEqual(lerKg('2,5'), 2.5);
@@ -127,4 +127,23 @@ test('anjos: Copa entra no anjo da Recepção', () => {
   assert.deepStrictEqual(anjoInfo('RECEP').setores, ['RECEP', 'COPA']);
   assert.strictEqual(anjoInfo('COPA').nome, 'Copa'); // chave antiga cai no setor
   assert.ok(!ANJOS.some((a) => a.chave === 'COPA'));
+});
+
+test('situacaoDoAnjo: quanto falta para subir, a vantagem de quem lidera e quem ainda não doou', () => {
+  const equipes = [
+    { setor: 'ADM', kg: 20, membros: 10 }, // 2 kg por pessoa
+    { setor: 'COPA', kg: 6, membros: 2 }, // 3
+    { setor: 'JUD', kg: 0, membros: 8 },
+  ];
+  const lider = situacaoDoAnjo(rankear(equipes, 'COPA'));
+  assert.strictEqual(lider.titulo, '1º lugar no ranking');
+  assert.strictEqual(lider.frase, 'Na frente por 1 kg por pessoa');
+  assert.strictEqual(lider.podio, 'ouro');
+  const segundo = situacaoDoAnjo(rankear(equipes, 'ADM'));
+  assert.strictEqual(segundo.frase, 'Faltam 1 kg por pessoa para o 1º lugar');
+  const fora = situacaoDoAnjo(rankear(equipes, 'JUD'));
+  assert.strictEqual(fora.titulo, 'Ainda fora do ranking');
+  assert.strictEqual(situacaoDoAnjo(rankear(equipes, null)), null);
+  const empate = situacaoDoAnjo(rankear([{ setor: 'A', kg: 2, membros: 2 }, { setor: 'B', kg: 1, membros: 1 }], 'B'));
+  assert.strictEqual(empate.frase, 'Empatado no 1º lugar');
 });

@@ -17,7 +17,7 @@ const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
 const { ANJOS, JUNTAR, porChave, anjoDe, anjoInfo } = require('../config/setores');
-const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, rankear, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
+const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, rankear, situacaoDoAnjo, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
 const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -289,6 +289,13 @@ async function painelDe(campanha, idUsuario) {
   };
 }
 
+// Faixa do grupo do anjo no Direct (posição no ranking e quanto falta), ou null fora da arrecadação
+async function faixaDoAnjo(idUsuario) {
+  const c = await campanhaModel.buscarAtiva();
+  if (!c || c.tipo !== 'ARRECADACAO') return null;
+  return situacaoDoAnjo((await ranking(c.id_campanha, idUsuario)).equipes);
+}
+
 /**
  * Campanha já em andamento quando setores foram juntados (JUNTAR em config/setores.js): o anjo do setor
  * pequeno entra no outro (grupo, doações e posts), o grupo junto ganha o nome novo e um aviso. Idempotente.
@@ -313,4 +320,4 @@ async function juntarAnjos() {
   return feitos;
 }
 
-module.exports = { previa, iniciar, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos };
+module.exports = { previa, iniciar, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos, faixaDoAnjo };

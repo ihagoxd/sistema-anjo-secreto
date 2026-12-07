@@ -8650,11 +8650,16 @@
     document.addEventListener('sse:arrecadacao', function (e) {
       var d = e.detail || {};
       if (d.kgTxt) document.querySelectorAll('[data-arr-kg-total]').forEach(function (el) { el.textContent = d.kgTxt; });
-      // Ranking dos anjos: busca o novo já montado
+      // Ranking dos anjos (painel) e a faixa do grupo do anjo (Direct): busca os novos já montados
       var rk = document.querySelector('[data-arr-ranking]');
-      if (rk) fetch('/participante/arrecadacao/ranking', { headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' } })
+      var fx = document.querySelector('[data-faixa-anjo]');
+      if (rk || fx) fetch('/participante/arrecadacao/ranking', { headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.ok && j.html) rk.innerHTML = j.html; })
+        .then(function (j) {
+          if (!j || !j.ok) return;
+          if (rk && j.html) rk.innerHTML = j.html;
+          if (fx && j.faixa) fx.outerHTML = j.faixa;
+        })
         .catch(function () {});
     });
 

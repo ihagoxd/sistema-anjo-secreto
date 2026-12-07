@@ -21,6 +21,7 @@ const sorteioService = require('../services/sorteio.service');
 const mensagemService = require('../services/mensagem.service');
 const dmService = require('../services/mensagemDireta.service');
 const grupoService = require('../services/grupo.service');
+const arrecadacaoService = require('../services/arrecadacao.service');
 const conversaAjusteModel = require('../models/conversaAjuste.model');
 const render = require('../services/render.service');
 const { apagarUpload } = require('../config/upload');
@@ -180,6 +181,7 @@ async function renderInbox(req, res, sel) {
           amostra: g.membros.filter((m) => m.id_usuario !== me).slice(0, 2).map((m) => ({ nome: m.nome, foto: m.foto_perfil })),
           mensagens: msgs, action: '/mensagens/g/' + sel.id, placeholder: 'Mensagem…',
         }, ctxGrupo(g.grupo.nome));
+        if (conversa.equipe) conversa.faixaAnjo = await arrecadacaoService.faixaDoAnjo(me).catch(() => null);
         const item = ctx.lista.find((i) => i.ehGrupo && i.id_grupo === sel.id);
         if (item) { item.naoLidas = 0; item.ativa = true; }
         avisarLeitura(me, 'g', sel.id, null);

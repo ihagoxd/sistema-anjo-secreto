@@ -173,7 +173,9 @@ async function renderInbox(req, res, sel) {
         await grupoService.marcarLidas(me, sel.id);
         const msgs = await grupoService.listarConversa(sel.id, me);
         conversa = Object.assign({
-          id: sel.id, rotulo: g.membros.length + ' participantes', foto: g.grupo.foto, membros: g.membros,
+          id: sel.id, rotulo: g.membros.length + (g.membros.length === 1 ? ' participante' : ' participantes'), foto: g.grupo.foto, membros: g.membros,
+          // grupo do meu anjo na arrecadação: o cabeçalho usa o emoji do anjo, como na lista
+          equipe: ctx.grupoEquipe && ctx.grupoEquipe.id_grupo === sel.id ? ctx.grupoEquipe.equipe : null,
           souAdmin: g.membros.some((m) => m.id_usuario === me && m.admin),
           amostra: g.membros.filter((m) => m.id_usuario !== me).slice(0, 2).map((m) => ({ nome: m.nome, foto: m.foto_perfil })),
           mensagens: msgs, action: '/mensagens/g/' + sel.id, placeholder: 'Mensagem…',

@@ -5,7 +5,7 @@
     <span class="arr-foto" data-arr-ampliar="{{foto}}" role="button" tabindex="0" aria-label="Ampliar a foto"><img src="{{foto}}" alt="" loading="lazy"></span>
     <span class="adm-pessoa-txt">
       <strong>{{#if nome}}{{nome}}{{else}}Conta removida{{/if}} <span class="arr-kg">{{kgTxt}}</span></strong>
-      <small>{{#with info}}<span class="setor-chip" title="{{this.nome}}">{{{this.icone}}}{{this.sigla}}</span> {{/with}}{{#if observacao}}{{observacao}} · {{/if}}{{tempoRel criado_em}}</small>
+      <small>{{#with info}}<span class="setor-chip" title="{{this.nome}}">{{{this.icone}}}{{this.sigla}}</span> {{/with}}{{#if itensTxt}}{{itensTxt}} · {{else if observacao}}{{observacao}} · {{/if}}{{tempoRel criado_em}}</small>
     </span>
   </div>
   <form action="/admin/campanhas/{{id_campanha}}/arrecadacao/doacoes/{{id_doacao}}/remover" method="POST" data-adm-form

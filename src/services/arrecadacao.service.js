@@ -18,7 +18,7 @@ const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
 const { SETORES, porChave } = require('../config/setores');
-const { lerKg, formatarKg, prazoInfo, diaISO } = require('../config/arrecadacao');
+const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
 const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -119,7 +119,7 @@ async function ranking(idCampanha, idUsuario = null) {
 }
 
 function enfeitar(d) {
-  return { ...d, info: porChave(d.setor), kgTxt: formatarKg(d.kg) };
+  return { ...d, info: porChave(d.setor), kgTxt: formatarKg(d.kg), itensTxt: itensTexto(d.itens) };
 }
 
 async function doacoes(idCampanha, opcoes) {
@@ -152,10 +152,10 @@ async function postarNoGrupo(me, idGrupo, foto, texto) {
 }
 
 // A doação vira um post no feed (card dourado com a cesta), com a observação como legenda
-async function postarNoFeed(me, idDoacao, foto, obs, peso, setor) {
+async function postarNoFeed(me, idDoacao, foto, obs, peso, setor, itens) {
   const postService = require('./post.service');
   const imagem = copiarFoto(foto);
-  const r = await postService.criarPost(me, obs, imagem, null, null, null, false, { doacaoKg: peso, doacaoSetor: setor });
+  const r = await postService.criarPost(me, obs, imagem, null, null, null, false, { doacaoKg: peso, doacaoSetor: setor, doacaoItens: itens });
   if (!r.ok) { apagarUpload(imagem); return null; }
   await arrecadacaoModel.definirPost(idDoacao, r.id_post);
   tempoReal.publicarTodos('post-novo', { id_post: r.id_post, de: me });
@@ -163,28 +163,31 @@ async function postarNoFeed(me, idDoacao, foto, obs, peso, setor) {
 }
 
 /**
- * A pessoa registra o que doou: foto (obrigatória) + kg (+ observação). Vale só com uma arrecadação em
+ * A pessoa registra o que doou: foto (obrigatória) + os itens com os kg de cada um (o total é a soma; sem
+ * itens vale o campo "kg" único) + legenda. Vale só com uma arrecadação em
  * andamento. Quem está sem setor também pode doar (entra no total, fora das equipes).
  * motivos: SEM_CAMPANHA, FOTO, KG
  */
-async function doar(me, { kg, observacao }, foto) {
+async function doar(me, corpo, foto) {
+  const { kg, observacao } = corpo || {};
+  const itens = lerItens(corpo);
   const c = await campanhaModel.buscarAtiva();
   if (!c || c.tipo !== 'ARRECADACAO') return { ok: false, motivo: 'SEM_CAMPANHA' };
   if (!foto) return { ok: false, motivo: 'FOTO' };
-  const peso = lerKg(kg);
-  if (!peso) return { ok: false, motivo: 'KG' };
+  const peso = itens.length ? somaKg(itens) : lerKg(kg);
+  if (!peso || peso > KG_MAX) return { ok: false, motivo: 'KG' };
   const obs = String(observacao || '').trim().replace(/\s+/g, ' ').slice(0, 160) || null;
   const u = await usuarioModel.buscarPorId(me);
   const setor = u && u.setor && (await arrecadacaoModel.buscarEquipe(c.id_campanha, u.setor)) ? u.setor : null;
 
-  const nova = await arrecadacaoModel.inserirDoacao({ idCampanha: c.id_campanha, idUsuario: me, setor, kg: peso, foto, observacao: obs });
+  const nova = await arrecadacaoModel.inserirDoacao({ idCampanha: c.id_campanha, idUsuario: me, setor, kg: peso, foto, observacao: obs, itens });
   const idGrupo = setor ? await arrecadacaoModel.grupoDaEquipe(c.id_campanha, setor) : null;
   if (idGrupo) {
-    const texto = `Doei ${formatarKg(peso)} para a arrecadação${obs ? `: ${obs}` : ''}`;
+    const texto = `Doei ${formatarKg(peso)} para a arrecadação${itens.length ? ` (${itensTexto(itens)})` : ''}${obs ? `: ${obs}` : ''}`;
     const idMensagem = await postarNoGrupo(me, idGrupo, foto, texto).catch((e) => { console.error('[arrecadacao] foto no grupo:', e.message); return null; });
     if (idMensagem) await arrecadacaoModel.definirMensagem(nova.id_doacao, idMensagem);
   }
-  await postarNoFeed(me, nova.id_doacao, foto, obs, peso, setor).catch((e) => { console.error('[arrecadacao] post no feed:', e.message); });
+  await postarNoFeed(me, nova.id_doacao, foto, obs, peso, setor, itens).catch((e) => { console.error('[arrecadacao] post no feed:', e.message); });
   const t = await arrecadacaoModel.totais(c.id_campanha);
   tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
   return { ok: true, doacao: enfeitar(await arrecadacaoModel.buscarDoacao(nova.id_doacao)), totais: t };
@@ -274,6 +277,7 @@ async function painelDe(campanha, idUsuario) {
     totalDoacoes: t.doacoes,
     totalDoadores: t.doadores,
     ranking: rk,
+    itensDoacao: ITENS_DOACAO,
     prazo: prazoInfo(campanha.prazo, diaISO(campanha.criado_em)),
   };
 }

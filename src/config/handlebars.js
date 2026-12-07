@@ -163,6 +163,13 @@ const helpers = {
     return require('./arrecadacao').formatarKg(n);
   },
 
+  // Post da doação: os itens com ícone e kg para a soma em cima da foto ("Feijão 2 kg + Macarrão 1 kg = 3 kg")
+  somaDoacao(itens, total) {
+    const a = require('./arrecadacao');
+    const lista = a.itensInfo(itens);
+    return lista.length ? { itens: lista, varios: lista.length > 1, totalTxt: a.formatarKg(total) } : null;
+  },
+
   setorInfo(chave) {
     return setores.porChave(chave);
   },

@@ -593,6 +593,9 @@ CREATE INDEX IF NOT EXISTS idx_campanha_doacoes_usuario ON campanha_doacoes (id_
 ALTER TABLE campanha_doacoes ADD COLUMN IF NOT EXISTS id_post INTEGER;
 -- Até quando o pessoal tem para juntar a cesta completa (contagem regressiva no painel e no feed)
 ALTER TABLE campanhas ADD COLUMN IF NOT EXISTS prazo DATE;
+-- O que a pessoa doou, item por item: [{ "chave": "feijao", "kg": 2 }] (o kg da doação é a soma)
+ALTER TABLE campanha_doacoes ADD COLUMN IF NOT EXISTS itens JSONB;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_itens JSONB;
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_kg NUMERIC(7,2);
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_setor VARCHAR(8);
 -- Grupo de equipe da campanha (criado ao iniciar): fica fixo na área da campanha no Direct e é

@@ -11,16 +11,16 @@ const ic = (p) => '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none"
 
 // O básico da cesta (sugestão de quantidade) e o toque de Natal
 const ITENS = [
-  { nome: 'Arroz', qtd: '5 kg', icone: ic('<path d="M6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M8 8c0-2.5 1.8-5 4-5s4 2.5 4 5"/><line x1="9.5" y1="13" x2="14.5" y2="13"/>') },
-  { nome: 'Feijão', qtd: '1 kg', icone: ic('<path d="M7 6h10l1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><line x1="7" y1="3" x2="17" y2="3"/><ellipse cx="10.5" cy="14" rx="1.6" ry="2.2"/><ellipse cx="14" cy="16" rx="1.6" ry="2.2"/>') },
-  { nome: 'Óleo', qtd: '900 ml', icone: ic('<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M12 12c-1.2 1.5-1.2 3 0 4 1.2-1 1.2-2.5 0-4z"/>') },
-  { nome: 'Açúcar', qtd: '1 kg', icone: ic('<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5"/><path d="M12 12v9"/><path d="M12 12 4 7.5"/>') },
-  { nome: 'Café', qtd: '500 g', icone: ic('<path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M7 2c-.7 1 .7 2 0 3"/><path d="M11 2c-.7 1 .7 2 0 3"/>') },
-  { nome: 'Macarrão', qtd: '500 g', icone: ic('<path d="M3 11h18"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M8 11c0-3 1-6 2-8"/><path d="M12 11c0-3 .6-6 1-8"/><path d="M16 11c0-3-.4-6-1-8"/>') },
+  { chave: 'arroz', emoji: '🍚', nome: 'Arroz', qtd: '5 kg', icone: ic('<path d="M6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M8 8c0-2.5 1.8-5 4-5s4 2.5 4 5"/><line x1="9.5" y1="13" x2="14.5" y2="13"/>') },
+  { chave: 'feijao', emoji: '🫘', nome: 'Feijão', qtd: '1 kg', icone: ic('<path d="M7 6h10l1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><line x1="7" y1="3" x2="17" y2="3"/><ellipse cx="10.5" cy="14" rx="1.6" ry="2.2"/><ellipse cx="14" cy="16" rx="1.6" ry="2.2"/>') },
+  { chave: 'oleo', emoji: '🫒', nome: 'Óleo', qtd: '900 ml', icone: ic('<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M12 12c-1.2 1.5-1.2 3 0 4 1.2-1 1.2-2.5 0-4z"/>') },
+  { chave: 'acucar', emoji: '🍬', nome: 'Açúcar', qtd: '1 kg', icone: ic('<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5"/><path d="M12 12v9"/><path d="M12 12 4 7.5"/>') },
+  { chave: 'cafe', emoji: '☕', nome: 'Café', qtd: '500 g', icone: ic('<path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M7 2c-.7 1 .7 2 0 3"/><path d="M11 2c-.7 1 .7 2 0 3"/>') },
+  { chave: 'macarrao', emoji: '🍝', nome: 'Macarrão', qtd: '500 g', icone: ic('<path d="M3 11h18"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M8 11c0-3 1-6 2-8"/><path d="M12 11c0-3 .6-6 1-8"/><path d="M16 11c0-3-.4-6-1-8"/>') },
 ];
 const NATAL = [
-  { nome: 'Panetone ou chocotone', icone: ic('<path d="M4 20h16"/><path d="M5 20v-7a7 7 0 0 1 14 0v7"/><path d="M5 13h14"/><circle cx="9" cy="9.5" r=".6" fill="currentColor"/><circle cx="13" cy="8" r=".6" fill="currentColor"/><circle cx="15" cy="10.5" r=".6" fill="currentColor"/>') },
-  { nome: 'Caixa de bombons', icone: ic('<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18"/><path d="M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-1s3 1 5 1z"/><path d="M12 8c1.5-3 5-3 5-1s-3 1-5 1z"/>') },
+  { chave: 'panetone', emoji: '🍞', nome: 'Panetone ou chocotone', curto: 'Panetone', icone: ic('<path d="M4 20h16"/><path d="M5 20v-7a7 7 0 0 1 14 0v7"/><path d="M5 13h14"/><circle cx="9" cy="9.5" r=".6" fill="currentColor"/><circle cx="13" cy="8" r=".6" fill="currentColor"/><circle cx="15" cy="10.5" r=".6" fill="currentColor"/>') },
+  { chave: 'bombons', emoji: '🍫', nome: 'Caixa de bombons', curto: 'Bombons', icone: ic('<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18"/><path d="M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-1s3 1 5 1z"/><path d="M12 8c1.5-3 5-3 5-1s-3 1-5 1z"/>') },
 ];
 
 // Como funciona (lista curta que aparece no painel e no admin)
@@ -142,4 +142,39 @@ function prazoInfo(prazo, inicio = null, hoje = diaISO()) {
   };
 }
 
-module.exports = { ITENS, NATAL, REGRAS, DESCRICAO_PADRAO, KG_MAX, lerKg, formatarKg, diaISO, lerData, prazoPadrao, prazoInfo };
+// ---------- O que a pessoa doou: cada item com os seus kg (o total da doação é a soma) ----------
+const OUTROS = { chave: 'outros', emoji: '🥫', nome: 'Outros alimentos', curto: 'Outros', icone: ic('<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>') };
+const ITENS_DOACAO = [...ITENS, ...NATAL, OUTROS].map((i) => ({ chave: i.chave, nome: i.nome, curto: i.curto || i.nome, emoji: i.emoji, icone: i.icone }));
+const POR_CHAVE = new Map(ITENS_DOACAO.map((i) => [i.chave, i]));
+
+// Campos do formulário "kg_<item>" → [{ chave, kg }] (só os itens com peso válido, na ordem da cesta)
+function lerItens(corpo = {}) {
+  const itens = [];
+  for (const it of ITENS_DOACAO) {
+    const kg = lerKg(corpo['kg_' + it.chave]);
+    if (kg) itens.push({ chave: it.chave, kg });
+  }
+  return itens;
+}
+
+// Soma dos kg dos itens (2 casas)
+function somaKg(itens) {
+  return Math.round((itens || []).reduce((s, i) => s + Number(i.kg || 0), 0) * 100) / 100;
+}
+
+// [{ chave, kg }] → com nome, ícone e "2 kg" (para o post, o painel e o admin); item desconhecido sai
+function itensInfo(itens) {
+  return (Array.isArray(itens) ? itens : [])
+    .filter((i) => POR_CHAVE.has(i.chave) && Number(i.kg) > 0)
+    .map((i) => ({ ...POR_CHAVE.get(i.chave), kg: Number(i.kg), kgTxt: formatarKg(Number(i.kg)) }));
+}
+
+// "Feijão 2 kg + Macarrão 1 kg"
+function itensTexto(itens) {
+  return itensInfo(itens).map((i) => i.curto + ' ' + i.kgTxt).join(' + ');
+}
+
+module.exports = {
+  ITENS, NATAL, OUTROS, ITENS_DOACAO, REGRAS, DESCRICAO_PADRAO, KG_MAX,
+  lerKg, formatarKg, lerItens, somaKg, itensInfo, itensTexto, diaISO, lerData, prazoPadrao, prazoInfo,
+};

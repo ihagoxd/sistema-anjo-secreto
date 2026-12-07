@@ -8654,17 +8654,42 @@
       if (kg) kg.textContent = tem && meuKgTxt ? ' · ' + meuKgTxt : '';
     }
 
-    // Registrar doação: foto (com prévia) + kg (+ o que é), na folha do painel
+    // Registrar doação: foto (com prévia) + o que doou (cada item com os seus kg; o total soma sozinho) + legenda
     var form = document.querySelector('[data-arr-doar]');
     if (form) {
       var inpFoto = form.querySelector('[data-arr-foto-inp]');
       var previa = form.querySelector('[data-arr-foto-previa]');
       var trocar = form.querySelector('[data-arr-foto-trocar]');
       var caixa = form.querySelector('[data-arr-foto]');
-      var inpKg = form.querySelector('[data-arr-kg]');
+      var totalEl = form.querySelector('[data-arr-total]');
       var btn = form.querySelector('[data-arr-doar-btn]');
       var url = null;
-      var liberar = function () { btn.disabled = !(inpFoto.files && inpFoto.files[0]) || !lerKg(inpKg.value); };
+      var somar = function () {
+        var s = 0;
+        form.querySelectorAll('[data-arr-linha]:not([hidden]) [data-arr-kg]').forEach(function (inp) { s += lerKg(inp.value); });
+        return Math.round(s * 100) / 100;
+      };
+      var liberar = function () {
+        var t = somar();
+        if (totalEl) totalEl.textContent = kgTxt(t) + ' kg';
+        btn.disabled = !(inpFoto.files && inpFoto.files[0]) || !t;
+      };
+      // Liga/desliga um item: a linha aparece com 1 kg (ou some e zera)
+      var marcar = function (chave, ligado) {
+        var chip = form.querySelector('[data-arr-item="' + chave + '"]');
+        var linha = form.querySelector('[data-arr-linha="' + chave + '"]');
+        if (!chip || !linha) return;
+        var inp = linha.querySelector('[data-arr-kg]');
+        chip.setAttribute('aria-pressed', ligado ? 'true' : 'false');
+        linha.hidden = !ligado;
+        if (ligado && !lerKg(inp.value)) inp.value = '1';
+        if (!ligado) inp.value = '';
+        liberar();
+      };
+      form.addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-arr-item]');
+        if (chip) marcar(chip.getAttribute('data-arr-item'), chip.getAttribute('aria-pressed') !== 'true');
+      });
       inpFoto.addEventListener('change', function () {
         var f = inpFoto.files && inpFoto.files[0];
         if (url) { URL.revokeObjectURL(url); url = null; }
@@ -8672,12 +8697,23 @@
         previa.hidden = !f; trocar.hidden = !f; caixa.classList.toggle('com-foto', !!f);
         liberar();
       });
-      // só número, vírgula e ponto no peso
-      inpKg.addEventListener('input', function () {
-        var limpo = inpKg.value.replace(/[^0-9.,]/g, '');
-        if (limpo !== inpKg.value) inpKg.value = limpo;
+      // Só número, vírgula e ponto nos kg; o "−" que chega a zero tira o item
+      form.addEventListener('input', function (e) {
+        var inp = e.target.closest('[data-arr-kg]');
+        if (!inp) return;
+        var limpo = inp.value.replace(/[^0-9.,]/g, '');
+        if (limpo !== inp.value) inp.value = limpo;
+        var linha = inp.closest('[data-arr-linha]');
+        if (!e.isTrusted && !inp.value && linha) { marcar(linha.getAttribute('data-arr-linha'), false); return; }
         liberar();
       });
+      var limpar = function () {
+        form.reset();
+        form.querySelectorAll('[data-arr-item]').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+        form.querySelectorAll('[data-arr-linha]').forEach(function (l) { l.hidden = true; });
+        if (url) { URL.revokeObjectURL(url); url = null; }
+        previa.hidden = true; trocar.hidden = true; caixa.classList.remove('com-foto');
+      };
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         if (btn.disabled || form.dataset.enviando) return;
@@ -8693,9 +8729,7 @@
               if (nova) nova.classList.add('trocou');
             }
             atualizarMinhas(d.meuKgTxt);
-            form.reset();
-            if (url) { URL.revokeObjectURL(url); url = null; }
-            previa.hidden = true; trocar.hidden = true; caixa.classList.remove('com-foto');
+            limpar();
             if (typeof fecharModal === 'function') fecharModal(form.closest('.modal'));
             avisar(d.msg);
           })

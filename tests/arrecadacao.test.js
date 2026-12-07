@@ -4,7 +4,7 @@
 // Rodar com: npm test   (node --test)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo } = require('../src/config/arrecadacao');
+const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto } = require('../src/config/arrecadacao');
 
 test('lê o peso com vírgula, ponto ou com "kg" no fim', () => {
   assert.strictEqual(lerKg('2,5'), 2.5);
@@ -68,4 +68,14 @@ test('prazo: data do formulário e prazo padrão (dia 15)', () => {
   assert.strictEqual(prazoPadrao('2026-12-04'), '2026-12-15');
   assert.strictEqual(prazoPadrao('2026-12-15'), '2026-12-15');
   assert.strictEqual(prazoPadrao('2026-12-20'), '2027-01-15');
+});
+
+test('itens da doação: lê os kg de cada item e soma', () => {
+  const itens = lerItens({ kg_macarrao: '1', kg_feijao: '2,0', kg_arroz: '', kg_oleo: 'abc', kg_inventado: '9' });
+  assert.deepStrictEqual(itens, [{ chave: 'feijao', kg: 2 }, { chave: 'macarrao', kg: 1 }]);
+  assert.strictEqual(somaKg(itens), 3);
+  assert.strictEqual(somaKg([{ chave: 'cafe', kg: 0.5 }, { chave: 'acucar', kg: 1.25 }]), 1.75);
+  assert.strictEqual(itensTexto(itens), 'Feijão 2 kg + Macarrão 1 kg');
+  assert.strictEqual(itensTexto([{ chave: 'panetone', kg: 0.5 }, { chave: 'sumiu', kg: 1 }]), 'Panetone 0,5 kg');
+  assert.deepStrictEqual(lerItens({}), []);
 });

@@ -1,7 +1,7 @@
 {{! Uma doação minha no painel: foto, kg e quando. Com a campanha aberta dá para apagar (registro errado). }}
 <div class="arr-minha" data-arr-minha="{{id_doacao}}">
   <span class="arr-minha-foto" data-arr-ampliar="{{foto}}" role="button" tabindex="0" aria-label="Ampliar a foto"><img src="{{foto}}" alt="" loading="lazy"></span>
-  <span class="arr-minha-txt"><strong>{{kgTxt}}</strong><small>{{#if observacao}}{{observacao}} · {{/if}}{{tempoRel criado_em}}</small></span>
+  <span class="arr-minha-txt"><strong>{{kgTxt}}</strong><small>{{#if itensTxt}}{{itensTxt}} · {{else if observacao}}{{observacao}} · {{/if}}{{tempoRel criado_em}}</small></span>
   {{#if aberta}}
     <form action="/participante/doacoes/{{id_doacao}}/apagar" method="POST" data-arr-apagar
       data-confirmar="Apagar a doação de {{kgTxt}}?" data-confirmar-sub="A foto sai do painel e do grupo da equipe." data-confirmar-ok="Apagar">

@@ -95,11 +95,11 @@ async function buscarEquipe(idCampanha, setor) {
   return res.rows[0] || null;
 }
 
-async function inserirDoacao({ idCampanha, idUsuario, setor, kg, foto, observacao }) {
+async function inserirDoacao({ idCampanha, idUsuario, setor, kg, foto, observacao, itens = null }) {
   const res = await db.query(
-    `INSERT INTO campanha_doacoes (id_campanha, id_usuario, setor, kg, foto, observacao)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id_doacao, criado_em`,
-    [idCampanha, idUsuario, setor, kg, foto, observacao]
+    `INSERT INTO campanha_doacoes (id_campanha, id_usuario, setor, kg, foto, observacao, itens)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id_doacao, criado_em`,
+    [idCampanha, idUsuario, setor, kg, foto, observacao, itens && itens.length ? JSON.stringify(itens) : null]
   );
   return res.rows[0];
 }
@@ -113,7 +113,7 @@ async function definirPost(idDoacao, idPost) {
 }
 
 const SEL_DOACAO = `d.id_doacao, d.id_campanha, d.id_usuario, d.setor, d.kg::float AS kg, d.foto, d.observacao,
-            d.id_mensagem, d.id_post, d.criado_em, u.nome, u.usuario, u.foto_perfil`;
+            d.id_mensagem, d.id_post, d.itens, d.criado_em, u.nome, u.usuario, u.foto_perfil`;
 
 async function buscarDoacao(idDoacao) {
   const res = await db.query(

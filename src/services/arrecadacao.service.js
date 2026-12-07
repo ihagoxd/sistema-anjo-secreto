@@ -135,10 +135,11 @@ function copiarFoto(caminhoPublico) {
 }
 
 // Posta a foto da doação no grupo da equipe, como mensagem da própria pessoa (ao vivo para quem está lá)
-async function postarNoGrupo(me, idGrupo, foto, texto) {
+async function postarNoGrupo(me, idGrupo, foto, texto, idDoacao) {
   const imagem = copiarFoto(foto);
   const r = await grupoService.enviar(me, idGrupo, texto, imagem);
   if (!r.ok) { apagarUpload(imagem); return null; }
+  await arrecadacaoModel.definirMensagem(idDoacao, r.id_mensagem);
   const ctx = ctxGrupo(r.grupo.nome);
   const [htmlMeu, htmlDeles, eu] = await Promise.all([
     conversaService.bolhaGrupo(r.id_mensagem, me, ctx),
@@ -182,12 +183,12 @@ async function doar(me, corpo, foto) {
 
   const nova = await arrecadacaoModel.inserirDoacao({ idCampanha: c.id_campanha, idUsuario: me, setor, kg: peso, foto, observacao: obs, itens });
   const idGrupo = setor ? await arrecadacaoModel.grupoDaEquipe(c.id_campanha, setor) : null;
-  if (idGrupo) {
-    const texto = `Doei ${formatarKg(peso)} para a arrecadação${itens.length ? ` (${itensTexto(itens)})` : ''}${obs ? `: ${obs}` : ''}`;
-    const idMensagem = await postarNoGrupo(me, idGrupo, foto, texto).catch((e) => { console.error('[arrecadacao] foto no grupo:', e.message); return null; });
-    if (idMensagem) await arrecadacaoModel.definirMensagem(nova.id_doacao, idMensagem);
-  }
   await postarNoFeed(me, nova.id_doacao, foto, String((corpo && corpo.legenda) || '').trim() || obs, peso, setor, itens).catch((e) => { console.error('[arrecadacao] post no feed:', e.message); });
+  if (idGrupo) {
+    // O texto é só a prévia da lista de conversas e da notificação; na conversa aparece o card da doação
+    const texto = `Doei ${formatarKg(peso)} para as cestas`;
+    await postarNoGrupo(me, idGrupo, foto, texto, nova.id_doacao).catch((e) => { console.error('[arrecadacao] foto no grupo:', e.message); });
+  }
   const t = await arrecadacaoModel.totais(c.id_campanha);
   tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha, kg: t.kg, kgTxt: formatarKg(t.kg), doacoes: t.doacoes });
   return { ok: true, doacao: enfeitar(await arrecadacaoModel.buscarDoacao(nova.id_doacao)), totais: t };

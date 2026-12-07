@@ -9,7 +9,11 @@ const db = require('../config/db');
 
 const SEL_MSG = `m.id_mensagem, m.id_grupo, m.id_remetente, m.texto, m.imagem, m.audio, m.video, m.sistema,
             m.respondendo_a, m.editado_em, m.apagada_em, m.criado_em,
-            u.nome AS remetente_nome, u.usuario AS remetente_usuario, u.foto_perfil AS remetente_foto`;
+            u.nome AS remetente_nome, u.usuario AS remetente_usuario, u.foto_perfil AS remetente_foto,
+            d.kg::float AS doacao_kg, d.itens AS doacao_itens, d.observacao AS doacao_obs, d.id_post AS doacao_post`;
+// A doação da arrecadação que postou a foto no grupo (vira o card dourado na conversa)
+const FROM_MSG = `grupo_mensagens m LEFT JOIN usuarios u ON u.id_usuario = m.id_remetente
+            LEFT JOIN campanha_doacoes d ON d.id_mensagem = m.id_mensagem`;
 
 // Cria o grupo com quem criou (admin) + convidados, tudo numa transação.
 async function criar(nome, criadoPor, ids) {
@@ -137,7 +141,7 @@ async function inserirMensagem({ idGrupo, idRemetente, texto, imagem = null, aud
 
 async function buscarMensagem(idMensagem) {
   const res = await db.query(
-    `SELECT ${SEL_MSG} FROM grupo_mensagens m LEFT JOIN usuarios u ON u.id_usuario = m.id_remetente WHERE m.id_mensagem = $1`,
+    `SELECT ${SEL_MSG} FROM ${FROM_MSG} WHERE m.id_mensagem = $1`,
     [idMensagem]
   );
   return res.rows[0] || null;
@@ -147,7 +151,7 @@ async function buscarMensagem(idMensagem) {
 async function listarMensagens(idGrupo, limite = 300) {
   const res = await db.query(
     `SELECT * FROM (
-       SELECT ${SEL_MSG} FROM grupo_mensagens m LEFT JOIN usuarios u ON u.id_usuario = m.id_remetente
+       SELECT ${SEL_MSG} FROM ${FROM_MSG}
         WHERE m.id_grupo = $1 ORDER BY m.id_mensagem DESC LIMIT $2
      ) t ORDER BY id_mensagem ASC`,
     [idGrupo, limite]

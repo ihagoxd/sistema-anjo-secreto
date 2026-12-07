@@ -595,6 +595,7 @@ ALTER TABLE campanha_doacoes ADD COLUMN IF NOT EXISTS id_post INTEGER;
 ALTER TABLE campanhas ADD COLUMN IF NOT EXISTS prazo DATE;
 -- O que a pessoa doou, item por item: [{ "chave": "feijao", "kg": 2 }] (o kg da doação é a soma)
 ALTER TABLE campanha_doacoes ADD COLUMN IF NOT EXISTS itens JSONB;
+CREATE INDEX IF NOT EXISTS idx_campanha_doacoes_msg ON campanha_doacoes (id_mensagem) WHERE id_mensagem IS NOT NULL;
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_itens JSONB;
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_kg NUMERIC(7,2);
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_setor VARCHAR(8);

@@ -13,6 +13,7 @@ const dmModel = require('../models/mensagemDireta.model');
 const mensagemModel = require('../models/mensagem.model');
 const grupoModel = require('../models/grupo.model');
 const render = require('./render.service');
+const { formatarKg, itensInfo } = require('../config/arrecadacao');
 
 const STORY_ATIVO_MS = 24 * 3600 * 1000;
 
@@ -161,6 +162,9 @@ function itemGrupo(r, idObservador) {
     texto: r.texto, imagem: r.imagem, audio: r.audio, video: r.video,
     apagada: !!r.apagada_em, editado_em: r.editado_em, criado_em: r.criado_em,
     respondendo_a: r.respondendo_a, lida: false,
+    doacao: r.doacao_kg ? {
+      kgTxt: formatarKg(r.doacao_kg), itens: itensInfo(r.doacao_itens), legenda: r.doacao_obs || '', id_post: r.doacao_post || null,
+    } : null,
     autor: r.id_remetente ? {
       id: r.id_remetente, nome: r.remetente_nome, usuario: r.remetente_usuario, foto: r.remetente_foto,
       cor: (Number(r.id_remetente) % 8) + 1,

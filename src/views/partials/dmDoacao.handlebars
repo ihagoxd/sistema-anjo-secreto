@@ -1,0 +1,15 @@
+{{! Doação para as cestas no grupo da equipe: faixa dourada com os kg, a foto, os itens e a legenda }}
+<div class="dm-doacao">
+  <div class="dm-doacao-cab">
+    <span class="dm-doacao-cesta" aria-hidden="true">🧺</span>
+    <span class="dm-doacao-tit"><b>{{#if this.minha}}Você doou{{else}}Doou{{/if}} {{this.doacao.kgTxt}}</b><small>para as cestas básicas</small></span>
+  </div>
+  {{#if this.imagem}}<div class="dm-doacao-foto tw-post-midia" data-img="{{this.imagem}}" role="button" tabindex="0" aria-label="Ampliar imagem"><img src="{{this.imagem}}" alt="Foto da doação" draggable="false"></div>{{/if}}
+  {{#if this.doacao.itens.length}}
+    <div class="dm-doacao-its">
+      {{#each this.doacao.itens}}<span class="dm-doacao-it"><span aria-hidden="true">{{this.emoji}}</span>{{this.curto}} <b>{{this.kgTxt}}</b></span>{{/each}}
+    </div>
+  {{/if}}
+  {{#if this.doacao.legenda}}<p class="dm-doacao-leg">{{this.doacao.legenda}}</p>{{/if}}
+  {{#if this.doacao.id_post}}<a class="dm-doacao-ver" href="/p/{{this.doacao.id_post}}">Ver no feed<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>{{/if}}
+</div>

@@ -145,6 +145,7 @@
           {{/if}}
         {{/if}}
         {{#each conversa.mensagens}}
+          {{#with (diaSep @root.conversa.mensagens @index)}}<div class="dm-dia" data-dia="{{this.iso}}"><span>{{this.rotulo}}</span></div>{{/with}}
           {{#if this.sistema}}{{> dmSistema}}{{else}}{{> dmBolha}}{{/if}}
         {{else}}
           {{#if (eq conversa.tipo "protegido")}}

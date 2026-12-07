@@ -24,7 +24,30 @@ function diaLocal(d) {
   return d.toLocaleDateString('en-CA', { timeZone: fuso });
 }
 
+// Rótulo do separador de dia do Direct: Hoje, Ontem, o dia da semana (até 6 dias) ou "4 de dezembro"
+function rotuloDia(iso, hojeIso = diaLocal(new Date())) {
+  const dias = Math.round((Date.parse(hojeIso) - Date.parse(iso)) / 864e5);
+  if (dias === 0) return 'Hoje';
+  if (dias === 1) return 'Ontem';
+  const d = new Date(iso + 'T12:00:00Z');
+  if (dias > 1 && dias < 7) {
+    const s = d.toLocaleDateString(PT, tz({ weekday: 'long' }));
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  const mesmoAno = iso.slice(0, 4) === hojeIso.slice(0, 4);
+  return d.toLocaleDateString(PT, tz(mesmoAno ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }));
+}
+
 const helpers = {
+  // Separador de dia antes da mensagem i quando o dia muda (a primeira sempre ganha): { iso, rotulo } ou null
+  diaSep(lista, i) {
+    const m = Array.isArray(lista) ? lista[i] : null;
+    if (!m || !m.criado_em) return null;
+    const iso = diaLocal(new Date(m.criado_em));
+    const ant = i > 0 && lista[i - 1] && lista[i - 1].criado_em ? diaLocal(new Date(lista[i - 1].criado_em)) : null;
+    return iso === ant ? null : { iso, rotulo: rotuloDia(iso) };
+  },
+
   // Ano atual (rodapé)
   anoAtual() {
     return new Date().getFullYear();
@@ -219,10 +242,8 @@ const helpers = {
     if (!data) return '';
     const d = new Date(data);
     if (Number.isNaN(d.getTime())) return '';
-    const hm = d.toLocaleTimeString(PT, tz({ hour: '2-digit', minute: '2-digit' }));
-    return diaLocal(d) === diaLocal(new Date())
-      ? hm
-      : `${d.toLocaleDateString(PT, tz({ day: '2-digit', month: '2-digit' }))} ${hm}`;
+    // o dia já aparece no separador entre as mensagens (Hoje, Ontem, 4 de dezembro)
+    return d.toLocaleTimeString(PT, tz({ hour: '2-digit', minute: '2-digit' }));
   },
 
   // Só a hora ("11:59"), no fuso da aplicação (logs separados por dia)

@@ -3210,6 +3210,18 @@
       var v = document.createElement('span'); v.className = 'dm-visto'; v.setAttribute('data-visto', ''); v.textContent = 'Visto';
       meta.appendChild(v);
     }
+    // Separador "Hoje" antes da primeira mensagem do dia (a conversa pode ter ficado aberta desde ontem)
+    function garantirDiaDeHoje() {
+      if (!msgs) return;
+      var hoje = new Date().toLocaleDateString('en-CA');
+      var seps = msgs.querySelectorAll('.dm-dia');
+      var ult = seps[seps.length - 1];
+      if (ult && ult.getAttribute('data-dia') === hoje) return;
+      var d = document.createElement('div');
+      d.className = 'dm-dia'; d.setAttribute('data-dia', hoje);
+      d.innerHTML = '<span>Hoje</span>';
+      msgs.appendChild(d);
+    }
     function anexar(html, minha) {
       if (!msgs || !html) return null;
       var tmp = document.createElement('div'); tmp.innerHTML = String(html).trim();
@@ -3220,6 +3232,7 @@
       var vazio = msgs.querySelector('.dm-inicio'); if (vazio) vazio.remove();
       var perto = pertoDoFim();
       b.classList.add('chegando');
+      garantirDiaDeHoje();
       msgs.appendChild(b);
       if (minha) removerVistos();
       if (perto || minha) rolarFim(!minha); else if (pilula) pilula.hidden = false;
@@ -3348,6 +3361,7 @@
       b.innerHTML = '<div class="dm-bolha-txt"></div><div class="dm-bolha-meta"><span class="dm-hora">enviando…</span></div>';
       b.querySelector('.dm-bolha-txt').textContent = texto;
       var vazio = msgs.querySelector('.dm-inicio'); if (vazio) vazio.remove();
+      garantirDiaDeHoje();
       msgs.appendChild(b);
       rolarFim(false);
       return b;

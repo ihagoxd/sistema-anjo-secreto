@@ -6525,6 +6525,7 @@
       ta.addEventListener('input', ajustar);
       ta.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey) {
+          if (window.__mencaoAberta && window.__mencaoAberta()) return; // escolhe a pessoa da lista do @
           e.preventDefault();
           var form = ta.form;
           var fi = form && form.querySelector('[data-foto]');
@@ -6719,6 +6720,25 @@
       box.style.top = (window.scrollY + r.bottom + 4) + 'px';
       box.style.width = Math.max(230, Math.min(r.width, 340)) + 'px';
     }
+    // Sem espaço embaixo (campo do Direct, no pé da tela): a lista abre para cima do campo
+    function encaixar() {
+      if (!ativo || box.hidden) return;
+      var r = ativo.getBoundingClientRect();
+      if (r.bottom + 4 + box.offsetHeight > window.innerHeight && r.top > box.offsetHeight + 8) {
+        box.style.top = (window.scrollY + r.top - box.offsetHeight - 6) + 'px';
+      }
+    }
+    // Lista local (participantes do grupo no Direct): filtra pelo nome ou @usuário, sem acento
+    function semAcento(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    function filtrarLocal(el, termo) {
+      var lista = [];
+      try { lista = JSON.parse(el.getAttribute('data-mencoes-lista') || '[]'); } catch (x) { lista = []; }
+      var t = semAcento(termo);
+      return lista.filter(function (u) {
+        if (!t) return true;
+        return semAcento(u.usuario).indexOf(t) === 0 || semAcento(u.nome).split(/\s+/).some(function (p) { return p.indexOf(t) === 0; });
+      }).slice(0, 8);
+    }
     function render() {
       if (!itens.length) { box.hidden = true; return; }
       box.innerHTML = itens.map(function (u, i) {
@@ -6729,6 +6749,7 @@
           '<span class="mencao-user">@' + esc(u.usuario) + '</span></span></button>';
       }).join('');
       box.hidden = false;
+      encaixar();
     }
     function tokenAntes(el) {
       var v = el.value.slice(0, el.selectionStart);
@@ -6741,6 +6762,7 @@
       if (!t) { fechar(); return; }
       ativo = el; inicioTermo = t.inicio; posicionar(el);
       clearTimeout(timer);
+      if (el.hasAttribute('data-mencoes-lista')) { itens = filtrarLocal(el, t.termo); sel = itens.length ? 0 : -1; render(); return; }
       timer = setTimeout(function () {
         fetch('/mencoes?q=' + encodeURIComponent(t.termo))
           .then(function (r) { return r.json(); })
@@ -6774,7 +6796,9 @@
       e.preventDefault();
       inserir(ativo, itens[parseInt(b.getAttribute('data-i'), 10)]);
     });
-    window.addEventListener('scroll', function () { if (!box.hidden) fechar(); }, true);
+    window.addEventListener('scroll', function (e) { if (!box.hidden && !box.contains(e.target)) fechar(); }, true);
+    // O Enter do Direct (envia) consulta isto: com a lista aberta, o Enter escolhe a pessoa
+    window.__mencaoAberta = function () { return !box.hidden && !!ativo && itens.length > 0; };
   })();
 
   /* ---------- Colar imagem (Ctrl+V / "Colar" no celular) anexa a foto ----------

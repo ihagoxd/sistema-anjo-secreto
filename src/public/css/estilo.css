@@ -1457,6 +1457,7 @@ body.sem-scroll { overflow: hidden; }
 /* @menções */
 .mencao { color: var(--accent); font-weight: 600; }
 .mencao:hover { text-decoration: underline; }
+.dm-bolha.minha .dm-bolha-txt .mencao { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .mencao-lista {
   position: absolute; z-index: 300; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow-pop); overflow: hidden; padding: 4px;

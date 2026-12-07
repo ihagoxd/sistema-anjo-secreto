@@ -73,7 +73,7 @@
     {{#if this.textoSemLink}}<div class="dm-bolha-txt">{{this.textoSemLink}}</div>{{/if}}
   {{else}}
     {{! No encaminhamento de story o rótulo já está no cartão — não repete o texto }}
-    {{#if this.texto}}{{#unless (eq this.storyPrev.tipo "encaminhado")}}<div class="dm-bolha-txt">{{this.texto}}</div>{{/unless}}{{/if}}
+    {{#if this.texto}}{{#unless (eq this.storyPrev.tipo "encaminhado")}}<div class="dm-bolha-txt">{{comMencoes this.texto}}</div>{{/unless}}{{/if}}
   {{/if}}
   {{/if}}{{/if}}
   <div class="dm-bolha-meta">

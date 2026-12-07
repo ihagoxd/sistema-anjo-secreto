@@ -179,6 +179,8 @@ async function renderInbox(req, res, sel) {
           equipe: ctx.grupoEquipe && ctx.grupoEquipe.id_grupo === sel.id ? ctx.grupoEquipe.equipe : null,
           souAdmin: g.membros.some((m) => m.id_usuario === me && m.admin),
           amostra: g.membros.filter((m) => m.id_usuario !== me).slice(0, 2).map((m) => ({ nome: m.nome, foto: m.foto_perfil })),
+          // @ no campo de mensagem: só os outros participantes do grupo
+          mencionaveis: g.membros.filter((m) => m.id_usuario !== me).map((m) => ({ usuario: m.usuario, nome: m.nome, foto_perfil: m.foto_perfil || null })),
           mensagens: msgs, action: '/mensagens/g/' + sel.id, placeholder: 'Mensagem…',
         }, ctxGrupo(g.grupo.nome));
         if (conversa.equipe) conversa.faixaAnjo = await arrecadacaoService.faixaDoAnjo(me).catch(() => null);

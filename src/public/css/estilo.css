@@ -5313,6 +5313,11 @@ form.treme { animation: auth-treme 0.42s ease; }
 /* Painel: topo da equipe */
 .arr-hero-setor { display: grid; place-items: center; font-size: 38px; line-height: 1; }
 .arr-hero .pn-btn { min-width: 0; padding: 0 10px; }
+/* Botão sozinho (quem não tem setor não tem o "Grupo" ao lado): centralizado, inteiro, com brilho */
+.pn-hero-botoes > .pn-btn:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 320px); }
+.arr-hero .pn-btn-pri { height: 46px; border-radius: 999px; font-weight: 700; box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 35%, transparent); }
+.arr-hero .pn-btn-pri:hover { transform: translateY(-1px); }
+.arr-hero .pn-btn:not(.pn-btn-pri) { height: 46px; border-radius: 999px; }
 
 /* Folha de registrar a doação: foto grande, peso com − / + e o que é */
 .arr-doar { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }

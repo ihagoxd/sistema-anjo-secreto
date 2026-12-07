@@ -1,6 +1,5 @@
 {{! Painel na arrecadação de cestas: a minha equipe (setor) com o botão de registrar a doação e o grupo,
-    o prazo (contagem regressiva), o ranking das equipes por kg (quem não tem equipe também acompanha), as minhas doações, as fotos do escritório (sem ranking: a conta de kg por pessoa é feita
-    pessoalmente), como funciona e o que vai na cesta. Registrar abre uma folha: foto + kg (+ observação). }}
+    o prazo (contagem regressiva), o ranking dos anjos por kg por pessoa (com a folha "Como é a conta?"), as minhas doações, as fotos do escritório, como funciona e o que vai na cesta. Registrar abre uma folha: foto + kg (+ observação). }}
 <section class="pn-hero arr-hero" id="arrecadacao">
   <span class="pn-hero-ic" aria-hidden="true">{{#if arr.setor}}<span class="arr-hero-setor">{{arr.setor.emoji}}</span>{{else}}<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg>{{/if}}</span>
   <p class="pn-hero-sub">Arrecadação de cestas básicas</p>
@@ -17,9 +16,12 @@
 {{/if}}
 
 <section class="pn-sec">
-  <div class="pn-sec-tit">Ranking dos anjos</div>
+  <div class="pn-sec-tit arr-rk-tit">Ranking dos anjos
+    <button type="button" class="arr-conta-btn" data-abrir-modal="modal-conta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Como é a conta?</button>
+  </div>
   <div data-arr-ranking>{{> arrecRanking ranking=arr.ranking}}</div>
-  <p class="arr-rk-nota">Parcial, pelo que foi registrado aqui. A conta final, kg por pessoa de cada setor, é feita pessoalmente.</p>
+  <p class="arr-rk-nota">Vale o kg por pessoa de cada anjo. Parcial, pelo que foi registrado aqui; os alimentos são conferidos na entrega.</p>
+  {{> arrecConta ranking=arr.ranking}}
 </section>
 
 <section class="pn-sec">

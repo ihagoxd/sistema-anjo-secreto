@@ -1,5 +1,5 @@
-{{! Ranking dos anjos (um por setor) por kg (parcial, pelo que foi registrado), com o emoji do setor e medalha
-    até o 3º. Todo mundo vê, inclusive quem não tem setor. O seu anjo vem marcado. }}
+{{! Ranking dos anjos (um por setor) pelo kg por pessoa (total ÷ pessoas do setor), parcial, com o emoji do setor e
+    medalha até o 3º. Embaixo do nome, a conta. Todo mundo vê, inclusive quem não tem setor. O seu anjo vem marcado. }}
 <div class="arr-rank">
   {{#each ranking.equipes}}
     <div class="arr-rk{{#if this.minha}} minha{{/if}}{{#if (eq this.posicao 1)}} lider{{/if}}">
@@ -7,10 +7,10 @@
       <span class="arr-eq-ic arr-rk-emoji" aria-hidden="true">{{this.info.emoji}}</span>
       <span class="arr-rk-txt">
         <strong>{{this.info.nome}}{{#if this.minha}}<em>seu anjo</em>{{/if}}</strong>
-        <small>{{this.doadores}} de {{this.membros}} doaram</small>
+        <small>{{this.kgTxt}} ÷ {{this.pessoasTxt}}</small>
         <span class="arr-rk-barra" aria-hidden="true"><i style="width:{{this.pct}}%"></i></span>
       </span>
-      <span class="arr-rk-kg">{{this.kgTxt}}</span>
+      <span class="arr-rk-kg">{{this.porPessoaTxt}}<small>por pessoa</small></span>
     </div>
   {{/each}}
   {{#if ranking.kg_sem_setor}}<p class="arr-rk-sem">+ {{ranking.kgSemSetorTxt}} de quem não tem setor</p>{{/if}}

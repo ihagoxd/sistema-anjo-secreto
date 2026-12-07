@@ -17,6 +17,15 @@ async function membrosPorSetor() {
   return mapa;
 }
 
+// Recalcula quantas pessoas cada anjo tem (o admin mudou alguém de setor no meio da campanha)
+async function recontarMembros(idCampanha) {
+  await db.query(
+    `UPDATE campanha_equipes e SET membros = (SELECT COUNT(*) FROM usuarios WHERE ${ELEGIVEL} AND setor = e.setor)
+      WHERE e.id_campanha = $1`,
+    [idCampanha]
+  );
+}
+
 async function contarSemSetor() {
   const res = await db.query(`SELECT COUNT(*)::int AS n FROM usuarios WHERE ${ELEGIVEL} AND setor IS NULL`);
   return res.rows[0].n;
@@ -162,6 +171,7 @@ async function campanhaDoGrupo(idGrupo) {
 
 module.exports = {
   doacaoDoPost,
+  recontarMembros,
   membrosPorSetor,
   contarSemSetor,
   iniciar,

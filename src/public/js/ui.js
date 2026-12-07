@@ -8600,7 +8600,7 @@
 
   /* ---------- Campanha de arrecadação de cestas: tipo ao criar (o nome sugerido acompanha), registrar a
      doação no painel (foto + kg, sem recarregar), apagar a própria doação e o total do escritório ao vivo.
-     A conta de kg por pessoa de cada setor é feita pessoalmente: aqui não tem placar. ---------- */
+     O ranking dos anjos usa o kg por pessoa de cada setor (o servidor calcula). ---------- */
   (function () {
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
     function postar(url, corpo) {
@@ -8636,7 +8636,7 @@
     document.addEventListener('sse:arrecadacao', function (e) {
       var d = e.detail || {};
       if (d.kgTxt) document.querySelectorAll('[data-arr-kg-total]').forEach(function (el) { el.textContent = d.kgTxt; });
-      // Ranking das equipes: busca o novo já montado
+      // Ranking dos anjos: busca o novo já montado
       var rk = document.querySelector('[data-arr-ranking]');
       if (rk) fetch('/participante/arrecadacao/ranking', { headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); })

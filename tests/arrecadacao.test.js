@@ -4,7 +4,7 @@
 // Rodar com: npm test   (node --test)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto } = require('../src/config/arrecadacao');
+const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto, rankear } = require('../src/config/arrecadacao');
 
 test('lê o peso com vírgula, ponto ou com "kg" no fim', () => {
   assert.strictEqual(lerKg('2,5'), 2.5);
@@ -78,4 +78,39 @@ test('itens da doação: lê os kg de cada item e soma', () => {
   assert.strictEqual(itensTexto(itens), 'Feijão 2 kg + Macarrão 1 kg');
   assert.strictEqual(itensTexto([{ chave: 'panetone', kg: 0.5 }, { chave: 'sumiu', kg: 1 }]), 'Panetone 0,5 kg');
   assert.deepStrictEqual(lerItens({}), []);
+});
+
+test('rankear: vale o kg por pessoa, não o total (setor pequeno passa o grande)', () => {
+  const r = rankear([
+    { setor: 'ADM', kg: 20, membros: 10 },
+    { setor: 'COPA', kg: 6, membros: 2 },
+    { setor: 'JUD', kg: 0, membros: 8 },
+  ], 'ADM');
+  assert.deepStrictEqual(r.map((e) => e.setor), ['COPA', 'ADM', 'JUD']);
+  assert.deepStrictEqual(r.map((e) => e.posicao), [1, 2, null]);
+  assert.deepStrictEqual(r.map((e) => e.medalha), ['🥇', '🥈', null]);
+  assert.strictEqual(r[0].porPessoaTxt, '3 kg');
+  assert.strictEqual(r[1].porPessoaTxt, '2 kg');
+  assert.strictEqual(r[1].pessoasTxt, '10 pessoas');
+  assert.strictEqual(r[0].pct, 100);
+  assert.strictEqual(r[2].pct, 0);
+  assert.deepStrictEqual(r.map((e) => e.minha), [false, true, false]);
+});
+
+test('rankear: empate no kg por pessoa divide a posição e a medalha', () => {
+  const r = rankear([
+    { setor: 'ADM', kg: 4, membros: 4 },
+    { setor: 'PET', kg: 2, membros: 2 },
+    { setor: 'FIN', kg: 1, membros: 2 },
+  ]);
+  assert.deepStrictEqual(r.map((e) => e.setor), ['ADM', 'PET', 'FIN']); // desempate: mais kg no total
+  assert.deepStrictEqual(r.map((e) => e.posicao), [1, 1, 3]);
+  assert.deepStrictEqual(r.map((e) => e.medalha), ['🥇', '🥇', '🥉']);
+});
+
+test('rankear: anjo sem pessoas não divide por zero', () => {
+  const r = rankear([{ setor: 'RECEP', kg: 3, membros: 0 }, { setor: 'COPA', kg: 1, membros: 1 }]);
+  assert.strictEqual(r[0].setor, 'COPA');
+  assert.strictEqual(r[1].porPessoaTxt, '0 kg');
+  assert.ok(Number.isFinite(r[1].pct));
 });

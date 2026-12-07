@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Telas da campanha de arrecadação de cestas. Admin: prévia das equipes, começar, totais por setor
- * (base para a conta de kg por pessoa, feita pessoalmente) e todas as doações, com remover.
+ * Telas da campanha de arrecadação de cestas. Admin: prévia dos anjos, começar, totais por setor
+ * (com o kg por pessoa) e todas as doações, com remover.
  * Participante: registrar a doação (foto + kg) e apagar a própria.
  */
 const arrecadacaoService = require('../services/arrecadacao.service');

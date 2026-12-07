@@ -2,8 +2,8 @@
 
 /**
  * Campanha de arrecadação de cestas básicas: o texto que explica a campanha, o que vai na cesta e a
- * leitura do peso que a pessoa digita ao registrar a doação. A conta final (kg por pessoa de cada
- * setor) é feita pessoalmente pela administração, então aqui não tem meta nem placar.
+ * leitura do peso que a pessoa digita ao registrar a doação. O ranking dos anjos usa o kg por pessoa de
+ * cada setor (o serviço calcula); os alimentos são conferidos na entrega, pela administração.
  * O prazo (até quando juntar a cesta completa) vira a contagem regressiva do painel e do feed.
  * As funções são puras (testadas em tests/arrecadacao.test.js).
  */
@@ -28,7 +28,8 @@ const REGRAS = [
   'Ninguém tira ninguém: o escritório inteiro vira anjo e arrecada junto.',
   'Cada setor virou um anjo: ADM, PET, JUD, FIN, Recepção, Parceiros e Copa.',
   'Comprou ou separou os alimentos? Tire uma foto e registre quantos quilos são.',
-  'Entregue na administração. A conta final, kg por pessoa de cada setor, é feita lá, pessoalmente, para ser justa com setores grandes e pequenos.',
+  'O ranking vale pelo kg por pessoa de cada anjo (total ÷ pessoas do setor), para ser justo com setores grandes e pequenos.',
+  'Entregue os alimentos na administração, onde eles são conferidos.',
   'Combine com o pessoal do seu anjo no grupo da campanha, no Direct.',
   'Vai ter premiação! Capriche nas doações e anime o pessoal do seu anjo.',
 ];
@@ -36,7 +37,7 @@ const REGRAS = [
 // Texto que já vem na descrição da campanha (o admin pode mudar)
 const DESCRICAO_PADRAO = 'Neste Natal, ninguém tira ninguém: o escritório inteiro vira anjo para arrecadar alimentos '
   + 'para cestas básicas de quem mais precisa. Cada setor virou um anjo. Registre aqui a foto e o peso (em kg) '
-  + 'do que você doar; a conta final, kg por pessoa de cada setor, é feita pessoalmente para ser justa com '
+  + 'do que você doar; o ranking conta os kg por pessoa de cada setor, para ser justo com '
   + 'todo mundo. Na cesta: arroz, feijão, óleo, açúcar, café e macarrão, com o toque de Natal de um panetone '
   + '(ou chocotone) e uma caixa de bombons.';
 
@@ -123,7 +124,7 @@ function prazoInfo(prazo, inicio = null, hoje = diaISO()) {
     longe: 'Dá tempo de juntar a cesta completa',
     perto: 'Reta final: complete a cesta',
     hoje: 'Entregue a cesta completa até o fim do dia',
-    fim: 'Agora a conta é feita pessoalmente',
+    fim: 'Agora os alimentos são conferidos',
   }[estado];
   return {
     iso: String(prazo).trim(),
@@ -174,7 +175,36 @@ function itensTexto(itens) {
   return itensInfo(itens).map((i) => i.curto + ' ' + i.kgTxt).join(' + ');
 }
 
+// ---------- Ranking justo: kg por pessoa de cada anjo ----------
+const MEDALHAS = ['🥇', '🥈', '🥉'];
+
+/**
+ * Ordena os anjos pelo kg POR PESSOA (total do anjo ÷ pessoas do setor), para setores grandes e pequenos
+ * disputarem de igual para igual. equipes: [{ setor, kg, membros, ... }]; setorMeu marca o anjo de quem vê.
+ * Empate no que aparece na tela (2 casas) divide a posição e a medalha; anjo sem doação fica sem posição.
+ * Desempate na ordem: mais kg no total, depois a ordem que veio (a dos setores).
+ */
+function rankear(equipes, setorMeu = null) {
+  const lista = (equipes || []).map((e) => ({ ...e, porPessoa: e.membros > 0 ? e.kg / e.membros : 0 }));
+  const max = lista.reduce((m, e) => Math.max(m, e.porPessoa), 0);
+  lista.sort((a, b) => b.porPessoa - a.porPessoa || b.kg - a.kg);
+  let pos = 0; let anterior = null;
+  lista.forEach((e, i) => {
+    const naTela = Math.round(e.porPessoa * 100);
+    if (e.kg > 0) {
+      if (naTela !== anterior) { pos = i + 1; anterior = naTela; }
+      e.posicao = pos;
+    } else e.posicao = null;
+    e.pct = max && e.porPessoa > 0 ? Math.max(4, Math.round((e.porPessoa / max) * 100)) : 0;
+    e.porPessoaTxt = formatarKg(e.porPessoa);
+    e.pessoasTxt = `${e.membros} ${e.membros === 1 ? 'pessoa' : 'pessoas'}`;
+    e.minha = !!setorMeu && setorMeu === e.setor;
+    e.medalha = MEDALHAS[e.posicao - 1] || null;
+  });
+  return lista;
+}
+
 module.exports = {
   ITENS, NATAL, OUTROS, ITENS_DOACAO, REGRAS, DESCRICAO_PADRAO, KG_MAX,
-  lerKg, formatarKg, lerItens, somaKg, itensInfo, itensTexto, diaISO, lerData, prazoPadrao, prazoInfo,
+  lerKg, formatarKg, lerItens, somaKg, itensInfo, itensTexto, diaISO, lerData, prazoPadrao, prazoInfo, rankear,
 };

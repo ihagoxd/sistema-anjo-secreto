@@ -3,9 +3,8 @@
 /**
  * Campanha de arrecadação de cestas básicas (tipo ARRECADACAO): ninguém tira ninguém, cada setor é uma
  * equipe e todo mundo arrecada junto. Ao começar, cada equipe ganha um grupo no Direct. Cada pessoa
- * registra o que doou: a foto e o peso em kg (a foto também vai para o grupo da equipe). A conta final,
- * kg por pessoa de cada setor, é feita pessoalmente pela administração: aqui só ficam os registros e
- * os totais que ajudam nessa conta (sem meta nem placar).
+ * registra o que doou: a foto e o peso em kg (a foto também vai para o grupo da equipe). O ranking dos
+ * anjos usa o kg por pessoa de cada setor; a administração confere os alimentos na entrega.
  */
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +17,7 @@ const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
 const { SETORES, porChave } = require('../config/setores');
-const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
+const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, rankear, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
 const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -82,7 +81,7 @@ async function iniciar(idCampanha, idAdmin) {
   return { ok: true, equipes, semSetor: p.semSetor };
 }
 
-// Totais por setor (kg, doações, quem doou, kg por pessoa) e da campanha: base para a conta pessoal
+// Totais por setor (kg, doações, quem doou, kg por pessoa) e da campanha
 async function resumo(idCampanha) {
   const [linhas, t] = await Promise.all([arrecadacaoModel.resumoEquipes(idCampanha), arrecadacaoModel.totais(idCampanha)]);
   const ordem = SETORES.map((s) => s.chave);
@@ -97,29 +96,10 @@ async function resumo(idCampanha) {
   return { equipes, ...t, kgTxt: formatarKg(t.kg), kgSemSetorTxt: formatarKg(t.kg_sem_setor) };
 }
 
-// Medalha do 1º ao 3º no ranking
-const MEDALHAS = ['🥇', '🥈', '🥉'];
-
-/**
- * Ranking das equipes por kg (parcial, pelo que foi registrado aqui). Todo mundo vê, inclusive quem não
- * está em nenhuma equipe. Empate divide a posição; equipe sem doação fica sem posição.
- * A conta oficial, kg por pessoa de cada setor, continua sendo feita pessoalmente.
- */
+// Ranking dos anjos pelo kg por pessoa (a conta, pura e testada, fica em config/arrecadacao.js → rankear)
 async function ranking(idCampanha, idUsuario = null) {
   const [r, u] = await Promise.all([resumo(idCampanha), idUsuario ? usuarioModel.buscarPorId(idUsuario) : null]);
-  const max = r.equipes.reduce((m, e) => Math.max(m, e.kg), 0);
-  const equipes = [...r.equipes].sort((a, b) => b.kg - a.kg); // sort estável: empate fica na ordem dos setores
-  let pos = 0; let kgAnterior = null;
-  equipes.forEach((e, i) => {
-    if (e.kg > 0) {
-      if (e.kg !== kgAnterior) { pos = i + 1; kgAnterior = e.kg; }
-      e.posicao = pos;
-    } else e.posicao = null;
-    e.pct = max && e.kg > 0 ? Math.max(4, Math.round((e.kg / max) * 100)) : 0;
-    e.minha = !!(u && u.setor === e.setor);
-    e.medalha = MEDALHAS[e.posicao - 1] || null; // até o 3º (empate divide a medalha)
-  });
-  return { equipes, kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
+  return { equipes: rankear(r.equipes, u && u.setor), kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
 }
 
 function enfeitar(d) {
@@ -246,6 +226,8 @@ async function sincronizarSetor(idUsuario, anterior, novo) {
       }
     }
   }
+  await arrecadacaoModel.recontarMembros(c.id_campanha);
+  tempoReal.publicarTodos('arrecadacao', { campanha: c.id_campanha });
 }
 
 // Mensagem "de sistema" no grupo da equipe, ao vivo para quem está com a conversa aberta

@@ -1,6 +1,6 @@
 {{! Campanha de arrecadação de cestas como tela de app. Rascunho: prévia das equipes (pessoas por setor)
     e o botão de começar. Em andamento / encerrada: totais por setor (kg, quem doou, kg por pessoa) para a
-    conta feita pessoalmente e todas as doações com foto, que o admin pode remover. }}
+    conta de kg por pessoa e todas as doações com foto, que o admin pode remover. }}
 <div class="adm-cp arr" data-adm-cp>
   <header class="ed-topo">
     <a href="/admin/campanhas" class="ed-topo-btn" data-fluido-voltar aria-label="Voltar para as campanhas"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></a>
@@ -36,7 +36,7 @@
       <div class="adm-camp arr-inicio">
         <div class="arr-inicio-cab">
           <strong>Anjos</strong>
-          <small>Cada setor com gente vira um anjo e ganha um grupo no Direct. Cada pessoa registra a foto e os kg do que doar; a conta de kg por pessoa de cada setor fica com vocês, pessoalmente.</small>
+          <small>Cada setor com gente vira um anjo e ganha um grupo no Direct. Cada pessoa registra a foto e os kg do que doar. O ranking usa o kg por pessoa de cada setor; vocês conferem os alimentos na entrega.</small>
         </div>
         <div class="arr-previa">{{> arrecPrevia previa=previa}}</div>
         {{#if podeIniciar}}

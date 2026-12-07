@@ -1,14 +1,14 @@
 {{! O que vai na cesta e o toque de Natal (sem quantidade: cada um doa o que puder). }}
 <div class="arr-cesta">
   {{#each itens}}
-    <div class="arr-item"><span class="arr-item-ic" aria-hidden="true">{{{this.icone}}}</span><span class="arr-item-txt"><strong>{{this.nome}}</strong></span></div>
+    <div class="arr-item"><span class="arr-item-ic" aria-hidden="true">{{this.emoji}}</span><span class="arr-item-txt"><strong>{{this.nome}}</strong></span></div>
   {{/each}}
 </div>
 <div class="arr-natal">
   <span class="arr-natal-tit">Toque de Natal</span>
   <div class="arr-cesta">
     {{#each natal}}
-      <div class="arr-item"><span class="arr-item-ic" aria-hidden="true">{{{this.icone}}}</span><span class="arr-item-txt"><strong>{{this.nome}}</strong></span></div>
+      <div class="arr-item"><span class="arr-item-ic" aria-hidden="true">{{this.emoji}}</span><span class="arr-item-txt"><strong>{{this.nome}}</strong></span></div>
     {{/each}}
   </div>
 </div>

@@ -14,8 +14,8 @@
   {{/if}}
   {{#if cestaItens}}
     <div class="arr-prazo-itens" aria-label="Itens da cesta completa">
-      {{#each cestaItens}}<span title="{{this.nome}}">{{{this.icone}}}</span>{{/each}}
-      {{#each cestaNatal}}<span class="natal" title="{{this.nome}}">{{{this.icone}}}</span>{{/each}}
+      {{#each cestaItens}}<span title="{{this.nome}}">{{this.emoji}}</span>{{/each}}
+      {{#each cestaNatal}}<span class="natal" title="{{this.nome}}">{{this.emoji}}</span>{{/each}}
     </div>
   {{/if}}
   {{#if totalKgTxt}}

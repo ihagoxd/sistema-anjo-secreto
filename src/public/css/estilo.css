@@ -5377,7 +5377,7 @@ form.treme { animation: auth-treme 0.42s ease; }
 .arr-regra-ic { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--accent-soft); color: var(--accent-strong); }
 .arr-cesta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .arr-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.arr-item-ic { width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: var(--accent-soft); color: var(--accent-strong); }
+.arr-item-ic { width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-size: 21px; line-height: 1; background: var(--surface-2); }
 .arr-item-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .arr-item-txt strong { font-size: 13.5px; }
 .arr-item-txt small { font-size: 12px; color: var(--text-faint); }
@@ -5416,8 +5416,8 @@ form.treme { animation: auth-treme 0.42s ease; }
 @keyframes arr-pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .arr-prazo.est-fim .arr-prazo-cal { filter: grayscale(1); opacity: 0.7; }
 .arr-prazo-itens { display: flex; justify-content: space-between; gap: 4px; margin-top: 13px; padding-top: 13px; border-top: 1px dashed var(--line); }
-.arr-prazo-itens span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--accent-soft); color: var(--accent-strong); }
-.arr-prazo-itens span.natal { background: color-mix(in srgb, var(--ouro) 18%, transparent); color: var(--ouro); }
+.arr-prazo-itens span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; line-height: 1; background: var(--surface-2); border: 1px solid var(--line); }
+.arr-prazo-itens span.natal { border-color: rgba(227, 179, 65, 0.55); background: rgba(227, 179, 65, 0.14); }
 .arr-prazo-rodape { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--text-faint); }
 .arr-prazo-rodape b { color: var(--accent-strong); font-weight: 800; }
 .arr-prazo-rodape > span:first-child { white-space: nowrap; }

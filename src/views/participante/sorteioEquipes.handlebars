@@ -1,39 +1,55 @@
-{{! Sorteio das equipes da arrecadação: Equipe A x Equipe B com todo mundo do sistema. Os nomes aparecem
-    um a um no palco (girando como roleta), a equipe acende e o nome voa para a coluna dela. A ordem vem do
-    servidor: todo mundo assiste à mesma revelação. Sem JS, as duas colunas já aparecem prontas. }}
+{{! Sorteio das equipes da arrecadação: Equipe A x Equipe B com todo mundo do sistema. Os nomes giram no
+    palco como roleta (com som), param, a equipe acende com um estouro na cor dela e o nome voa para a coluna.
+    Quem já doou aparece com a cesta 🧺. A ordem vem do servidor: todo mundo assiste à mesma revelação.
+    Sem JS, as duas colunas já aparecem prontas. }}
 <div class="ed sq" data-sq data-sq-roteiro="{{json roteiro}}">
   <header class="ed-topo">
     <a href="{{voltar}}" class="ed-topo-btn" aria-label="Voltar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></a>
     <h1 class="ed-titulo">Sorteio das equipes</h1>
-    <span></span>
+    <button type="button" class="ed-topo-btn sq-som" data-sq-som aria-pressed="true" aria-label="Som ligado">
+      <svg class="sq-som-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      <svg class="sq-som-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+    </button>
   </header>
 
   <div class="sq-fixo" data-sq-fixo>
     <div class="sq-palco" data-sq-palco>
+      <span class="sq-flash" data-sq-flash aria-hidden="true"></span>
       <div class="sq-conf roleta-conf" data-sq-conf aria-hidden="true" hidden>
         <span></span><span></span><span></span><span></span><span></span><span></span>
         <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
-      <div class="sq-label" data-sq-label>{{pessoas.length}} pessoas no sorteio</div>
-      <div class="sq-av" data-sq-av aria-hidden="true"><span>?</span></div>
-      <div class="sq-nome" data-sq-nome aria-live="polite">Quem cai em qual equipe?</div>
-      <div class="sq-destino" data-sq-destino aria-hidden="true"></div>
+
+      <div class="sq-topo">
+        <span class="sq-label" data-sq-label>{{pessoas.length}} pessoas no sorteio</span>
+        <button type="button" class="sq-pular" data-sq-pular hidden>Pular<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+      </div>
+
+      <div class="sq-show" data-sq-show>
+        <div class="sq-av-wrap" data-sq-avw>
+          <span class="sq-anel" aria-hidden="true"></span>
+          <div class="sq-av" data-sq-av aria-hidden="true"><span>?</span></div>
+        </div>
+        <div class="sq-nome intro" data-sq-nome aria-live="polite">Quem cai em qual equipe?</div>
+        <div class="sq-linha" data-sq-linha aria-hidden="true">
+          <span class="sq-vs-mini"><b class="sq-tx-A">Equipe A</b> x <b class="sq-tx-B">Equipe B</b></span>
+        </div>
+      </div>
+
       <div class="sq-acoes" data-sq-acoes>
         <button type="button" class="btn btn-primario sq-comecar" data-sq-comecar>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
           Começar o sorteio
         </button>
+        <button type="button" class="sq-ver" data-sq-ver>Ver só o resultado</button>
       </div>
-      <button type="button" class="sq-pular" data-sq-pular hidden>
-        Pular para o resultado
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-      </button>
 
       {{! Fim: a minha equipe (ou o placar, para quem ficou fora) }}
       <div class="sq-fim" data-sq-fim hidden>
         {{#if minha}}
-          <div class="sq-fim-tit">Você está na <span class="sq-tx-{{minha.chave}}">{{minha.nome}}</span> {{minha.emoji}}</div>
-          <p class="sq-fim-sub">Combine com o pessoal no grupo da equipe e capriche nas doações.</p>
+          <div class="sq-selo sq-selo-{{minha.chave}}" aria-hidden="true"><span>{{minha.letra}}</span></div>
+          <div class="sq-fim-tit">Você está na <span class="sq-tx-{{minha.chave}}">{{minha.nome}}</span></div>
+          <p class="sq-fim-sub">{{#if euDoei}}Você já doou <b>{{euDoei}}</b> 🧺 e isso conta para a sua equipe. Bora chamar o pessoal!{{else}}Combine com o pessoal no grupo da equipe e capriche nas doações.{{/if}}</p>
           <div class="sq-fim-acoes">
             {{#if idGrupo}}<a class="btn btn-primario" href="/mensagens/g/{{idGrupo}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Ir para o grupo da equipe</a>{{/if}}
             <button type="button" class="btn btn-secundario" data-sq-denovo><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Ver de novo</button>
@@ -49,7 +65,7 @@
     <div class="sq-vs">
       {{#each equipes}}
         <div class="sq-time sq-time-{{this.chave}}" data-sq-time="{{this.chave}}">
-          <span class="sq-time-emoji" aria-hidden="true">{{this.emoji}}</span>
+          <span class="sq-time-letra" aria-hidden="true">{{this.letra}}</span>
           <strong>{{this.nome}}</strong>
           <b class="sq-time-n" data-sq-conta="{{this.chave}}">{{this.pessoas.length}}</b>
         </div>
@@ -59,13 +75,17 @@
     <div class="sq-barra" aria-hidden="true"><span data-sq-barra></span></div>
   </div>
 
+  {{#if algumDoou}}<p class="sq-legenda"><span aria-hidden="true">🧺</span> já doou: a doação conta para a equipe</p>{{/if}}
   <div class="sq-cols">
     {{#each equipes}}
       <section class="sq-col sq-col-{{this.chave}}" aria-label="{{this.nome}}">
         <ul class="sq-lista">
           {{#each this.pessoas}}
             <li class="sq-chip{{#if this.eu}} eu{{/if}}" data-sq-pessoa="{{this.id}}">
-              <span class="sq-chip-av">{{#if this.foto}}<img src="{{this.foto}}" alt="" loading="lazy">{{else}}{{inicial this.nome}}{{/if}}</span>
+              <span class="sq-chip-avw">
+                <span class="sq-chip-av">{{#if this.foto}}<img src="{{this.foto}}" alt="" loading="lazy">{{else}}{{inicial this.nome}}{{/if}}</span>
+                {{#if this.doouTxt}}<i class="sq-chip-doou" title="Já doou {{this.doouTxt}}" aria-label="já doou {{this.doouTxt}}">🧺</i>{{/if}}
+              </span>
               <span class="sq-chip-nome">{{this.curto}}</span>
               {{#if this.eu}}<em class="sq-chip-eu">você</em>{{/if}}
             </li>

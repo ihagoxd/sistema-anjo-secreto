@@ -9684,9 +9684,10 @@
 
 
   /* ---------- Sorteio das equipes da arrecadação (Equipe A x Equipe B): revelação nome a nome ----------
-     O roteiro (ordem, nome, foto e equipe) vem do servidor: todo mundo assiste à mesma revelação. Cada nome
-     gira como roleta, para, a equipe acende e o nome voa para a coluna dela. Começa devagar e acelera;
-     "Pular" mostra tudo de uma vez e "Ver de novo" repete. */
+     O roteiro (ordem, nome, foto, equipe e quanto já doou) vem do servidor: todo mundo assiste à mesma
+     revelação. Cada nome gira como roleta (com tique), para, a equipe acende com um estouro na cor dela e o
+     nome voa para a coluna. Começa devagar e acelera; "Pular" mostra tudo e "Ver de novo" repete.
+     Som feito na hora com Web Audio (sem arquivo), com botão de ligar/desligar no topo. */
   (function () {
     var raiz = document.querySelector('[data-sq]');
     if (!raiz) return;
@@ -9696,25 +9697,98 @@
     var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function q(s) { return raiz.querySelector(s); }
     function cada(s, fn) { Array.prototype.forEach.call(raiz.querySelectorAll(s), fn); }
-    var palco = q('[data-sq-palco]'), label = q('[data-sq-label]'), av = q('[data-sq-av]'), nomeEl = q('[data-sq-nome]');
-    var destino = q('[data-sq-destino]'), acoes = q('[data-sq-acoes]'), pular = q('[data-sq-pular]'), fim = q('[data-sq-fim]');
-    var conf = q('[data-sq-conf]'), barra = q('[data-sq-barra]');
-    var chips = {}, contas = {}, times = {}, rotulo = {};
+    var palco = q('[data-sq-palco]'), label = q('[data-sq-label]'), av = q('[data-sq-av]'), avw = q('[data-sq-avw]');
+    var nomeEl = q('[data-sq-nome]'), linha = q('[data-sq-linha]'), show = q('[data-sq-show]'), acoes = q('[data-sq-acoes]');
+    var pular = q('[data-sq-pular]'), fim = q('[data-sq-fim]'), conf = q('[data-sq-conf]'), barra = q('[data-sq-barra]');
+    var flash = q('[data-sq-flash]'), btnSom = q('[data-sq-som]');
+    var linhaInicial = linha.innerHTML;
+    var chips = {}, contas = {}, times = {}, nomeTime = {};
     cada('[data-sq-pessoa]', function (li) { chips[li.getAttribute('data-sq-pessoa')] = li; });
     cada('[data-sq-conta]', function (el) { contas[el.getAttribute('data-sq-conta')] = el; });
     cada('[data-sq-time]', function (el) {
       var k = el.getAttribute('data-sq-time');
-      times[k] = el;
-      rotulo[k] = (el.querySelector('.sq-time-emoji') || {}).textContent + ' ' + (el.querySelector('strong') || {}).textContent;
+      times[k] = el; nomeTime[k] = (el.querySelector('strong') || {}).textContent || ('Equipe ' + k);
     });
     var total = roteiro.length, i = 0, n = {}, timers = [], sessao = 0;
     var eu = roteiro.filter(function (p) { return p.eu; })[0] || null;
+    function cor(e) { return getComputedStyle(raiz).getPropertyValue('--sq-' + e).trim() || '#e0a92e'; }
+
+    // ---- Som: tique da roleta, plim ao parar, acorde de cada equipe, sopro do voo, moedinha da cesta e fanfarra ----
+    var Som = (function () {
+      var ctx = null, saida = null, ligado = true;
+      try { ligado = localStorage.getItem('sqSom') !== '0'; } catch (e) { /* sem storage: fica ligado */ }
+      function pronto() {
+        if (!ligado) return null;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) {
+          ctx = new AC();
+          var comp = ctx.createDynamicsCompressor();
+          saida = ctx.createGain(); saida.gain.value = 0.6;
+          saida.connect(comp); comp.connect(ctx.destination);
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+      function nota(f, quando, dur, tipo, vol, ateF) {
+        var c = pronto(); if (!c) return;
+        var t0 = c.currentTime + (quando || 0);
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = tipo || 'sine';
+        o.frequency.setValueAtTime(f, t0);
+        if (ateF) o.frequency.exponentialRampToValueAtTime(ateF, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(saida);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      function sopro(dur, vol) {
+        var c = pronto(); if (!c) return;
+        var t0 = c.currentTime;
+        var buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+        for (var k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+        var src = c.createBufferSource(); src.buffer = buf;
+        var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+        bp.frequency.setValueAtTime(450, t0); bp.frequency.exponentialRampToValueAtTime(3000, t0 + dur);
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(bp); bp.connect(g); g.connect(saida); src.start(t0); src.stop(t0 + dur + 0.02);
+      }
+      var DO = 523.25, MI = 659.25, SOL = 783.99, DO2 = 1046.5, RE = 587.33, FAS = 739.99, LA = 880;
+      return {
+        ligado: function () { return ligado; },
+        alternar: function () { ligado = !ligado; try { localStorage.setItem('sqSom', ligado ? '1' : '0'); } catch (e) { /* ok */ } if (ligado) pronto(); return ligado; },
+        acordar: pronto,
+        tique: function () { nota(1400 + Math.random() * 600, 0, 0.03, 'square', 0.03); },
+        conta: function (ja) { nota(ja ? 988 : 660, 0, ja ? 0.45 : 0.22, 'triangle', 0.24); },
+        plim: function () { nota(1318.5, 0, 0.5, 'sine', 0.18); nota(1975.5, 0.02, 0.35, 'sine', 0.06); },
+        equipe: function (e) { (e === 'A' ? [DO, MI, SOL, DO2] : [RE, FAS, LA, RE * 2]).forEach(function (f, k) { nota(f, k * 0.06, 0.32, 'triangle', 0.15); }); },
+        voo: function () { sopro(0.3, 0.08); },
+        cesta: function () { nota(1568, 0, 0.1, 'square', 0.045); nota(2093, 0.08, 0.25, 'square', 0.045); },
+        voce: function () {
+          [DO, MI, SOL, DO2].forEach(function (f, k) { nota(f, k * 0.1, 0.4, 'triangle', 0.2); });
+          [DO2, MI * 2, SOL * 2].forEach(function (f) { nota(f, 0.42, 1.1, 'sine', 0.07); });
+        },
+        fim: function () {
+          [392, DO, MI, SOL].forEach(function (f, k) { nota(f, k * 0.12, 0.3, 'triangle', 0.2); });
+          [DO, MI, SOL, DO2].forEach(function (f) { nota(f, 0.5, 1.4, 'triangle', 0.1); });
+          for (var k = 0; k < 7; k++) nota(2000 + Math.random() * 1400, 0.6 + k * 0.12, 0.18, 'sine', 0.035);
+        }
+      };
+    })();
+    function pintarSom() {
+      var on = Som.ligado();
+      btnSom.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btnSom.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+    }
+    if (btnSom) pintarSom();
 
     function depois(ms, fn) { var s = sessao; timers.push(setTimeout(function () { if (s === sessao) fn(); }, ms)); }
     function limpar() {
       sessao++;
       timers.forEach(clearTimeout); timers = [];
-      Array.prototype.forEach.call(document.querySelectorAll('.sq-voo'), function (v) { v.remove(); });
+      Array.prototype.forEach.call(document.querySelectorAll('.sq-voo, .sq-part'), function (v) { v.remove(); });
     }
     function reacender(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
     function inicial(nome) { return (String(nome || '?').trim().charAt(0) || '?').toUpperCase(); }
@@ -9723,22 +9797,52 @@
       if (p && p.f && comFoto) { var img = document.createElement('img'); img.src = p.f; img.alt = ''; av.appendChild(img); return; }
       var s = document.createElement('span'); s.textContent = p ? inicial(p.c) : '?'; av.appendChild(s);
     }
+    function pill(cls, texto) { var s = document.createElement('span'); s.className = 'sq-pill ' + cls; s.textContent = texto; return s; }
     function progresso() { if (barra) barra.style.width = Math.round((i / total) * 100) + '%'; }
     function confete(ms) {
       if (!conf || reduz) return;
       conf.hidden = false;
       depois(ms, function () { conf.hidden = true; });
     }
-    function apagarPalco() { palco.classList.remove('acende-A', 'acende-B', 'eu'); destino.textContent = ''; }
+    // Estouro de bolinhas na cor da equipe (e douradas) saindo do centro de um elemento do palco
+    function estourar(el, c, qtd) {
+      if (reduz || !el || !el.animate) return;
+      var box = palco.getBoundingClientRect(), r = el.getBoundingClientRect();
+      var cx = r.left + r.width / 2 - box.left, cy = r.top + r.height / 2 - box.top;
+      for (var k = 0; k < qtd; k++) {
+        (function (k) {
+          var s = document.createElement('span'), tam = 5 + Math.random() * 6;
+          var ang = (Math.PI * 2 * k) / qtd + Math.random() * 0.5, dist = 50 + Math.random() * 60;
+          s.className = 'sq-part';
+          s.style.width = s.style.height = tam + 'px';
+          s.style.left = (cx - tam / 2) + 'px'; s.style.top = (cy - tam / 2) + 'px';
+          s.style.background = k % 3 === 0 ? 'var(--ouro)' : c;
+          palco.appendChild(s);
+          var a = s.animate([
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: 'translate(' + (Math.cos(ang) * dist) + 'px, ' + (Math.sin(ang) * dist) + 'px) scale(0.3)', opacity: 0 }
+          ], { duration: 650 + Math.random() * 300, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' });
+          a.onfinish = function () { s.remove(); };
+        })(k);
+      }
+    }
+    function apagarPalco() {
+      palco.classList.remove('acende-A', 'acende-B', 'eu', 'girando');
+      palco.style.removeProperty('--sq-cor');
+    }
 
     function zerar() {
       limpar(); i = 0; n = {};
       Object.keys(chips).forEach(function (k) { chips[k].classList.add('espera'); chips[k].classList.remove('chegou'); });
       Object.keys(contas).forEach(function (k) { contas[k].textContent = '0'; });
       raiz.classList.remove('sq-terminou');
-      fim.hidden = true; av.hidden = false; nomeEl.hidden = false; destino.hidden = true;
+      fim.hidden = true; show.hidden = false; acoes.hidden = false; pular.hidden = true;
       if (conf) conf.hidden = true;
       apagarPalco(); progresso();
+      label.textContent = total + ' pessoas no sorteio';
+      nomeEl.className = 'sq-nome intro'; nomeEl.textContent = 'Quem cai em qual equipe?';
+      linha.innerHTML = linhaInicial;
+      pintarAv(null);
     }
 
     // Ritmo: o 1º nome gira 1,6 s; cada um a seguir um pouco menos, até uns 0,5 s
@@ -9746,16 +9850,18 @@
 
     function comecar() {
       zerar();
-      acoes.hidden = true; destino.hidden = false;
-      pular.hidden = false; pular.firstChild.textContent = 'Pular para o resultado ';
+      Som.acordar();
+      acoes.hidden = true; pular.hidden = false;
       window.scrollTo(0, 0);
       label.textContent = 'Valendo!';
-      pintarAv(null);
+      linha.textContent = ''; linha.appendChild(pill('espera', 'Equipe ?'));
+      palco.classList.add('girando');
       var seq = reduz ? [] : ['3', '2', '1'];
       (function contagem(k) {
-        if (k >= seq.length) { proximo(); return; }
+        if (k >= seq.length) { Som.conta(true); proximo(); return; }
         nomeEl.textContent = seq[k]; nomeEl.className = 'sq-nome'; reacender(nomeEl, 'conta');
-        depois(720, function () { contagem(k + 1); });
+        Som.conta(false);
+        depois(750, function () { contagem(k + 1); });
       })(0);
     }
 
@@ -9763,33 +9869,44 @@
       if (i >= total) { terminar(); return; }
       var p = roteiro[i], t = ritmo();
       apagarPalco();
+      palco.classList.add('girando');
       label.textContent = 'Sorteando ' + (i + 1) + ' de ' + total;
-      nomeEl.className = 'sq-nome girando';
+      linha.textContent = ''; linha.appendChild(pill('espera', 'Equipe ?'));
+      nomeEl.className = 'sq-nome';
       if (reduz) { parar(p, t); return; }
       var ate = Date.now() + Math.max(450, 1600 * t), passo = 55, ultimo = -1;
       (function girar() {
         var k = Math.floor(Math.random() * total);
         if (k === ultimo && total > 1) k = (k + 1) % total;
         ultimo = k;
-        nomeEl.textContent = roteiro[k].c; pintarAv(roteiro[k], false);
-        if (Date.now() >= ate) { parar(p, t); return; }
+        nomeEl.textContent = roteiro[k].c; reacender(nomeEl, 'rola');
+        pintarAv(roteiro[k], false);
+        Som.tique();
+        if (Date.now() >= ate) { depois(passo, function () { parar(p, t); }); return; }
         passo = Math.min(150, passo * 1.08);
         depois(passo, girar);
       })();
     }
 
     function parar(p, t) {
+      palco.classList.remove('girando');
       nomeEl.textContent = p.c; nomeEl.className = 'sq-nome'; reacender(nomeEl, 'batido');
-      pintarAv(p, true); reacender(av, 'batido');
+      pintarAv(p, true); reacender(av, 'batido'); reacender(palco, 'batida');
+      Som.plim();
       if (p.eu) { label.textContent = 'É você!'; palco.classList.add('eu'); }
-      depois(reduz ? 0 : 380 * Math.max(t, 0.5), function () {
+      if (p.d) { depois(160, function () { linha.appendChild(pill('doou', '🧺 já doou ' + p.d)); Som.cesta(); }); }
+      depois(reduz ? 0 : (p.d ? 620 : 420) * Math.max(t, 0.55), function () {
+        var c = cor(p.e);
+        palco.style.setProperty('--sq-cor', c);
         palco.classList.add('acende-' + p.e);
-        var pill = document.createElement('span');
-        pill.className = 'sq-destino-pill ' + p.e;
-        pill.textContent = rotulo[p.e] || p.e;
-        destino.textContent = ''; destino.appendChild(pill);
-        if (p.eu) confete(2600);
-        depois(p.eu ? 1900 : (reduz ? 300 : 650 * Math.max(t, 0.45)), function () {
+        var espera = linha.querySelector('.sq-pill.espera');
+        var time = pill(p.e, nomeTime[p.e]);
+        if (espera) linha.replaceChild(time, espera); else linha.insertBefore(time, linha.firstChild);
+        if (flash) reacender(flash, 'vai');
+        estourar(avw, c, p.eu ? 22 : 14);
+        Som.equipe(p.e);
+        if (p.eu) { confete(2800); depois(250, Som.voce); }
+        depois(p.eu ? 2100 : (reduz ? 300 : (p.d ? 900 : 700) * Math.max(t, 0.5)), function () {
           voar(p, t);
           i++; progresso();
           depois(reduz ? 0 : 160 * t, proximo);
@@ -9809,9 +9926,11 @@
       var chip = chips[p.id];
       if (!chip) return;
       var nav = document.querySelector('.barra-inferior'), topoNav = nav && nav.offsetParent ? nav.getBoundingClientRect().top : window.innerHeight;
-      var r = chip.getBoundingClientRect(), baixo = Math.min(window.innerHeight, topoNav) - 64; // acima da barra e do enfeite do tema
-      if (r.bottom > baixo) { window.scrollBy(0, r.bottom - baixo); r = chip.getBoundingClientRect(); }
+      var limite = Math.min(window.innerHeight, topoNav) - 70; // acima da barra e do enfeite do tema
+      var r = chip.getBoundingClientRect();
+      if (r.bottom > limite) { window.scrollBy(0, r.bottom - limite + 8); r = chip.getBoundingClientRect(); }
       if (reduz || !chip.animate) { chegar(chip, p); return; }
+      Som.voo();
       var de = nomeEl.getBoundingClientRect(), s = sessao;
       var voo = chip.cloneNode(true);
       voo.classList.remove('espera', 'chegou'); voo.classList.add('sq-voo');
@@ -9821,34 +9940,38 @@
       document.body.appendChild(voo);
       var dx = (de.left + de.width / 2) - (r.left + r.width / 2), dy = (de.top + de.height / 2) - (r.top + r.height / 2);
       var a = voo.animate([
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.3)', opacity: 0 },
-        { transform: 'translate(' + (dx * 0.45) + 'px,' + (dy * 0.45 - 24) + 'px) scale(1.15)', opacity: 1, offset: 0.4 },
-        { transform: 'translate(0, 0) scale(1)', opacity: 1 }
-      ], { duration: Math.max(340, 640 * t), easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.3) rotate(-4deg)', opacity: 0 },
+        { transform: 'translate(' + (dx * 0.45) + 'px,' + (dy * 0.45 - 26) + 'px) scale(1.15) rotate(3deg)', opacity: 1, offset: 0.4 },
+        { transform: 'translate(0, 0) scale(1) rotate(0)', opacity: 1 }
+      ], { duration: Math.max(360, 660 * t), easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
       a.onfinish = function () { voo.remove(); if (s === sessao) chegar(chip, p); };
     }
 
     function terminar() {
       limpar();
+      Som.acordar();
       i = total; progresso();
       Object.keys(chips).forEach(function (k) { chips[k].classList.remove('espera'); });
       Object.keys(contas).forEach(function (k) { contas[k].textContent = raiz.querySelectorAll('.sq-col-' + k + ' [data-sq-pessoa]').length; });
       apagarPalco();
-      if (eu) palco.classList.add('acende-' + eu.e);
-      av.hidden = true; nomeEl.hidden = true; destino.hidden = true; pular.hidden = true; acoes.hidden = true;
+      if (eu) { palco.style.setProperty('--sq-cor', cor(eu.e)); palco.classList.add('acende-' + eu.e); }
+      show.hidden = true; pular.hidden = true; acoes.hidden = true;
       label.textContent = 'Sorteio feito';
       fim.hidden = false; reacender(fim, 'sq-fim');
       raiz.classList.add('sq-terminou');
       window.scrollTo(0, 0);
-      confete(4200);
+      confete(5000);
+      Som.fim();
+      var selo = fim.querySelector('.sq-selo'), c = eu ? cor(eu.e) : 'var(--ouro)';
+      depois(250, function () { estourar(selo || label, c, 24); });
+      depois(900, function () { estourar(selo || label, c, 18); });
     }
 
-    // Antes de começar: as colunas vazias, o "?" no palco e o atalho para ver só o resultado
     zerar();
-    pular.hidden = false; pular.firstChild.textContent = 'Ver só o resultado ';
     raiz.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sq-som]')) { Som.alternar(); pintarSom(); return; }
       if (e.target.closest('[data-sq-comecar]') || e.target.closest('[data-sq-denovo]')) comecar();
-      else if (e.target.closest('[data-sq-pular]')) terminar();
+      else if (e.target.closest('[data-sq-pular]') || e.target.closest('[data-sq-ver]')) terminar();
     });
   })();
 })();

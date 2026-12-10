@@ -146,6 +146,63 @@ async function levarDoacoesParaEquipes(idCampanha) {
 }
 
 /**
+ * Lista de espera do sorteio para o admin: quem ficou fora das equipes e, para escolher quem sai, as duas
+ * equipes com quem saiu do sistema primeiro (o caso mais comum de substituição). null sem sorteio.
+ */
+async function listaDeEspera(idCampanha) {
+  const [espera, lista] = await Promise.all([arrecadacaoModel.listaDeEspera(idCampanha), arrecadacaoModel.sorteados(idCampanha)]);
+  const pessoa = (p) => ({ id: p.id_usuario, nome: p.nome, curto: doisNomes(p.nome), usuario: p.usuario, foto: p.foto_perfil || null });
+  const equipes = EQUIPES_SORTEIO.map((info) => ({
+    info,
+    pessoas: lista.filter((p) => p.equipe === info.chave)
+      .map((p) => ({ ...pessoa(p), saiu: !p.no_sistema }))
+      .sort((a, b) => (b.saiu - a.saiu) || a.nome.localeCompare(b.nome, 'pt-BR')),
+  }));
+  return { pessoas: espera.map(pessoa), equipes, saiu: lista.filter((p) => !p.no_sistema).length };
+}
+
+/**
+ * O admin coloca alguém da lista de espera no lugar de quem está numa equipe (em geral, quem saiu do
+ * escritório). Quem entra herda a equipe, o lugar na revelação e o grupo; o grupo é avisado e, se quem entra
+ * já tinha doado sem equipe, as doações passam a contar para ela e o card de cada uma vai para o grupo.
+ * motivos: ALVO_INVALIDO, NAO_ENCONTRADA, TIPO, SEM_SORTEIO, ENCERRADA, NAO_SORTEADO, JA_NA_EQUIPE, NAO_ELEGIVEL
+ */
+async function substituir(idCampanha, idSai, idEntra) {
+  idSai = Number(idSai); idEntra = Number(idEntra);
+  if (!idSai || !idEntra || idSai === idEntra) return { ok: false, motivo: 'ALVO_INVALIDO' };
+  const c = await campanhaModel.buscarPorId(idCampanha);
+  if (!c) return { ok: false, motivo: 'NAO_ENCONTRADA' };
+  if (c.tipo !== 'ARRECADACAO') return { ok: false, motivo: 'TIPO' };
+  const [sai, entra] = await Promise.all([usuarioModel.buscarPorId(idSai), usuarioModel.buscarPorId(idEntra)]);
+  if (!sai || !entra) return { ok: false, motivo: 'ALVO_INVALIDO' };
+  let r;
+  try {
+    r = await arrecadacaoModel.substituir(idCampanha, idSai, idEntra);
+  } catch (err) {
+    if (err.motivo) return { ok: false, motivo: err.motivo };
+    throw err;
+  }
+  const info = anjoInfo(r.equipe);
+  if (r.idGrupo) {
+    const grupo = await grupoModel.buscar(r.idGrupo);
+    tempoReal.publicar(idSai, 'grupo', { acao: 'saiu', id_grupo: r.idGrupo });
+    if (grupo) tempoReal.publicar(idEntra, 'grupo', { acao: 'novo', id_grupo: r.idGrupo, nome: grupo.nome });
+    await avisarEquipe(r.idGrupo, `${doisNomes(entra.nome)} entrou na ${info.titulo} no lugar de ${doisNomes(sai.nome)}.`);
+    if (r.doacoes.length) {
+      const kg = r.doacoes.reduce((s, d) => s + d.kg, 0);
+      await avisarEquipe(r.idGrupo, `${primeiroNome(entra.nome)} já tinha doado ${formatarKg(kg)}, que agora ${r.doacoes.length === 1 ? 'conta' : 'contam'} para a equipe.`);
+      for (const d of r.doacoes.filter((x) => x.foto)) {
+        await postarNoGrupo(idEntra, r.idGrupo, d.foto, `Doei ${formatarKg(d.kg)} para as cestas`, d.id_doacao)
+          .catch((e) => { console.error('[arrecadacao] card da doação', d.id_doacao, e.message); });
+      }
+    }
+  }
+  await notificacaoService.notificarCampanha(idEntra, { link: r.idGrupo ? `/mensagens/g/${r.idGrupo}` : linkSorteio(idCampanha), detalhe: `entrou-${r.equipe}` });
+  if (c.status === 'EM_ANDAMENTO') tempoReal.publicarTodos('arrecadacao', { campanha: idCampanha });
+  return { ok: true, equipe: r.equipe, info, sai, entra };
+}
+
+/**
  * A revelação do sorteio para uma pessoa: todo mundo na ordem em que os nomes aparecem, as duas equipes, a
  * equipe dela e o grupo da equipe (com a campanha em andamento). null se a campanha não teve sorteio.
  */
@@ -429,4 +486,4 @@ async function juntarAnjos() {
   return feitos;
 }
 
-module.exports = { previa, iniciar, sortearEquipes, revelacao, linkSorteio, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos, faixaDoAnjo };
+module.exports = { previa, iniciar, sortearEquipes, listaDeEspera, substituir, revelacao, linkSorteio, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos, faixaDoAnjo };

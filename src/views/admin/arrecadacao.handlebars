@@ -80,6 +80,33 @@
       </div>
       {{/if}}
     {{else}}
+      {{#if espera}}
+        {{! Lista de espera do sorteio: quem ficou fora das equipes; Substituir coloca a pessoa no lugar de alguém }}
+        <div class="pn-sec" id="espera">
+          <div class="pn-sec-tit">Lista de espera{{#if espera.pessoas.length}} · {{espera.pessoas.length}}{{/if}}</div>
+          <div class="adm-camp arr-esp">
+            {{#each espera.pessoas}}
+              <div class="adm-pessoa arr-esp-linha">
+                <span class="adm-pessoa-link">
+                  <span class="adm-av" aria-hidden="true">{{#if foto}}<img src="{{foto}}" alt="" loading="lazy">{{else}}{{inicial nome}}{{/if}}</span>
+                  <span class="adm-pessoa-txt"><strong>{{nome}}</strong><small>@{{usuario}} · fora das equipes</small></span>
+                </span>
+                <button type="button" class="adm-btn adm-btn-pri arr-esp-btn" data-abrir-modal="modal-subst-{{id}}">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Substituir
+                </button>
+              </div>
+            {{else}}
+              <div class="arr-esp-vazio">
+                <span class="arr-esp-vazio-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></span>
+                <span class="adm-pessoa-txt"><strong>Ninguém esperando</strong><small>Quem entrar no sistema depois do sorteio aparece aqui, e daqui vai para o lugar de quem saiu.</small></span>
+              </div>
+            {{/each}}
+          </div>
+          {{#if espera.saiu}}<p class="arr-esp-nota">{{espera.saiu}} pessoa{{#unless (eq espera.saiu 1)}}s{{/unless}} das equipes {{#if (eq espera.saiu 1)}}saiu{{else}}saíram{{/if}} do sistema. Na hora de substituir, {{#if (eq espera.saiu 1)}}ela aparece{{else}}elas aparecem{{/if}} primeiro.</p>{{/if}}
+          {{#each espera.pessoas}}{{> arrecSubstituir pessoa=this equipes=../espera.equipes idCampanha=../campanha.id_campanha}}{{/each}}
+        </div>
+      {{/if}}
+
       <div class="pn-sec">
         <div class="pn-sec-tit">{{#if campanha.equipes_sorteadas_em}}Por equipe{{else}}Por setor{{/if}}</div>
         <div class="adm-camp arr-resumo-card">{{> arrecResumo resumo=resumo}}</div>

@@ -209,7 +209,7 @@ async function equipeSorteada(idCampanha, idUsuario) {
 // Todo mundo do sorteio na ordem da revelação, com nome e foto
 async function sorteados(idCampanha) {
   const res = await db.query(
-    `SELECT s.id_usuario, s.equipe, s.ordem, u.nome, u.usuario, u.foto_perfil
+    `SELECT s.id_usuario, s.equipe, s.ordem, u.nome, u.usuario, u.foto_perfil, (${ELEGIVEL}) AS no_sistema
        FROM campanha_sorteados s JOIN usuarios u ON u.id_usuario = s.id_usuario
       WHERE s.id_campanha = $1 ORDER BY s.ordem`,
     [idCampanha]
@@ -304,6 +304,64 @@ async function listarDoacoes(idCampanha, { limite = 60, idUsuario = null } = {})
 }
 
 // Grupo da equipe na campanha (para mover quem troca de setor e postar a foto da doação)
+// Lista de espera do sorteio: quem pode estar numa equipe (participante aprovado e ativo) e ficou de fora,
+// porque entrou no sistema depois do sorteio ou porque saiu de uma equipe numa substituição
+async function listaDeEspera(idCampanha) {
+  const res = await db.query(
+    `SELECT u.id_usuario, u.nome, u.usuario, u.foto_perfil
+       FROM usuarios u
+      WHERE ${ELEGIVEL}
+        AND NOT EXISTS (SELECT 1 FROM campanha_sorteados s WHERE s.id_campanha = $1 AND s.id_usuario = u.id_usuario)
+      ORDER BY u.nome`,
+    [idCampanha]
+  );
+  return res.rows;
+}
+
+/**
+ * Substituição numa equipe sorteada: quem entra fica com a equipe e o lugar (ordem na revelação) de quem sai,
+ * troca com ele no grupo da equipe, e as doações que fez sem equipe passam a contar para ela. As doações de
+ * quem sai continuam valendo para a equipe (foram feitas por ela). Tudo numa transação.
+ * Erros (motivo): NAO_ENCONTRADA, SEM_SORTEIO, ENCERRADA, NAO_SORTEADO, JA_NA_EQUIPE, NAO_ELEGIVEL
+ */
+async function substituir(idCampanha, idSai, idEntra) {
+  const cli = await db.getClient();
+  try {
+    await cli.query('BEGIN');
+    const c = (await cli.query('SELECT status, equipes_sorteadas_em FROM campanhas WHERE id_campanha = $1 FOR UPDATE', [idCampanha])).rows[0];
+    if (!c) throw erro('NAO_ENCONTRADA');
+    if (!c.equipes_sorteadas_em) throw erro('SEM_SORTEIO');
+    if (c.status === 'ENCERRADA') throw erro('ENCERRADA');
+    const lugar = (await cli.query('SELECT equipe FROM campanha_sorteados WHERE id_campanha = $1 AND id_usuario = $2', [idCampanha, idSai])).rows[0];
+    if (!lugar) throw erro('NAO_SORTEADO');
+    if ((await cli.query('SELECT 1 FROM campanha_sorteados WHERE id_campanha = $1 AND id_usuario = $2', [idCampanha, idEntra])).rows[0]) throw erro('JA_NA_EQUIPE');
+    if (!(await cli.query(`SELECT 1 FROM usuarios WHERE id_usuario = $1 AND ${ELEGIVEL}`, [idEntra])).rows[0]) throw erro('NAO_ELEGIVEL');
+
+    await cli.query('UPDATE campanha_sorteados SET id_usuario = $3 WHERE id_campanha = $1 AND id_usuario = $2', [idCampanha, idSai, idEntra]);
+    const g = (await cli.query('SELECT id_grupo FROM grupos WHERE id_campanha = $1 AND setor = $2', [idCampanha, lugar.equipe])).rows[0];
+    const idGrupo = g ? g.id_grupo : null;
+    if (idGrupo) {
+      await cli.query('DELETE FROM grupo_membros WHERE id_grupo = $1 AND id_usuario = $2', [idGrupo, idSai]);
+      await cli.query('INSERT INTO grupo_membros (id_grupo, id_usuario) VALUES ($1, $2) ON CONFLICT DO NOTHING', [idGrupo, idEntra]);
+    }
+    const doacoes = (await cli.query(
+      `UPDATE campanha_doacoes SET setor = $3 WHERE id_campanha = $1 AND id_usuario = $2 AND setor IS NULL
+       RETURNING id_doacao, kg::float AS kg, foto`,
+      [idCampanha, idEntra, lugar.equipe]
+    )).rows.sort((a, b) => a.id_doacao - b.id_doacao);
+    if (doacoes.length) {
+      await cli.query('UPDATE posts p SET doacao_setor = d.setor FROM campanha_doacoes d WHERE d.id_doacao = ANY($1::int[]) AND d.id_post = p.id_post', [doacoes.map((d) => d.id_doacao)]);
+    }
+    await cli.query('COMMIT');
+    return { equipe: lugar.equipe, idGrupo, doacoes };
+  } catch (e) {
+    await cli.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    cli.release();
+  }
+}
+
 async function grupoDaEquipe(idCampanha, setor) {
   const res = await db.query('SELECT id_grupo FROM grupos WHERE id_campanha = $1 AND setor = $2', [idCampanha, setor]);
   return res.rows[0] ? res.rows[0].id_grupo : null;
@@ -329,6 +387,8 @@ module.exports = {
   sortearEquipes,
   equipeSorteada,
   sorteados,
+  listaDeEspera,
+  substituir,
   kgPorPessoa,
   iniciar,
   resumoEquipes,

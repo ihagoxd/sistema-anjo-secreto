@@ -120,8 +120,15 @@ const TIPOS = {
   },
   CAMPANHA: {
     emoji: '🧺', categoria: 'sistema', temAtor: false,
-    titulo: (r) => (r.detalhe === 'equipes' ? 'As equipes foram sorteadas!' : 'A arrecadação de cestas começou'),
-    texto: (r) => (r.detalhe === 'equipes' ? 'Equipe A x Equipe B: veja em qual você caiu' : 'Doou alimentos? Registre a foto e os kg no painel'),
+    titulo: (r) => {
+      const entrou = /^entrou-([A-Z])$/.exec(r.detalhe || '');
+      if (entrou) return `Você entrou na Equipe ${entrou[1]}!`;
+      return r.detalhe === 'equipes' ? 'As equipes foram sorteadas!' : 'A arrecadação de cestas começou';
+    },
+    texto: (r) => {
+      if (/^entrou-[A-Z]$/.test(r.detalhe || '')) return 'Você saiu da lista de espera e já está no grupo da equipe';
+      return r.detalhe === 'equipes' ? 'Equipe A x Equipe B: veja em qual você caiu' : 'Doou alimentos? Registre a foto e os kg no painel';
+    },
   },
   TEMA: {
     emoji: '🎨', categoria: 'sistema', temAtor: false,
@@ -508,7 +515,8 @@ async function notificarTema(idsUsuarios, tema) {
   }
 }
 
-// Campanha de arrecadação começou (detalhe 'inicio') ou as equipes foram sorteadas (detalhe 'equipes')
+// Campanha de arrecadação começou (detalhe 'inicio'), as equipes foram sorteadas (detalhe 'equipes') ou a pessoa
+// saiu da lista de espera e entrou numa equipe (detalhe 'entrou-A' / 'entrou-B')
 function notificarCampanha(idUsuario, { link = '/participante', detalhe = null } = {}) {
   return seguro(() => criar({ idUsuario, tipo: 'CAMPANHA', idAtor: null, link, detalhe }));
 }

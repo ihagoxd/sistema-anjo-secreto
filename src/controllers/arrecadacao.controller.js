@@ -30,6 +30,11 @@ const MSG = {
   JA_SORTEADA: 'As equipes desta campanha já foram sorteadas.',
   POUCAS_PESSOAS: 'É preciso ter pelo menos 2 pessoas no sistema para sortear as equipes.',
   NAO_ANDAMENTO: 'A campanha mudou de situação. Abra de novo e tente outra vez.',
+  ALVO_INVALIDO: 'Escolha quem entra e quem sai da equipe.',
+  SEM_SORTEIO: 'Esta campanha não teve sorteio das equipes.',
+  NAO_SORTEADO: 'Essa pessoa não está mais em nenhuma equipe. Abra de novo e tente outra vez.',
+  JA_NA_EQUIPE: 'Essa pessoa já está numa equipe.',
+  NAO_ELEGIVEL: 'Essa pessoa não pode entrar numa equipe: o cadastro não está ativo ou aprovado.',
 };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
@@ -59,6 +64,7 @@ async function renderDetalhe(req, res, campanha) {
     ctx.podeIniciar = ctx.previa.equipes.length >= 2;
   } else {
     ctx.resumo = await arrecadacaoService.resumo(id);
+    if (campanha.equipes_sorteadas_em && campanha.status === 'EM_ANDAMENTO') ctx.espera = await arrecadacaoService.listaDeEspera(id);
     ctx.doacoes = await arrecadacaoService.doacoes(id, { limite: 200 });
     ctx.aberta = campanha.status === 'EM_ANDAMENTO';
   }
@@ -100,6 +106,27 @@ async function postSortear(req, res, next) {
       entidade: 'campanha', idReferencia: id, ip: req.ip,
     });
     res.redirect(arrecadacaoService.linkSorteio(id));
+  } catch (err) { next(err); }
+}
+
+// Admin coloca alguém da lista de espera no lugar de quem está numa equipe (em geral, quem saiu do escritório)
+async function postSubstituir(req, res, next) {
+  try {
+    const id = Number(req.params.id_campanha);
+    const destino = `/admin/campanhas/${id}`;
+    const r = await arrecadacaoService.substituir(id, req.body.sai, req.body.entra);
+    if (!r.ok) {
+      req.session.flash = { erro: MSG[r.motivo] || 'Não foi possível fazer a substituição.' };
+      return res.redirect(destino);
+    }
+    await registrarLog({
+      idUsuario: req.session.usuario.id_usuario, acao: 'EQUIPE_SUBSTITUICAO',
+      descricao: `${r.entra.nome} entrou na ${r.info.titulo} no lugar de ${r.sai.nome}`,
+      entidade: 'campanha', idReferencia: id, ip: req.ip,
+    });
+    const primeiro = (n) => String(n || '').trim().split(/\s+/)[0];
+    req.session.flash = { sucesso: `${primeiro(r.entra.nome)} entrou na ${r.info.titulo} no lugar de ${primeiro(r.sai.nome)}. Já está no grupo da equipe e recebeu um aviso.` };
+    res.redirect(destino);
   } catch (err) { next(err); }
 }
 
@@ -183,4 +210,4 @@ async function getRanking(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { renderDetalhe, postIniciar, postSortear, getSorteio, postRemoverDoacao, postDoar, postApagarDoacao, getRanking };
+module.exports = { renderDetalhe, postIniciar, postSortear, postSubstituir, getSorteio, postRemoverDoacao, postDoar, postApagarDoacao, getRanking };

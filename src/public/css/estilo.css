@@ -5475,6 +5475,28 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .arr-conta-btn:hover { filter: brightness(1.1); }
 /* Folha "Como é a conta" */
 .arr-conta-card { overflow-y: auto; }
+/* Lista de espera do sorteio das equipes (admin) e a folha "No lugar de quem?" para substituir */
+.arr-esp { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; }
+.arr-esp-linha .adm-pessoa-link { padding: 6px 2px; }
+.arr-esp-linha small, .arr-esp-vazio small { font-size: 12.5px; color: var(--text-faint); }
+.arr-esp-btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
+.arr-esp-vazio { display: flex; align-items: center; gap: 12px; padding: 10px 2px; }
+.arr-esp-vazio-ic { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--line-strong); color: var(--text-soft); }
+.arr-esp-nota { margin: 8px 4px 0; font-size: 12.5px; line-height: 1.4; color: var(--text-faint); }
+.arr-subst-card { overflow-y: auto; }
+.arr-subst-quem { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.arr-subst-quem small { font-size: 12.5px; color: var(--text-faint); white-space: normal; }
+.arr-subst-lista { display: flex; flex-direction: column; padding: 0 0 8px; }
+.arr-subst-eq { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 12px 4px 6px; background: var(--surface); font-size: 13.5px; font-weight: 800; }
+.arr-subst-eq small { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-faint); }
+.arr-subst-linha { width: 100%; display: flex; align-items: center; gap: 12px; padding: 7px 4px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.arr-subst-linha:hover, .arr-subst-linha:active { background: var(--hover); }
+.arr-subst-linha .adm-av { width: 40px; height: 40px; font-size: 15px; }
+.arr-subst-linha .adm-pessoa-txt { flex: 1; }
+.arr-subst-linha small { font-size: 12.5px; color: var(--text-faint); }
+.arr-subst-linha.saiu .adm-av { opacity: 0.6; }
+.arr-subst-saiu { font-weight: 700; color: #e5484d; }
+.arr-subst-ic { flex-shrink: 0; color: var(--text-faint); }
 .arr-conta { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 8px; }
 .arr-conta-intro { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-soft); }
 .arr-conta-intro strong { color: var(--text); }

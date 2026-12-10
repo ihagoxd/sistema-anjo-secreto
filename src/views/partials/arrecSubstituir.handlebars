@@ -1,0 +1,34 @@
+{{! Folha "No lugar de quem?" da lista de espera do sorteio (admin): escolhe quem sai da equipe para a pessoa
+    da espera entrar no lugar. Em cada equipe, quem saiu do sistema vem primeiro, com a marca "saiu do sistema".
+    Cada linha é um form que pede confirmação. Recebe pessoa, equipes e idCampanha. }}
+<div class="modal sheet-share" id="modal-subst-{{pessoa.id}}" hidden aria-hidden="true">
+  <div class="modal-card share-card comp-mais-card arr-subst-card">
+    <div class="sheet-cab sempre">
+      <span class="sheet-grab" aria-hidden="true"></span>
+      <span class="sheet-titulo">No lugar de quem?</span>
+      <button type="button" class="sheet-x" data-fechar-modal="modal-subst-{{pessoa.id}}" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="arr-subst-quem">
+      <span class="adm-av" aria-hidden="true">{{#if pessoa.foto}}<img src="{{pessoa.foto}}" alt="" loading="lazy">{{else}}{{inicial pessoa.nome}}{{/if}}</span>
+      <span class="adm-pessoa-txt"><strong>{{pessoa.nome}}</strong><small>Fica com a equipe e o lugar de quem sair, e entra no grupo da equipe.</small></span>
+    </div>
+    <div class="arr-subst-lista">
+      {{#each equipes}}
+        <div class="arr-subst-eq"><span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>{{this.info.titulo}}<small>{{this.pessoas.length}} pessoas</small></div>
+        {{#each this.pessoas}}
+          <form action="/admin/campanhas/{{../../idCampanha}}/arrecadacao/substituir" method="POST"
+            data-confirmar="Colocar {{../../pessoa.curto}} no lugar de {{this.curto}}?" data-confirmar-sub="{{../../pessoa.curto}} entra na {{../info.titulo}} e no grupo da equipe, e {{this.curto}} sai. O que {{this.curto}} já doou continua valendo para a equipe." data-confirmar-ok="Substituir">
+            <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+            <input type="hidden" name="entra" value="{{../../pessoa.id}}">
+            <input type="hidden" name="sai" value="{{this.id}}">
+            <button type="submit" class="arr-subst-linha{{#if this.saiu}} saiu{{/if}}">
+              <span class="adm-av" aria-hidden="true">{{#if this.foto}}<img src="{{this.foto}}" alt="" loading="lazy">{{else}}{{inicial this.nome}}{{/if}}</span>
+              <span class="adm-pessoa-txt"><strong>{{this.nome}}</strong><small>{{#if this.saiu}}<span class="arr-subst-saiu">saiu do sistema</span> · {{/if}}@{{this.usuario}}</small></span>
+              <svg class="arr-subst-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+          </form>
+        {{/each}}
+      {{/each}}
+    </div>
+  </div>
+</div>

@@ -5579,3 +5579,82 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .post-doacao .presente-av-badge { font-size: 11px; box-shadow: 0 0 0 2px #d9a93a; }
 .post-doacao .ig-cab .ig-av { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #e3b341, 0 0 18px rgba(227, 179, 65, 0.5); }
 .comp-doacao-btn .comp-presente-ic { font-size: 19px; line-height: 1; }
+
+/* ---------- Sorteio das equipes da arrecadação (Equipe A x Equipe B): revelação nome a nome ---------- */
+.sq { --sq-A: #e5484d; --sq-B: #3e7bfa; padding-bottom: 32px; }
+.sq-fixo { position: sticky; top: 54px; z-index: 15; padding: 10px 12px 8px; background: var(--bg); }
+.sq.sq-terminou .sq-fixo { position: static; }
+.sq-palco { position: relative; overflow: hidden; text-align: center; padding: 14px 14px 12px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-pop); transition: border-color 0.3s, box-shadow 0.3s; }
+.sq-palco::before { content: ''; position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.3s; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sq-cor, var(--ouro)) 26%, transparent), transparent 65%); }
+.sq-palco.acende-A { --sq-cor: var(--sq-A); }
+.sq-palco.acende-B { --sq-cor: var(--sq-B); }
+.sq-palco.acende-A, .sq-palco.acende-B { border-color: var(--sq-cor); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sq-cor) 28%, transparent), var(--shadow-pop); }
+.sq-palco.acende-A::before, .sq-palco.acende-B::before, .sq-palco.eu::before { opacity: 1; }
+.sq-label { position: relative; font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.sq-palco.eu .sq-label { color: var(--ouro-forte); }
+.sq-av { position: relative; width: 64px; height: 64px; margin: 10px auto 8px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--ouro) 20%, var(--surface)); color: var(--ouro-forte); font-size: 26px; font-weight: 800; box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--sq-cor, var(--ouro)); transition: box-shadow 0.3s; }
+.sq-av img { width: 100%; height: 100%; object-fit: cover; }
+.sq-av.batido { animation: roleta-bate 0.5s var(--ease-spring) both; }
+.sq-nome { position: relative; min-height: 31px; font-family: var(--font-serif); font-size: 26px; font-weight: 800; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.sq-nome.girando { color: var(--text-faint); }
+.sq-nome.batido { animation: roleta-bate 0.5s var(--ease-spring) both; color: var(--ouro-forte); text-shadow: 0 0 22px color-mix(in srgb, var(--ouro) 45%, transparent); }
+.sq-nome.conta { font-size: 44px; color: var(--ouro-forte); animation: roleta-bate 0.5s var(--ease-spring) both; }
+.sq-destino { position: relative; height: 36px; margin-top: 8px; display: flex; align-items: center; justify-content: center; }
+.sq-destino-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 16px; border-radius: 999px; font-size: 15px; font-weight: 800; color: #fff; background: var(--sq-cor); box-shadow: 0 6px 18px color-mix(in srgb, var(--sq-cor) 45%, transparent); animation: sq-pop 0.45s var(--ease-spring) both; }
+.sq-destino-pill.A { --sq-cor: var(--sq-A); }
+.sq-destino-pill.B { --sq-cor: var(--sq-B); }
+@keyframes sq-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+.sq-acoes { position: relative; margin-top: 10px; }
+.sq-comecar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; border-radius: 999px; font-size: 15.5px; }
+.sq-pular { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: var(--text-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sq-pular:hover { background: var(--hover); color: var(--text); }
+.sq-conf span:nth-child(3n+1) { background: var(--sq-A); }
+.sq-conf span:nth-child(3n+2) { background: var(--sq-B); }
+.sq-conf span:nth-child(3n) { background: var(--ouro); }
+
+.sq-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-top: 10px; }
+.sq-time { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 8px 7px 10px; border-radius: 14px; background: color-mix(in srgb, var(--sq-c) 11%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sq-c) 38%, var(--line)); }
+.sq-time-A { --sq-c: var(--sq-A); }
+.sq-time-B { --sq-c: var(--sq-B); flex-direction: row-reverse; padding: 7px 10px 7px 8px; }
+.sq-time-emoji { font-size: 15px; line-height: 1; }
+.sq-time strong { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-time-B strong { text-align: right; }
+.sq-time-n { flex: none; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; background: var(--sq-c); color: #fff; font-size: 13.5px; font-weight: 800; }
+.sq-time-n.bump { animation: sq-bump 0.4s var(--ease-spring); }
+@keyframes sq-bump { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.sq-time.pulsa { animation: sq-pulsa 0.7s var(--ease-out); }
+@keyframes sq-pulsa { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sq-c) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+.sq-x { font-size: 17px; font-weight: 900; font-style: italic; color: var(--ouro-forte); }
+.sq-barra { height: 4px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: var(--hover); }
+.sq-barra span { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--ouro); transition: width 0.4s var(--ease-out); }
+.sq.sq-terminou .sq-barra { display: none; }
+
+.sq-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 12px 0; }
+.sq-col-A { --sq-c: var(--sq-A); }
+.sq-col-B { --sq-c: var(--sq-B); }
+.sq-lista { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sq-chip { display: flex; align-items: center; gap: 7px; min-width: 0; height: 38px; padding: 0 8px 0 5px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.sq-chip-av { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--sq-c) 16%, var(--surface)); color: var(--sq-c); font-size: 12px; font-weight: 800; box-shadow: 0 0 0 2px var(--sq-c); }
+.sq-chip-av img { width: 100%; height: 100%; object-fit: cover; }
+.sq-chip-nome { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-chip-eu { flex: none; padding: 2px 6px; border-radius: 999px; background: var(--sq-c); color: #fff; font-size: 10px; font-style: normal; font-weight: 800; text-transform: uppercase; }
+.sq-chip.eu { border-color: var(--sq-c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sq-c) 28%, transparent); }
+.sq-chip.espera { visibility: hidden; }
+.sq-chip.chegou { animation: sq-chega 0.55s var(--ease-spring) both; }
+@keyframes sq-chega { 0% { transform: scale(0.8); background: color-mix(in srgb, var(--sq-c) 32%, var(--surface)); } 100% { transform: scale(1); background: var(--surface); } }
+.sq-voo { position: fixed; z-index: 60; margin: 0; pointer-events: none; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22); will-change: transform; }
+
+.sq-fim { position: relative; margin-top: 4px; animation: sq-pop 0.5s var(--ease-spring) both; }
+.sq-fim-tit { font-family: var(--font-serif); font-size: 22px; font-weight: 800; line-height: 1.2; }
+.sq-tx-A { color: var(--sq-A); }
+.sq-tx-B { color: var(--sq-B); }
+.sq-fim-sub { margin: 6px 0 12px; font-size: 14px; color: var(--text-soft); }
+.sq-fim-acoes { display: flex; flex-direction: column; gap: 8px; }
+.sq-fim-acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border-radius: 999px; }
+@media (max-width: 899px) {
+  body.pg-sorteio-equipes .topo-mobile { display: none; }
+  body.pg-sorteio-equipes .container { padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq-av.batido, .sq-nome.batido, .sq-nome.conta, .sq-destino-pill, .sq-chip.chegou, .sq-time-n.bump, .sq-time.pulsa, .sq-fim, .sq-conf span { animation: none; }
+}

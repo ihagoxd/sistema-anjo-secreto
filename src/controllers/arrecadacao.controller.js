@@ -27,6 +27,9 @@ const MSG = {
   DOACAO: 'Essa doação não existe mais.',
   NAO_PERMITIDO: 'Só quem registrou pode apagar essa doação.',
   ENCERRADA: 'A campanha já terminou: as doações ficam como estão.',
+  JA_SORTEADA: 'As equipes desta campanha já foram sorteadas.',
+  POUCAS_PESSOAS: 'É preciso ter pelo menos 2 pessoas no sistema para sortear as equipes.',
+  NAO_ANDAMENTO: 'A campanha mudou de situação. Abra de novo e tente outra vez.',
 };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
@@ -79,6 +82,45 @@ async function postIniciar(req, res, next) {
     });
     req.session.flash = { sucesso: `Arrecadação começou com ${plural(r.equipes.length, 'anjo', 'anjos')}. Cada uma ganhou um grupo no Direct e todo mundo foi avisado.` };
     res.redirect(destino);
+  } catch (err) { next(err); }
+}
+
+// Admin sorteia a Equipe A x Equipe B com todo mundo do sistema e vai direto para a revelação
+async function postSortear(req, res, next) {
+  try {
+    const id = Number(req.params.id_campanha);
+    const r = await arrecadacaoService.sortearEquipes(id, req.session.usuario.id_usuario);
+    if (!r.ok) {
+      req.session.flash = { erro: MSG[r.motivo] || 'Não foi possível sortear as equipes.' };
+      return res.redirect(`/admin/campanhas/${id}`);
+    }
+    await registrarLog({
+      idUsuario: req.session.usuario.id_usuario, acao: 'EQUIPES_SORTEADAS',
+      descricao: r.equipes.map((e) => `Equipe ${e.setor}: ${plural(e.membros, 'pessoa', 'pessoas')}`).join(', '),
+      entidade: 'campanha', idReferencia: id, ip: req.ip,
+    });
+    res.redirect(arrecadacaoService.linkSorteio(id));
+  } catch (err) { next(err); }
+}
+
+// A revelação do sorteio das equipes, nome a nome (todo mundo vê a mesma ordem)
+async function getSorteio(req, res, next) {
+  try {
+    const me = req.session.usuario.id_usuario;
+    const r = await arrecadacaoService.revelacao(Number(req.params.id_campanha), me);
+    if (!r) {
+      req.session.flash = { erro: 'Esse sorteio não existe.' };
+      return res.redirect('/participante');
+    }
+    const admin = req.session.usuario.tipo_usuario === 'ADMINISTRADOR';
+    res.render('participante/sorteioEquipes', {
+      titulo: 'Sorteio das equipes',
+      pagina: 'sorteio-equipes',
+      ...r,
+      voltar: admin ? `/admin/campanhas/${r.campanha.id_campanha}` : '/participante#arrecadacao',
+      // Só o que a animação precisa (sem e-mail nem nada além do nome e da foto)
+      roteiro: r.pessoas.map((p) => ({ id: p.id, c: p.curto, f: p.foto, e: p.equipe, eu: p.eu || undefined })),
+    });
   } catch (err) { next(err); }
 }
 
@@ -141,4 +183,4 @@ async function getRanking(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { renderDetalhe, postIniciar, postRemoverDoacao, postDoar, postApagarDoacao, getRanking };
+module.exports = { renderDetalhe, postIniciar, postSortear, getSorteio, postRemoverDoacao, postDoar, postApagarDoacao, getRanking };

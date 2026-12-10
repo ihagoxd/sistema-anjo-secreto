@@ -83,34 +83,48 @@ async function contarSemSetor() {
   return res.rows[0].n;
 }
 
+// Todo mundo que entra no sorteio das equipes (com ou sem setor)
+async function participantes() {
+  const res = await db.query(`SELECT id_usuario FROM usuarios WHERE ${ELEGIVEL} ORDER BY id_usuario`);
+  return res.rows.map((r) => r.id_usuario);
+}
+
 /**
- * Começa a campanha numa transação só: grava as equipes, cria o grupo de cada uma (com os membros do
- * setor, sem admin dentro), a mensagem de boas-vindas e muda o status para EM_ANDAMENTO.
+ * Grava as equipes da campanha e cria o grupo de cada uma (com os membros, sem admin dentro) com a mensagem
+ * de boas-vindas. Roda dentro da transação de quem chama (cli).
  * equipes: [{ setor, membros, nomeGrupo, ids, boasVindas }]
+ */
+async function criarEquipes(cli, idCampanha, equipes, idAdmin) {
+  await cli.query('DELETE FROM campanha_equipes WHERE id_campanha = $1', [idCampanha]);
+  for (const e of equipes) {
+    const g = await cli.query(
+      'INSERT INTO grupos (nome, criado_por, id_campanha, setor) VALUES ($1, $2, $3, $4) RETURNING id_grupo',
+      [e.nomeGrupo, idAdmin, idCampanha, e.setor]
+    );
+    const idGrupo = g.rows[0].id_grupo;
+    for (const id of e.ids) {
+      await cli.query('INSERT INTO grupo_membros (id_grupo, id_usuario) VALUES ($1, $2) ON CONFLICT DO NOTHING', [idGrupo, id]);
+    }
+    await cli.query(
+      'INSERT INTO grupo_mensagens (id_grupo, id_remetente, texto, sistema) VALUES ($1, NULL, $2, TRUE)',
+      [idGrupo, e.boasVindas]
+    );
+    await cli.query(
+      'INSERT INTO campanha_equipes (id_campanha, setor, membros, id_grupo) VALUES ($1, $2, $3, $4)',
+      [idCampanha, e.setor, e.membros, idGrupo]
+    );
+  }
+}
+
+/**
+ * Começa a campanha numa transação só: grava as equipes, cria os grupos (criarEquipes) e muda o status
+ * para EM_ANDAMENTO. equipes: [{ setor, membros, nomeGrupo, ids, boasVindas }]
  */
 async function iniciar(idCampanha, equipes, idAdmin) {
   const cli = await db.getClient();
   try {
     await cli.query('BEGIN');
-    await cli.query('DELETE FROM campanha_equipes WHERE id_campanha = $1', [idCampanha]);
-    for (const e of equipes) {
-      const g = await cli.query(
-        'INSERT INTO grupos (nome, criado_por, id_campanha, setor) VALUES ($1, $2, $3, $4) RETURNING id_grupo',
-        [e.nomeGrupo, idAdmin, idCampanha, e.setor]
-      );
-      const idGrupo = g.rows[0].id_grupo;
-      for (const id of e.ids) {
-        await cli.query('INSERT INTO grupo_membros (id_grupo, id_usuario) VALUES ($1, $2) ON CONFLICT DO NOTHING', [idGrupo, id]);
-      }
-      await cli.query(
-        'INSERT INTO grupo_mensagens (id_grupo, id_remetente, texto, sistema) VALUES ($1, NULL, $2, TRUE)',
-        [idGrupo, e.boasVindas]
-      );
-      await cli.query(
-        'INSERT INTO campanha_equipes (id_campanha, setor, membros, id_grupo) VALUES ($1, $2, $3, $4)',
-        [idCampanha, e.setor, e.membros, idGrupo]
-      );
-    }
+    await criarEquipes(cli, idCampanha, equipes, idAdmin);
     const c = await cli.query(
       `UPDATE campanhas SET status = 'EM_ANDAMENTO' WHERE id_campanha = $1 AND status = 'RASCUNHO' RETURNING id_campanha`,
       [idCampanha]
@@ -123,6 +137,84 @@ async function iniciar(idCampanha, equipes, idAdmin) {
   } finally {
     cli.release();
   }
+}
+
+const erro = (motivo) => Object.assign(new Error(motivo), { motivo });
+
+/**
+ * Grava o sorteio das equipes numa transação. Com a campanha em andamento (equipes != null), os anjos viram
+ * as equipes na hora: os grupos dos anjos saem (o que teve conversa fica como grupo comum, com um aviso),
+ * as doações e os posts passam a contar para a equipe de quem doou e cada equipe ganha o seu grupo.
+ * No rascunho só guarda quem caiu onde; as equipes nascem quando a campanha começar.
+ * sorteados: [{ id, equipe, ordem }] → { gruposAntigos: [{ id_grupo, apagado, membros }] }
+ */
+async function sortearEquipes(idCampanha, sorteados, equipes, idAdmin, avisoGrupoAntigo) {
+  const cli = await db.getClient();
+  try {
+    await cli.query('BEGIN');
+    const c = (await cli.query('SELECT status, equipes_sorteadas_em FROM campanhas WHERE id_campanha = $1 FOR UPDATE', [idCampanha])).rows[0];
+    if (!c) throw erro('NAO_ENCONTRADA');
+    if (c.equipes_sorteadas_em) throw erro('JA_SORTEADA');
+    if (c.status === 'ENCERRADA') throw erro('ENCERRADA');
+    if (equipes && c.status !== 'EM_ANDAMENTO') throw erro('NAO_ANDAMENTO');
+    await cli.query(
+      `INSERT INTO campanha_sorteados (id_campanha, id_usuario, equipe, ordem)
+       SELECT $1, v.id, v.equipe, v.ordem FROM unnest($2::int[], $3::text[], $4::int[]) AS v(id, equipe, ordem)`,
+      [idCampanha, sorteados.map((s) => s.id), sorteados.map((s) => s.equipe), sorteados.map((s) => s.ordem)]
+    );
+    const gruposAntigos = [];
+    if (equipes) {
+      const antigos = (await cli.query(
+        `SELECT g.id_grupo,
+                EXISTS (SELECT 1 FROM grupo_mensagens m WHERE m.id_grupo = g.id_grupo AND NOT m.sistema) AS conversa,
+                ARRAY(SELECT gm.id_usuario FROM grupo_membros gm WHERE gm.id_grupo = g.id_grupo) AS membros
+           FROM grupos g WHERE g.id_campanha = $1`,
+        [idCampanha]
+      )).rows;
+      for (const g of antigos) {
+        if (g.conversa) {
+          await cli.query('UPDATE grupos SET id_campanha = NULL, setor = NULL WHERE id_grupo = $1', [g.id_grupo]);
+          await cli.query('INSERT INTO grupo_mensagens (id_grupo, id_remetente, texto, sistema) VALUES ($1, NULL, $2, TRUE)', [g.id_grupo, avisoGrupoAntigo]);
+        } else {
+          await cli.query('DELETE FROM grupos WHERE id_grupo = $1', [g.id_grupo]);
+        }
+        gruposAntigos.push({ id_grupo: g.id_grupo, apagado: !g.conversa, membros: g.membros });
+      }
+      // A doação conta para a equipe sorteada de quem doou (quem ficou fora do sorteio doa sem equipe)
+      await cli.query(
+        `UPDATE campanha_doacoes d SET setor = (SELECT s.equipe FROM campanha_sorteados s WHERE s.id_campanha = d.id_campanha AND s.id_usuario = d.id_usuario)
+          WHERE d.id_campanha = $1`,
+        [idCampanha]
+      );
+      await cli.query('UPDATE posts p SET doacao_setor = d.setor FROM campanha_doacoes d WHERE d.id_campanha = $1 AND d.id_post = p.id_post', [idCampanha]);
+      await criarEquipes(cli, idCampanha, equipes, idAdmin);
+    }
+    await cli.query('UPDATE campanhas SET equipes_sorteadas_em = now() WHERE id_campanha = $1', [idCampanha]);
+    await cli.query('COMMIT');
+    return { gruposAntigos };
+  } catch (e) {
+    await cli.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    cli.release();
+  }
+}
+
+// Equipe sorteada da pessoa na campanha ('A' / 'B') ou null se ela ficou fora do sorteio
+async function equipeSorteada(idCampanha, idUsuario) {
+  const res = await db.query('SELECT equipe FROM campanha_sorteados WHERE id_campanha = $1 AND id_usuario = $2', [idCampanha, idUsuario]);
+  return res.rows[0] ? res.rows[0].equipe : null;
+}
+
+// Todo mundo do sorteio na ordem da revelação, com nome e foto
+async function sorteados(idCampanha) {
+  const res = await db.query(
+    `SELECT s.id_usuario, s.equipe, s.ordem, u.nome, u.usuario, u.foto_perfil
+       FROM campanha_sorteados s JOIN usuarios u ON u.id_usuario = s.id_usuario
+      WHERE s.id_campanha = $1 ORDER BY s.ordem`,
+    [idCampanha]
+  );
+  return res.rows;
 }
 
 // Equipes com o total de kg, quantas doações e quantas pessoas diferentes já doaram
@@ -227,6 +319,10 @@ module.exports = {
   juntarEquipes,
   membrosPorSetor,
   contarSemSetor,
+  participantes,
+  sortearEquipes,
+  equipeSorteada,
+  sorteados,
   iniciar,
   resumoEquipes,
   totais,

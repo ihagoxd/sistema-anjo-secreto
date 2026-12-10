@@ -5,7 +5,7 @@
  */
 const db = require('../config/db');
 
-const COLUNAS = `id_campanha, nome, descricao, tema, tipo, to_char(prazo, 'YYYY-MM-DD') AS prazo, status, criado_em, atualizado_em, encerrado_em`;
+const COLUNAS = `id_campanha, nome, descricao, tema, tipo, to_char(prazo, 'YYYY-MM-DD') AS prazo, status, criado_em, atualizado_em, encerrado_em, equipes_sorteadas_em`;
 
 async function criar({ nome, descricao, tema = null, tipo = 'ANJO', prazo = null }) {
   const res = await db.query(

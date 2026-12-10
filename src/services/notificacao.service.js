@@ -120,8 +120,8 @@ const TIPOS = {
   },
   CAMPANHA: {
     emoji: '🧺', categoria: 'sistema', temAtor: false,
-    titulo: () => 'A arrecadação de cestas começou',
-    texto: () => 'Doou alimentos? Registre a foto e os kg no painel',
+    titulo: (r) => (r.detalhe === 'equipes' ? 'As equipes foram sorteadas!' : 'A arrecadação de cestas começou'),
+    texto: (r) => (r.detalhe === 'equipes' ? 'Equipe A x Equipe B: veja em qual você caiu' : 'Doou alimentos? Registre a foto e os kg no painel'),
   },
   TEMA: {
     emoji: '🎨', categoria: 'sistema', temAtor: false,
@@ -508,7 +508,7 @@ async function notificarTema(idsUsuarios, tema) {
   }
 }
 
-// Campanha de arrecadação começou (detalhe 'inicio')
+// Campanha de arrecadação começou (detalhe 'inicio') ou as equipes foram sorteadas (detalhe 'equipes')
 function notificarCampanha(idUsuario, { link = '/participante', detalhe = null } = {}) {
   return seguro(() => criar({ idUsuario, tipo: 'CAMPANHA', idAtor: null, link, detalhe }));
 }

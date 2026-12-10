@@ -603,3 +603,15 @@ ALTER TABLE posts ADD COLUMN IF NOT EXISTS doacao_setor VARCHAR(8);
 -- gerenciado pelo sistema (ninguém sai, renomeia ou tira gente enquanto a campanha está aberta)
 ALTER TABLE grupos ADD COLUMN IF NOT EXISTS id_campanha INTEGER REFERENCES campanhas(id_campanha) ON DELETE SET NULL;
 ALTER TABLE grupos ADD COLUMN IF NOT EXISTS setor VARCHAR(8);
+-- Equipes por sorteio (Equipe A x Equipe B): todo mundo do sistema entra, sem olhar o setor. Preenchido =
+-- a campanha usa as equipes sorteadas no lugar dos anjos por setor (chaves 'A' e 'B' nas colunas setor)
+ALTER TABLE campanhas ADD COLUMN IF NOT EXISTS equipes_sorteadas_em TIMESTAMPTZ;
+-- Quem caiu em cada equipe e a ordem em que o nome aparece na revelação (todo mundo vê a mesma)
+CREATE TABLE IF NOT EXISTS campanha_sorteados (
+  id_campanha  INTEGER NOT NULL REFERENCES campanhas(id_campanha) ON DELETE CASCADE,
+  id_usuario   INTEGER NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+  equipe       VARCHAR(8) NOT NULL,
+  ordem        INTEGER NOT NULL,
+  PRIMARY KEY (id_campanha, id_usuario)
+);
+CREATE INDEX IF NOT EXISTS idx_campanha_sorteados_ordem ON campanha_sorteados (id_campanha, ordem);

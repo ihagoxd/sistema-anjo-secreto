@@ -226,7 +226,26 @@ function situacaoDoAnjo(lista) {
   return { ...base, titulo, frase: atras ? `Na frente por ${pouco(eu.porPessoa - atras.porPessoa)}` : 'Na liderança' };
 }
 
+/**
+ * Sorteio das equipes: embaralha todo mundo e divide em duas metades do mesmo tamanho (com número ímpar, a
+ * pessoa a mais cai numa equipe sorteada). A ordem da revelação é sorteada de novo, à parte, para ninguém
+ * adivinhar a equipe do próximo nome. sortear(n) devolve um inteiro de 0 a n-1 (crypto.randomInt).
+ * → [{ id, equipe: 'A' | 'B', ordem: 1..n }] na ordem da revelação
+ */
+function dividirEquipes(ids, sortear) {
+  const embaralhar = (lista) => {
+    const a = lista.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = sortear(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const todos = embaralhar([...new Set(ids)]);
+  const metade = Math.floor(todos.length / 2) + (todos.length % 2 && sortear(2) === 0 ? 1 : 0);
+  const equipe = new Map(todos.map((id, i) => [id, i < metade ? 'A' : 'B']));
+  return embaralhar(todos).map((id, i) => ({ id, equipe: equipe.get(id), ordem: i + 1 }));
+}
+
 module.exports = {
+  dividirEquipes,
   ITENS, NATAL, OUTROS, ITENS_DOACAO, REGRAS, DESCRICAO_PADRAO, KG_MAX,
   lerKg, formatarKg, lerItens, somaKg, itensInfo, itensTexto, diaISO, lerData, prazoPadrao, prazoInfo, rankear,
   situacaoDoAnjo,

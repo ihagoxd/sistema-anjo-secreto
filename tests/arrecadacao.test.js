@@ -4,7 +4,7 @@
 // Rodar com: npm test   (node --test)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto, rankear, situacaoDoAnjo } = require('../src/config/arrecadacao');
+const { lerKg, formatarKg, lerData, prazoPadrao, prazoInfo, lerItens, somaKg, itensTexto, rankear, situacaoDoAnjo, dividirEquipes } = require('../src/config/arrecadacao');
 
 test('lê o peso com vírgula, ponto ou com "kg" no fim', () => {
   assert.strictEqual(lerKg('2,5'), 2.5);
@@ -146,4 +146,22 @@ test('situacaoDoAnjo: quanto falta para subir, a vantagem de quem lidera e quem 
   assert.strictEqual(situacaoDoAnjo(rankear(equipes, null)), null);
   const empate = situacaoDoAnjo(rankear([{ setor: 'A', kg: 2, membros: 2 }, { setor: 'B', kg: 1, membros: 1 }], 'B'));
   assert.strictEqual(empate.frase, 'Empatado no 1º lugar');
+});
+
+test('sorteio das equipes: todo mundo uma vez, metades do mesmo tamanho e ordem 1..n', () => {
+  const crypto = require('crypto');
+  for (const n of [2, 3, 7, 40, 41]) {
+    for (let k = 0; k < 30; k++) {
+      const ids = Array.from({ length: n }, (_, i) => i + 10);
+      const r = dividirEquipes(ids, (m) => crypto.randomInt(m));
+      assert.strictEqual(r.length, n);
+      assert.deepStrictEqual(r.map((s) => s.id).sort((a, b) => a - b), ids);
+      assert.deepStrictEqual(r.map((s) => s.ordem), ids.map((_, i) => i + 1));
+      const a = r.filter((s) => s.equipe === 'A').length;
+      assert.ok(Math.abs(a - (n - a)) <= 1, `n=${n}: ${a} x ${n - a}`);
+      assert.ok(r.every((s) => s.equipe === 'A' || s.equipe === 'B'));
+    }
+  }
+  // id repetido conta uma vez só
+  assert.strictEqual(dividirEquipes([1, 1, 2], (m) => crypto.randomInt(m)).length, 2);
 });

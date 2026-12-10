@@ -5,7 +5,10 @@
  * equipe e todo mundo arrecada junto. Ao começar, cada equipe ganha um grupo no Direct. Cada pessoa
  * registra o que doou: a foto e o peso em kg (a foto também vai para o grupo da equipe). O ranking dos
  * anjos usa o kg por pessoa de cada setor; a administração confere os alimentos na entrega.
+ * Ou, no lugar dos anjos, o sorteio das equipes: todo mundo do sistema cai na Equipe A ou na Equipe B
+ * (campanhas.equipes_sorteadas_em preenchido), com a revelação animada nome a nome.
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const arrecadacaoModel = require('../models/arrecadacao.model');
@@ -16,12 +19,14 @@ const grupoService = require('./grupo.service');
 const conversaService = require('./conversa.service');
 const notificacaoService = require('./notificacao.service');
 const tempoReal = require('./tempoReal.service');
-const { ANJOS, JUNTAR, porChave, anjoDe, anjoInfo } = require('../config/setores');
-const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, rankear, situacaoDoAnjo, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
+const { ANJOS, EQUIPES_SORTEIO, JUNTAR, porChave, anjoDe, anjoInfo } = require('../config/setores');
+const { lerKg, formatarKg, prazoInfo, diaISO, lerItens, somaKg, itensTexto, rankear, situacaoDoAnjo, dividirEquipes, ITENS_DOACAO, KG_MAX } = require('../config/arrecadacao');
 const { UPLOAD_DIR, apagarUpload } = require('../config/upload');
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const primeiroNome = (nome) => String(nome || '').trim().split(/\s+/)[0] || 'Alguém';
+// Primeiro e último nome ("Maria Eduarda Souza" → "Maria Souza"), para os nomes do sorteio das equipes
+const doisNomes = (nome) => { const p = String(nome || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1]}` : (p[0] || 'Alguém'); };
 const ctxGrupo = (nome) => ({ tipo: 'g', escopo: 'g', titulo: nome, rotuloResposta: nome, grupo: true });
 
 // Quem está em cada anjo agora: Map anjo → [ids] (setores juntos somam)
@@ -56,8 +61,83 @@ async function previa() {
 }
 
 function boasVindas(info, membros) {
-  return `Este é o Anjo ${info.nome} na arrecadação de cestas básicas (${plural(membros, 'pessoa', 'pessoas')}). `
+  return `${info.sorteio ? 'Esta é a' : 'Este é o'} ${info.titulo} na arrecadação de cestas básicas (${plural(membros, 'pessoa', 'pessoas')}). `
     + 'Combinem aqui quem traz o quê. Quem doar registra a foto e os kg no painel, e a foto aparece aqui também.';
+}
+
+// Chave da equipe da pessoa na campanha: a sorteada ('A' / 'B') ou a do anjo do setor dela
+async function equipeDe(campanha, idUsuario, u) {
+  if (campanha && campanha.equipes_sorteadas_em) return arrecadacaoModel.equipeSorteada(campanha.id_campanha, idUsuario);
+  if (u === undefined) u = await usuarioModel.buscarPorId(idUsuario);
+  return u ? anjoDe(u.setor) : null;
+}
+
+// As duas equipes do sorteio prontas para virar grupos: [{ setor, membros, ids, nomeGrupo, boasVindas }]
+function equipesDoSorteio(sorteados) {
+  return EQUIPES_SORTEIO.map((info) => {
+    const ids = sorteados.filter((s) => s.equipe === info.chave).map((s) => s.id);
+    return { setor: info.chave, membros: ids.length, ids, nomeGrupo: nomeGrupo(info), boasVindas: boasVindas(info, ids.length) };
+  }).filter((e) => e.membros > 0);
+}
+
+const linkSorteio = (idCampanha) => `/participante/arrecadacao/sorteio/${idCampanha}`;
+
+/**
+ * Sorteio das equipes (Equipe A x Equipe B): todo mundo do sistema entra, sem olhar o setor. Com a campanha
+ * em andamento, os anjos viram as duas equipes na hora (grupos, doações e ranking); no rascunho, as equipes
+ * ficam guardadas para quando a campanha começar. Todo mundo é avisado para assistir à revelação.
+ * motivos: NAO_ENCONTRADA, TIPO, ENCERRADA, JA_SORTEADA, POUCAS_PESSOAS
+ */
+async function sortearEquipes(idCampanha, idAdmin) {
+  const c = await campanhaModel.buscarPorId(idCampanha);
+  if (!c) return { ok: false, motivo: 'NAO_ENCONTRADA' };
+  if (c.tipo !== 'ARRECADACAO') return { ok: false, motivo: 'TIPO' };
+  if (c.status === 'ENCERRADA') return { ok: false, motivo: 'ENCERRADA' };
+  if (c.equipes_sorteadas_em) return { ok: false, motivo: 'JA_SORTEADA' };
+  const ids = await arrecadacaoModel.participantes();
+  if (ids.length < 2) return { ok: false, motivo: 'POUCAS_PESSOAS' };
+
+  const sorteados = dividirEquipes(ids, (n) => crypto.randomInt(n));
+  const emAndamento = c.status === 'EM_ANDAMENTO';
+  const equipes = equipesDoSorteio(sorteados);
+  let r;
+  try {
+    r = await arrecadacaoModel.sortearEquipes(idCampanha, sorteados, emAndamento ? equipes : null, idAdmin,
+      'A arrecadação agora é por equipes sorteadas. Este grupo virou uma conversa comum: o da sua equipe já está no Direct.');
+  } catch (err) {
+    if (err.motivo) return { ok: false, motivo: err.motivo };
+    throw err;
+  }
+
+  // Avisos: o grupo antigo some, o da equipe aparece e todo mundo é chamado para ver a revelação
+  r.gruposAntigos.filter((g) => g.apagado).forEach((g) => g.membros.forEach((id) => tempoReal.publicar(id, 'grupo', { acao: 'saiu', id_grupo: g.id_grupo })));
+  if (emAndamento) {
+    for (const e of equipes) {
+      const idGrupo = await arrecadacaoModel.grupoDaEquipe(idCampanha, e.setor);
+      if (idGrupo) e.ids.forEach((id) => tempoReal.publicar(id, 'grupo', { acao: 'novo', id_grupo: idGrupo, nome: e.nomeGrupo }));
+    }
+  }
+  for (const s of sorteados) await notificacaoService.notificarCampanha(s.id, { link: linkSorteio(idCampanha), detalhe: 'equipes' });
+  if (emAndamento) tempoReal.publicarTodos('arrecadacao', { campanha: idCampanha });
+  return { ok: true, equipes, pessoas: sorteados.length, emAndamento };
+}
+
+/**
+ * A revelação do sorteio para uma pessoa: todo mundo na ordem em que os nomes aparecem, as duas equipes, a
+ * equipe dela e o grupo da equipe (com a campanha em andamento). null se a campanha não teve sorteio.
+ */
+async function revelacao(idCampanha, idUsuario) {
+  const c = await campanhaModel.buscarPorId(idCampanha);
+  if (!c || c.tipo !== 'ARRECADACAO' || !c.equipes_sorteadas_em) return null;
+  const lista = await arrecadacaoModel.sorteados(idCampanha);
+  const pessoas = lista.map((p) => ({
+    id: p.id_usuario, nome: p.nome, curto: doisNomes(p.nome), usuario: p.usuario, foto: p.foto_perfil || null,
+    equipe: p.equipe, ordem: p.ordem, eu: p.id_usuario === idUsuario,
+  }));
+  const equipes = EQUIPES_SORTEIO.map((info) => ({ ...info, pessoas: pessoas.filter((p) => p.equipe === info.chave) }));
+  const eu = pessoas.find((p) => p.eu);
+  const idGrupo = eu && c.status === 'EM_ANDAMENTO' ? await arrecadacaoModel.grupoDaEquipe(idCampanha, eu.equipe) : null;
+  return { campanha: c, pessoas, equipes, minha: eu ? anjoInfo(eu.equipe) : null, idGrupo };
 }
 
 /**
@@ -71,15 +151,17 @@ async function iniciar(idCampanha, idAdmin) {
   if (c.status !== 'RASCUNHO') return { ok: false, motivo: 'NAO_RASCUNHO' };
   if (await campanhaModel.buscarAtiva()) return { ok: false, motivo: 'JA_ATIVA' };
 
-  const p = await previa();
-  if (p.equipes.length < 2) return { ok: false, motivo: 'POUCAS_EQUIPES' };
-  const equipes = p.equipes.map((e) => ({
-    setor: e.setor,
-    membros: e.membros,
-    ids: p.ids.get(e.setor) || [],
-    nomeGrupo: nomeGrupo(e.info),
-    boasVindas: boasVindas(e.info, e.membros),
-  }));
+  const p = c.equipes_sorteadas_em ? null : await previa();
+  if (p && p.equipes.length < 2) return { ok: false, motivo: 'POUCAS_EQUIPES' };
+  const equipes = p
+    ? p.equipes.map((e) => ({
+      setor: e.setor,
+      membros: e.membros,
+      ids: p.ids.get(e.setor) || [],
+      nomeGrupo: nomeGrupo(e.info),
+      boasVindas: boasVindas(e.info, e.membros),
+    }))
+    : equipesDoSorteio((await arrecadacaoModel.sorteados(idCampanha)).map((s) => ({ id: s.id_usuario, equipe: s.equipe })));
   try {
     await arrecadacaoModel.iniciar(idCampanha, equipes, idAdmin);
   } catch (err) {
@@ -96,13 +178,13 @@ async function iniciar(idCampanha, idAdmin) {
       if (idGrupo) tempoReal.publicar(id, 'grupo', { acao: 'novo', id_grupo: idGrupo, nome: e.nomeGrupo });
     }
   }
-  return { ok: true, equipes, semSetor: p.semSetor };
+  return { ok: true, equipes, semSetor: p ? p.semSetor : 0 };
 }
 
 // Totais por setor (kg, doações, quem doou, kg por pessoa) e da campanha
 async function resumo(idCampanha) {
   const [linhas, t] = await Promise.all([arrecadacaoModel.resumoEquipes(idCampanha), arrecadacaoModel.totais(idCampanha)]);
-  const ordem = ANJOS.map((s) => s.chave);
+  const ordem = [...EQUIPES_SORTEIO, ...ANJOS].map((s) => s.chave);
   const equipes = linhas
     .map((e) => ({
       ...e,
@@ -116,8 +198,11 @@ async function resumo(idCampanha) {
 
 // Ranking dos anjos pelo kg por pessoa (a conta, pura e testada, fica em config/arrecadacao.js → rankear)
 async function ranking(idCampanha, idUsuario = null) {
-  const [r, u] = await Promise.all([resumo(idCampanha), idUsuario ? usuarioModel.buscarPorId(idUsuario) : null]);
-  return { equipes: rankear(r.equipes, u && anjoDe(u.setor)), kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
+  const [r, minha] = await Promise.all([
+    resumo(idCampanha),
+    idUsuario ? campanhaModel.buscarPorId(idCampanha).then((c) => equipeDe(c, idUsuario)) : null,
+  ]);
+  return { equipes: rankear(r.equipes, minha), kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
 }
 
 function enfeitar(d) {
@@ -180,8 +265,7 @@ async function doar(me, corpo, foto) {
   const peso = itens.length ? somaKg(itens) : lerKg(kg);
   if (!peso || peso > KG_MAX) return { ok: false, motivo: 'KG' };
   const obs = String(observacao || '').trim().replace(/\s+/g, ' ').slice(0, 160) || null;
-  const u = await usuarioModel.buscarPorId(me);
-  const anjo = u ? anjoDe(u.setor) : null;
+  const anjo = await equipeDe(c, me);
   const setor = anjo && (await arrecadacaoModel.buscarEquipe(c.id_campanha, anjo)) ? anjo : null;
 
   const nova = await arrecadacaoModel.inserirDoacao({ idCampanha: c.id_campanha, idUsuario: me, setor, kg: peso, foto, observacao: obs, itens });
@@ -225,7 +309,7 @@ async function sincronizarSetor(idUsuario, anterior, novo) {
   anterior = anjoDe(anterior); novo = anjoDe(novo); // Copa ↔ Recepção: o mesmo anjo, nada muda
   if ((anterior || null) === (novo || null)) return;
   const c = await campanhaModel.buscarAtiva();
-  if (!c || c.tipo !== 'ARRECADACAO') return;
+  if (!c || c.tipo !== 'ARRECADACAO' || c.equipes_sorteadas_em) return; // equipe sorteada não depende do setor
   const u = await usuarioModel.buscarPorId(idUsuario);
   const nome = primeiroNome(u && u.nome);
   if (anterior) {
@@ -263,8 +347,8 @@ async function avisarEquipe(idGrupo, texto) {
 // O que o participante vê no painel: a equipe dele, o grupo, as doações dele e as do escritório
 async function painelDe(campanha, idUsuario) {
   const id = campanha.id_campanha;
-  const u = await usuarioModel.buscarPorId(idUsuario);
-  const equipe = u && u.setor ? await arrecadacaoModel.buscarEquipe(id, anjoDe(u.setor)) : null;
+  const chave = await equipeDe(campanha, idUsuario);
+  const equipe = chave ? await arrecadacaoModel.buscarEquipe(id, chave) : null;
   const [minhas, recentes, t, rk] = await Promise.all([
     doacoes(id, { idUsuario, limite: 30 }),
     doacoes(id, { limite: 24 }),
@@ -274,6 +358,7 @@ async function painelDe(campanha, idUsuario) {
   const meuKg = minhas.reduce((s, d) => s + d.kg, 0);
   return {
     aberta: campanha.status === 'EM_ANDAMENTO',
+    sorteio: campanha.equipes_sorteadas_em ? linkSorteio(id) : null,
     setor: equipe ? anjoInfo(equipe.setor) : null,
     membros: equipe ? equipe.membros : 0,
     idGrupo: equipe ? equipe.id_grupo : null,
@@ -302,7 +387,7 @@ async function faixaDoAnjo(idUsuario) {
  */
 async function juntarAnjos() {
   const c = await campanhaModel.buscarAtiva();
-  if (!c || c.tipo !== 'ARRECADACAO') return [];
+  if (!c || c.tipo !== 'ARRECADACAO' || c.equipes_sorteadas_em) return [];
   const feitos = [];
   for (const [de, para] of Object.entries(JUNTAR)) {
     const info = anjoInfo(para);
@@ -320,4 +405,4 @@ async function juntarAnjos() {
   return feitos;
 }
 
-module.exports = { previa, iniciar, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos, faixaDoAnjo };
+module.exports = { previa, iniciar, sortearEquipes, revelacao, linkSorteio, resumo, ranking, doacoes, doar, apagarDoacao, sincronizarSetor, painelDe, juntarAnjos, faixaDoAnjo };

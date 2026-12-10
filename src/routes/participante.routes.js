@@ -41,6 +41,7 @@ function receberFotoDoacao(req, res, next) {
 router.post('/doacoes', receberFotoDoacao, conferirAssinaturas, verifyCsrfAposUpload, arrecadacaoCtrl.postDoar);
 router.post('/doacoes/:id_doacao([0-9]+)/apagar', arrecadacaoCtrl.postApagarDoacao);
 router.get('/arrecadacao/ranking', arrecadacaoCtrl.getRanking);
+router.get('/arrecadacao/sorteio/:id_campanha([0-9]+)', arrecadacaoCtrl.getSorteio);
 router.get('/protegido', ctrl.getProtegido);
 router.get('/preferencias', ctrl.getPreferencias);
 // Aba extra do tema ativo (ex.: Mês das Crianças → presentes que a pessoa quer ganhar)

@@ -119,7 +119,7 @@ async function getSorteio(req, res, next) {
       ...r,
       voltar: admin ? `/admin/campanhas/${r.campanha.id_campanha}` : '/participante#arrecadacao',
       // Só o que a animação precisa (sem e-mail nem nada além do nome e da foto)
-      roteiro: r.pessoas.map((p) => ({ id: p.id, c: p.curto, f: p.foto, e: p.equipe, eu: p.eu || undefined })),
+      roteiro: r.pessoas.map((p) => ({ id: p.id, c: p.curto, f: p.foto, e: p.equipe, eu: p.eu || undefined, d: p.doouTxt || undefined })),
     });
   } catch (err) { next(err); }
 }

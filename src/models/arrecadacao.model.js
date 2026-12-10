@@ -217,6 +217,12 @@ async function sorteados(idCampanha) {
   return res.rows;
 }
 
+// Quanto cada pessoa já doou na campanha: Map id_usuario → kg
+async function kgPorPessoa(idCampanha) {
+  const res = await db.query('SELECT id_usuario, SUM(kg)::float AS kg FROM campanha_doacoes WHERE id_campanha = $1 AND id_usuario IS NOT NULL GROUP BY id_usuario', [idCampanha]);
+  return new Map(res.rows.map((r) => [r.id_usuario, r.kg]));
+}
+
 // Equipes com o total de kg, quantas doações e quantas pessoas diferentes já doaram
 async function resumoEquipes(idCampanha) {
   const res = await db.query(
@@ -323,6 +329,7 @@ module.exports = {
   sortearEquipes,
   equipeSorteada,
   sorteados,
+  kgPorPessoa,
   iniciar,
   resumoEquipes,
   totais,

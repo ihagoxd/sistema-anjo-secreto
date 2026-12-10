@@ -117,9 +117,32 @@ async function sortearEquipes(idCampanha, idAdmin) {
       if (idGrupo) e.ids.forEach((id) => tempoReal.publicar(id, 'grupo', { acao: 'novo', id_grupo: idGrupo, nome: e.nomeGrupo }));
     }
   }
+  if (emAndamento) await levarDoacoesParaEquipes(idCampanha).catch((e) => { console.error('[arrecadacao] doações nos grupos novos:', e.message); });
   for (const s of sorteados) await notificacaoService.notificarCampanha(s.id, { link: linkSorteio(idCampanha), detalhe: 'equipes' });
   if (emAndamento) tempoReal.publicarTodos('arrecadacao', { campanha: idCampanha });
   return { ok: true, equipes, pessoas: sorteados.length, emAndamento };
+}
+
+/**
+ * Quem já tinha doado antes do sorteio fica registrado no grupo da equipe nova: um aviso e, em seguida, o card
+ * de cada doação (foto e kg) em nome de quem doou, na ordem em que foram feitas. A doação passa a apontar para
+ * o card novo (apagar a doação apaga o card do grupo da equipe).
+ */
+async function levarDoacoesParaEquipes(idCampanha) {
+  const todas = (await arrecadacaoModel.listarDoacoes(idCampanha, { limite: 2000 })).reverse();
+  for (const info of EQUIPES_SORTEIO) {
+    const daEquipe = todas.filter((d) => d.setor === info.chave && d.id_usuario && d.foto);
+    if (!daEquipe.length) continue;
+    const idGrupo = await arrecadacaoModel.grupoDaEquipe(idCampanha, info.chave);
+    if (!idGrupo) continue;
+    const kg = daEquipe.reduce((s, d) => s + d.kg, 0);
+    const pessoas = new Set(daEquipe.map((d) => d.id_usuario)).size;
+    await avisarEquipe(idGrupo, `${plural(pessoas, 'pessoa', 'pessoas')} da ${info.titulo} já ${pessoas === 1 ? 'doou' : 'doaram'} antes do sorteio: ${formatarKg(kg)}, que já contam para a equipe.`);
+    for (const d of daEquipe) {
+      await postarNoGrupo(d.id_usuario, idGrupo, d.foto, `Doei ${formatarKg(d.kg)} para as cestas`, d.id_doacao)
+        .catch((e) => { console.error('[arrecadacao] card da doação', d.id_doacao, e.message); });
+    }
+  }
 }
 
 /**
@@ -129,15 +152,16 @@ async function sortearEquipes(idCampanha, idAdmin) {
 async function revelacao(idCampanha, idUsuario) {
   const c = await campanhaModel.buscarPorId(idCampanha);
   if (!c || c.tipo !== 'ARRECADACAO' || !c.equipes_sorteadas_em) return null;
-  const lista = await arrecadacaoModel.sorteados(idCampanha);
+  const [lista, doado] = await Promise.all([arrecadacaoModel.sorteados(idCampanha), arrecadacaoModel.kgPorPessoa(idCampanha)]);
   const pessoas = lista.map((p) => ({
     id: p.id_usuario, nome: p.nome, curto: doisNomes(p.nome), usuario: p.usuario, foto: p.foto_perfil || null,
     equipe: p.equipe, ordem: p.ordem, eu: p.id_usuario === idUsuario,
+    doouTxt: doado.get(p.id_usuario) ? formatarKg(doado.get(p.id_usuario)) : null, // já doou (conta para a equipe)
   }));
   const equipes = EQUIPES_SORTEIO.map((info) => ({ ...info, pessoas: pessoas.filter((p) => p.equipe === info.chave) }));
   const eu = pessoas.find((p) => p.eu);
   const idGrupo = eu && c.status === 'EM_ANDAMENTO' ? await arrecadacaoModel.grupoDaEquipe(idCampanha, eu.equipe) : null;
-  return { campanha: c, pessoas, equipes, minha: eu ? anjoInfo(eu.equipe) : null, idGrupo };
+  return { campanha: c, pessoas, equipes, minha: eu ? anjoInfo(eu.equipe) : null, euDoei: eu ? eu.doouTxt : null, algumDoou: pessoas.some((p) => p.doouTxt), idGrupo };
 }
 
 /**

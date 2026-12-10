@@ -215,7 +215,7 @@ function situacaoDoAnjo(lista) {
   if (i < 0) return null;
   const eu = lista[i];
   const base = { posicao: eu.posicao, medalha: eu.medalha, podio: eu.podio, porPessoaTxt: eu.porPessoaTxt, kgTxt: eu.kgTxt, pessoasTxt: eu.pessoasTxt };
-  if (!eu.posicao) return { ...base, titulo: 'Ainda fora do ranking', frase: 'Registre a primeira doação do anjo' };
+  if (!eu.posicao) return { ...base, titulo: 'Ainda fora do ranking', frase: `Registre a primeira doação ${eu.info && eu.info.sorteio ? 'da equipe' : 'do anjo'}` };
   const titulo = `${eu.posicao}º lugar no ranking`;
   const pouco = (n) => (n < 0.005 ? 'muito pouco' : formatarKg(n) + ' por pessoa');
   const acima = lista.slice(0, i).filter((e) => e.posicao && e.posicao < eu.posicao).pop();

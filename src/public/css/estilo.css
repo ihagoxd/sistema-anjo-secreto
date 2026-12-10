@@ -5658,3 +5658,12 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
   .sq-av.batido, .sq-nome.batido, .sq-nome.conta, .sq-destino-pill, .sq-chip.chegou, .sq-time-n.bump, .sq-time.pulsa, .sq-fim, .sq-conf span { animation: none; }
 }
+/* Atalho para a revelação do sorteio das equipes (painel e admin) */
+.arr-sq-card { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ouro) 35%, transparent), var(--shadow-pop); }
+.arr-sq-card:hover { background: var(--hover); }
+.arr-sq-card-vs { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 18px; line-height: 1; }
+.arr-sq-card-vs b { font-size: 12px; font-weight: 900; font-style: italic; color: var(--ouro-forte); }
+.arr-sq-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.arr-sq-card-txt strong { font-size: 15px; }
+.arr-sq-card-txt small { font-size: 13px; color: var(--text-soft); }
+.arr-sq-card-seta { flex: none; color: var(--text-faint); }

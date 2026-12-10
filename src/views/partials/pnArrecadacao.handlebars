@@ -4,24 +4,32 @@
   <span class="pn-hero-ic" aria-hidden="true">{{#if arr.setor}}<span class="arr-hero-setor">{{arr.setor.emoji}}</span>{{else}}<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg>{{/if}}</span>
   <p class="pn-hero-sub">Arrecadação de cestas básicas</p>
   <h1 class="pn-hero-nome">{{#if arr.setor}}{{arr.setor.titulo}}{{else}}Todo mundo é anjo{{/if}}</h1>
-  <p class="pn-hero-dica">{{#if arr.setor}}{{arr.membros}} pessoa{{#unless (eq arr.membros 1)}}s{{/unless}} no seu anjo. {{#if arr.aberta}}Doou alimentos? Registre a foto e quantos kg são.{{else}}A campanha terminou. Obrigado por ajudar!{{/if}}{{else}}{{#if arr.aberta}}Você não está em nenhum setor: acompanhe o ranking de kg e, se quiser, doe também.{{else}}A campanha terminou. Obrigado por acompanhar!{{/if}}{{/if}}</p>
+  <p class="pn-hero-dica">{{#if arr.setor}}{{arr.membros}} pessoa{{#unless (eq arr.membros 1)}}s{{/unless}} {{#if arr.setor.sorteio}}na sua equipe{{else}}no seu anjo{{/if}}. {{#if arr.aberta}}Doou alimentos? Registre a foto e quantos kg são.{{else}}A campanha terminou. Obrigado por ajudar!{{/if}}{{else}}{{#if arr.aberta}}{{#if arr.sorteio}}Você entrou depois do sorteio das equipes: acompanhe{{else}}Você não está em nenhum setor: acompanhe{{/if}} o ranking de kg e, se quiser, doe também.{{else}}A campanha terminou. Obrigado por acompanhar!{{/if}}{{/if}}</p>
   <div class="pn-hero-botoes">
     {{#if arr.aberta}}<button type="button" class="pn-btn pn-btn-pri" data-abrir-modal="modal-doar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Registrar doação</button>{{/if}}
     {{#if arr.idGrupo}}<a class="pn-btn" href="/mensagens/g/{{arr.idGrupo}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Grupo</a>{{/if}}
   </div>
 </section>
 
+{{#if arr.sorteio}}
+  <a class="arr-sq-card" href="{{arr.sorteio}}">
+    <span class="arr-sq-card-vs" aria-hidden="true">🔴<b>x</b>🔵</span>
+    <span class="arr-sq-card-txt"><strong>Sorteio das equipes</strong><small>Assista e veja quem caiu em cada equipe</small></span>
+    <svg class="arr-sq-card-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+  </a>
+{{/if}}
+
 {{#if arr.prazo}}
   <section class="pn-sec">{{> arrecPrazo prazo=arr.prazo}}</section>
 {{/if}}
 
 <section class="pn-sec">
-  <div class="pn-sec-tit arr-rk-tit">Ranking dos anjos
+  <div class="pn-sec-tit arr-rk-tit">Ranking {{#if arr.sorteio}}das equipes{{else}}dos anjos{{/if}}
     <button type="button" class="arr-conta-btn" data-abrir-modal="modal-conta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Como é a conta?</button>
   </div>
   <div data-arr-ranking>{{> arrecRanking ranking=arr.ranking}}</div>
-  <p class="arr-rk-nota">Vale o kg por pessoa de cada anjo. Parcial, pelo que foi registrado aqui; os alimentos são conferidos na entrega.</p>
-  {{> arrecConta ranking=arr.ranking}}
+  <p class="arr-rk-nota">Vale o kg por pessoa de cada {{#if arr.sorteio}}equipe{{else}}anjo{{/if}}. Parcial, pelo que foi registrado aqui; os alimentos são conferidos na entrega.</p>
+  {{> arrecConta ranking=arr.ranking sorteio=arr.sorteio}}
 </section>
 
 <section class="pn-sec">
@@ -44,7 +52,7 @@
 
 <section class="pn-sec">
   <div class="pn-sec-tit">Como vai ser</div>
-  {{> arrecComoVai prazo=arr.prazo}}
+  {{> arrecComoVai prazo=arr.prazo sorteio=arr.sorteio}}
 </section>
 
 <section class="pn-sec">

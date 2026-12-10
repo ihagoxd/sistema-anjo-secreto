@@ -24,7 +24,35 @@
     <p class="adm-cp-desc" data-adm-cp-desc{{#unless campanha.descricao}} hidden{{/unless}}>{{campanha.descricao}}</p>
     {{#if prazo}}<div class="arr-prazo-adm">{{> arrecPrazo prazo=prazo}}</div>{{/if}}
 
+    {{! Sorteio das equipes: todo mundo do sistema na Equipe A ou na Equipe B, no lugar dos anjos por setor }}
+    {{#if campanha.equipes_sorteadas_em}}
+      <a class="arr-sq-card" href="/participante/arrecadacao/sorteio/{{campanha.id_campanha}}">
+        <span class="arr-sq-card-vs" aria-hidden="true">🔴<b>x</b>🔵</span>
+        <span class="arr-sq-card-txt"><strong>Equipes sorteadas</strong><small>Em {{formatarData campanha.equipes_sorteadas_em}}. Toque para assistir à revelação</small></span>
+        <svg class="arr-sq-card-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </a>
+    {{else}}{{#unless (eq campanha.status "ENCERRADA")}}
+      <div class="adm-camp arr-inicio">
+        <div class="arr-inicio-cab">
+          <strong>Sortear Equipe A x Equipe B</strong>
+          <small>Todo mundo do sistema entra, com ou sem setor, em duas equipes do mesmo tamanho.{{#if aberta}} Os anjos de agora viram as duas equipes: as doações já feitas passam a contar para a equipe de quem doou e cada equipe ganha o seu grupo no Direct.{{else}} As equipes ganham o grupo no Direct quando a campanha começar.{{/if}} Todo mundo é avisado para assistir à revelação, nome a nome.</small>
+        </div>
+        <form action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/sortear" method="POST"
+          data-confirmar="Sortear as equipes?" data-confirmar-sub="{{#if aberta}}Os anjos por setor deixam de valer: todo mundo cai na Equipe A ou na Equipe B. {{/if}}Não dá para sortear de novo." data-confirmar-ok="Sortear">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <button type="submit" class="btn btn-primario adm-camp-btn">Sortear as equipes</button>
+        </form>
+      </div>
+    {{/unless}}{{/if}}
+
     {{#if (eq campanha.status "RASCUNHO")}}
+      {{#if campanha.equipes_sorteadas_em}}
+        <form action="/admin/campanhas/{{campanha.id_campanha}}/arrecadacao/iniciar" method="POST"
+          data-confirmar="Começar a arrecadação?" data-confirmar-sub="Cada equipe sorteada ganha um grupo no Direct e todo mundo é avisado." data-confirmar-ok="Começar">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <button type="submit" class="btn btn-primario adm-camp-btn">Começar a arrecadação</button>
+        </form>
+      {{else}}
       {{#if previa.semSetor}}
         <a class="adm-at alerta adm-cp-alerta arr-alerta" href="/admin/setores">
           <span class="adm-at-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
@@ -50,9 +78,10 @@
           <a href="/admin/setores" class="btn btn-secundario adm-camp-btn">Definir setores</a>
         {{/if}}
       </div>
+      {{/if}}
     {{else}}
       <div class="pn-sec">
-        <div class="pn-sec-tit">Por setor</div>
+        <div class="pn-sec-tit">{{#if campanha.equipes_sorteadas_em}}Por equipe{{else}}Por setor{{/if}}</div>
         <div class="adm-camp arr-resumo-card">{{> arrecResumo resumo=resumo}}</div>
       </div>
 
@@ -71,7 +100,7 @@
 
     <div class="pn-sec">
       <div class="pn-sec-tit">Como vai ser</div>
-      {{> arrecComoVai prazo=prazo}}
+      {{> arrecComoVai prazo=prazo sorteio=campanha.equipes_sorteadas_em}}
     </div>
 
     <div class="pn-sec">

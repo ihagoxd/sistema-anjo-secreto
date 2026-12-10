@@ -37,7 +37,7 @@
         {{! Arrecadação de cestas: o grupo da minha equipe fixado no topo (no lugar do canal do Anjo) }}
         <div class="direct-secao secao-campanha">
           <span>Arrecadação de cestas</span>
-          <span class="secao-hint">seu anjo</span>
+          <span class="secao-hint">{{#if grupoEquipe.equipe.seu}}{{grupoEquipe.equipe.seu}}{{else}}seu anjo{{/if}}</span>
         </div>
         {{#with grupoEquipe}}{{> convGrupo}}{{/with}}
         <div class="direct-secao">Escritório</div>

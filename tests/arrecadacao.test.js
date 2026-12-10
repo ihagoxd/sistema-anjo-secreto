@@ -148,6 +148,26 @@ test('situacaoDoAnjo: quanto falta para subir, a vantagem de quem lidera e quem 
   assert.strictEqual(empate.frase, 'Empatado no 1º lugar');
 });
 
+test('rankear com total (Equipe A x Equipe B): vale o kg arrecadado, não a divisão', () => {
+  const equipes = [
+    { setor: 'A', kg: 10.5, membros: 21, doadores: 3 },
+    { setor: 'B', kg: 12, membros: 21, doadores: 1 },
+  ];
+  const r = rankear(equipes, 'A', { total: true });
+  assert.deepStrictEqual(r.map((e) => e.setor), ['B', 'A']);
+  assert.deepStrictEqual(r.map((e) => e.valorTxt), ['12 kg', '10,5 kg']);
+  assert.deepStrictEqual(r.map((e) => e.doadoresTxt), ['1 doou', '3 doaram']);
+  assert.ok(r.every((e) => e.porTotal));
+  assert.strictEqual(r[0].pct, 100);
+  const s = situacaoDoAnjo(r);
+  assert.strictEqual(s.titulo, '2º lugar no ranking');
+  assert.strictEqual(s.frase, 'Faltam 1,5 kg para o 1º lugar');
+  assert.strictEqual(s.valorTxt, '10,5 kg');
+  assert.strictEqual(situacaoDoAnjo(rankear(equipes, 'B', { total: true })).frase, 'Na frente por 1,5 kg');
+  // Sem total continua valendo a divisão (anjos por setor)
+  assert.strictEqual(rankear(equipes, 'A')[0].valorTxt, formatarKg(12 / 21));
+});
+
 test('sorteio das equipes: todo mundo uma vez, metades do mesmo tamanho e ordem 1..n', () => {
   const crypto = require('crypto');
   for (const n of [2, 3, 7, 40, 41]) {

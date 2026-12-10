@@ -1,8 +1,9 @@
-{{! Faixa fixa no topo do grupo do anjo (arrecadação): a posição no ranking, quanto falta para subir e os kg por
-    pessoa. Atualiza ao vivo quando alguém doa; tocar abre o ranking no painel. }}
+{{! Faixa fixa no topo do grupo do anjo/equipe (arrecadação): a posição no ranking, quanto falta para subir e os kg
+    que valem (por pessoa nos anjos, o total nas equipes sorteadas). Atualiza ao vivo quando alguém doa; tocar abre
+    o ranking no painel. }}
 <a class="dm-faixa-anjo{{#if podio}} {{podio}}{{/if}}" href="/participante#arrecadacao" data-faixa-anjo>
   <span class="dm-fa-pos{{#if medalha}} medalha{{/if}}" aria-hidden="true">{{#if medalha}}{{medalha}}{{else if posicao}}{{posicao}}º{{else}}🧺{{/if}}</span>
   <span class="dm-fa-txt"><strong>{{titulo}}</strong><small>{{frase}}</small></span>
-  <span class="dm-fa-kg">{{porPessoaTxt}}<small>por pessoa</small></span>
+  <span class="dm-fa-kg">{{valorTxt}}<small>{{#if porTotal}}arrecadados{{else}}por pessoa{{/if}}</small></span>
   <svg class="dm-fa-ir" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
 </a>

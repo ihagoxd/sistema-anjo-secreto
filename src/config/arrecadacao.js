@@ -175,29 +175,35 @@ function itensTexto(itens) {
   return itensInfo(itens).map((i) => i.curto + ' ' + i.kgTxt).join(' + ');
 }
 
-// ---------- Ranking justo: kg por pessoa de cada anjo ----------
+// ---------- Ranking: kg por pessoa de cada anjo, ou o total de cada equipe sorteada ----------
 const MEDALHAS = ['🥇', '🥈', '🥉'];
 const PODIO = ['ouro', 'prata', 'bronze'];
 
 /**
  * Ordena os anjos pelo kg POR PESSOA (total do anjo ÷ pessoas do setor), para setores grandes e pequenos
- * disputarem de igual para igual. equipes: [{ setor, kg, membros, ... }]; setorMeu marca o anjo de quem vê.
+ * disputarem de igual para igual. Com { total: true } (Equipe A x Equipe B, divididas certinho no sorteio) vale
+ * o kg arrecadado por cada equipe. equipes: [{ setor, kg, membros, ... }]; setorMeu marca o anjo de quem vê.
  * Empate no que aparece na tela (2 casas) divide a posição e a medalha; anjo sem doação fica sem posição.
  * Desempate na ordem: mais kg no total, depois a ordem que veio (a dos setores).
  */
-function rankear(equipes, setorMeu = null) {
-  const lista = (equipes || []).map((e) => ({ ...e, porPessoa: e.membros > 0 ? e.kg / e.membros : 0 }));
-  const max = lista.reduce((m, e) => Math.max(m, e.porPessoa), 0);
-  lista.sort((a, b) => b.porPessoa - a.porPessoa || b.kg - a.kg);
+function rankear(equipes, setorMeu = null, { total = false } = {}) {
+  const lista = (equipes || []).map((e) => {
+    const porPessoa = e.membros > 0 ? e.kg / e.membros : 0;
+    return { ...e, porPessoa, valor: total ? e.kg : porPessoa, porTotal: total };
+  });
+  const max = lista.reduce((m, e) => Math.max(m, e.valor), 0);
+  lista.sort((a, b) => b.valor - a.valor || b.kg - a.kg);
   let pos = 0; let anterior = null;
   lista.forEach((e, i) => {
-    const naTela = Math.round(e.porPessoa * 100);
+    const naTela = Math.round(e.valor * 100);
     if (e.kg > 0) {
       if (naTela !== anterior) { pos = i + 1; anterior = naTela; }
       e.posicao = pos;
     } else e.posicao = null;
-    e.pct = max && e.porPessoa > 0 ? Math.max(4, Math.round((e.porPessoa / max) * 100)) : 0;
+    e.pct = max && e.valor > 0 ? Math.max(4, Math.round((e.valor / max) * 100)) : 0;
     e.porPessoaTxt = formatarKg(e.porPessoa);
+    e.valorTxt = formatarKg(e.valor); // o número que vale no ranking (kg por pessoa ou o total da equipe)
+    e.doadoresTxt = `${e.doadores || 0} ${e.doadores === 1 ? 'doou' : 'doaram'}`;
     e.pessoasTxt = `${e.membros} ${e.membros === 1 ? 'pessoa' : 'pessoas'}`;
     e.minha = !!setorMeu && setorMeu === e.setor;
     e.medalha = MEDALHAS[e.posicao - 1] || null;
@@ -208,22 +214,23 @@ function rankear(equipes, setorMeu = null) {
 
 /**
  * Faixa do grupo do anjo: onde o MEU anjo está no ranking (lista já rankeada, com "minha") e uma frase curta:
- * quanto falta por pessoa para subir uma posição, ou a vantagem de quem lidera. null se não tenho anjo.
+ * quanto falta (por pessoa, ou em kg no total das equipes sorteadas) para subir uma posição, ou a vantagem de
+ * quem lidera. null se não tenho anjo.
  */
 function situacaoDoAnjo(lista) {
   const i = (lista || []).findIndex((e) => e.minha);
   if (i < 0) return null;
   const eu = lista[i];
-  const base = { posicao: eu.posicao, medalha: eu.medalha, podio: eu.podio, porPessoaTxt: eu.porPessoaTxt, kgTxt: eu.kgTxt, pessoasTxt: eu.pessoasTxt };
+  const base = { posicao: eu.posicao, medalha: eu.medalha, podio: eu.podio, porPessoaTxt: eu.porPessoaTxt, valorTxt: eu.valorTxt, porTotal: !!eu.porTotal, kgTxt: eu.kgTxt, pessoasTxt: eu.pessoasTxt };
   if (!eu.posicao) return { ...base, titulo: 'Ainda fora do ranking', frase: `Registre a primeira doação ${eu.info && eu.info.sorteio ? 'da equipe' : 'do anjo'}` };
   const titulo = `${eu.posicao}º lugar no ranking`;
-  const pouco = (n) => (n < 0.005 ? 'muito pouco' : formatarKg(n) + ' por pessoa');
+  const pouco = (n) => (n < 0.005 ? 'muito pouco' : formatarKg(n) + (eu.porTotal ? '' : ' por pessoa'));
   const acima = lista.slice(0, i).filter((e) => e.posicao && e.posicao < eu.posicao).pop();
-  if (acima) return { ...base, titulo, frase: `Faltam ${pouco(acima.porPessoa - eu.porPessoa)} para o ${acima.posicao}º lugar` };
+  if (acima) return { ...base, titulo, frase: `Faltam ${pouco(acima.valor - eu.valor)} para o ${acima.posicao}º lugar` };
   const empatados = lista.filter((e) => e.posicao === eu.posicao).length;
   if (empatados > 1) return { ...base, titulo, frase: `Empatado no ${eu.posicao}º lugar` };
   const atras = lista.find((e) => e.posicao && e.posicao > eu.posicao);
-  return { ...base, titulo, frase: atras ? `Na frente por ${pouco(eu.porPessoa - atras.porPessoa)}` : 'Na liderança' };
+  return { ...base, titulo, frase: atras ? `Na frente por ${pouco(eu.valor - atras.valor)}` : 'Na liderança' };
 }
 
 /**

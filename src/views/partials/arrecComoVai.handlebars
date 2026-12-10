@@ -1,5 +1,5 @@
 {{! "Como vai ser" da arrecadação de cestas, passo a passo com ícone e número: equipes por setor, a cesta completa
-    até o prazo, registrar foto + kg (vira post e vai para o grupo), o ranking ao vivo (kg por pessoa), a entrega
+    até o prazo, registrar foto + kg (vira post e vai para o grupo), o ranking ao vivo (kg por pessoa nos anjos, o total nas equipes), a entrega
     na administração e a premiação (em dourado). Aparece ao criar a campanha (admin), no painel e na tela da campanha.
     sorteio: a campanha tem Equipe A x Equipe B sorteadas no lugar dos anjos por setor. }}
 <ol class="arr-como">
@@ -17,11 +17,11 @@
   </li>
   <li>
     <span class="arr-como-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-    <span class="arr-como-txt"><strong>Ranking ao vivo e justo</strong><small>{{#if sorteio}}Vale o kg por pessoa de cada equipe (total ÷ pessoas da equipe), justo mesmo quando uma equipe tem uma pessoa a mais.{{else}}Vale o kg por pessoa de cada anjo (total ÷ pessoas do setor), para setores grandes e pequenos disputarem de igual para igual.{{/if}}</small></span>
+    <span class="arr-como-txt"><strong>Ranking ao vivo e justo</strong><small>{{#if sorteio}}As duas equipes foram divididas certinho, com o mesmo número de pessoas: vence a que arrecadar mais kg.{{else}}Vale o kg por pessoa de cada anjo (total ÷ pessoas do setor), para setores grandes e pequenos disputarem de igual para igual.{{/if}}</small></span>
   </li>
   <li>
     <span class="arr-como-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><path d="M5 7h14"/><path d="M5 7 2 14a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/><line x1="8" y1="21" x2="16" y2="21"/></svg></span>
-    <span class="arr-como-txt"><strong>Entregue na administração</strong><small>Os alimentos são conferidos lá, na entrega, e o resultado final sai da mesma conta: kg por pessoa de cada {{#if sorteio}}equipe{{else}}anjo{{/if}}.</small></span>
+    <span class="arr-como-txt"><strong>Entregue na administração</strong><small>Os alimentos são conferidos lá, na entrega, e o resultado final sai da mesma conta: {{#if sorteio}}o total de kg de cada equipe{{else}}kg por pessoa de cada anjo{{/if}}.</small></span>
   </li>
   <li class="arr-como-premio">
     <span class="arr-como-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>

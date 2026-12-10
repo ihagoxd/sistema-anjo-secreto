@@ -220,13 +220,13 @@ async function resumo(idCampanha) {
   return { equipes, ...t, kgTxt: formatarKg(t.kg), kgSemSetorTxt: formatarKg(t.kg_sem_setor) };
 }
 
-// Ranking dos anjos pelo kg por pessoa (a conta, pura e testada, fica em config/arrecadacao.js → rankear)
+// Ranking: anjos pelo kg por pessoa; Equipe A x Equipe B (sorteadas do mesmo tamanho) pelo kg arrecadado
+// (a conta, pura e testada, fica em config/arrecadacao.js → rankear)
 async function ranking(idCampanha, idUsuario = null) {
-  const [r, minha] = await Promise.all([
-    resumo(idCampanha),
-    idUsuario ? campanhaModel.buscarPorId(idCampanha).then((c) => equipeDe(c, idUsuario)) : null,
-  ]);
-  return { equipes: rankear(r.equipes, minha), kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
+  const [r, c] = await Promise.all([resumo(idCampanha), campanhaModel.buscarPorId(idCampanha)]);
+  const minha = idUsuario && c ? await equipeDe(c, idUsuario) : null;
+  const total = !!(c && c.equipes_sorteadas_em);
+  return { equipes: rankear(r.equipes, minha, { total }), total, kgTxt: r.kgTxt, kg_sem_setor: r.kg_sem_setor, kgSemSetorTxt: r.kgSemSetorTxt };
 }
 
 function enfeitar(d) {

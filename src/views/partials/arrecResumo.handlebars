@@ -10,7 +10,7 @@
     {{#each resumo.equipes}}
       <div class="arr-rs">
         <span class="arr-eq-ic" aria-hidden="true">{{{this.info.icone}}}</span>
-        <span class="arr-rs-txt"><strong>{{this.info.sigla}}</strong><small>{{this.doadores}} de {{this.membros}} doaram · {{this.porPessoaTxt}} por pessoa</small></span>
+        <span class="arr-rs-txt"><strong>{{this.info.sigla}}</strong><small>{{this.doadores}} de {{this.membros}} doaram{{#unless this.info.sorteio}} · {{this.porPessoaTxt}} por pessoa{{/unless}}</small></span>
         <span class="arr-rs-kg">{{this.kgTxt}}</span>
       </div>
     {{/each}}

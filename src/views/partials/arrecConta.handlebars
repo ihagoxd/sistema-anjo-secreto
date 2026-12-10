@@ -1,6 +1,6 @@
 {{! "Como é a conta?" do ranking dos anjos: por que vale o kg por pessoa, a fórmula, um exemplo com setor grande
     e pequeno, a conta do seu anjo agora e as regras. Folha (bottom sheet) aberta pelo botão do título do ranking.
-    sorteio: o mesmo para a Equipe A x Equipe B (sorteadas no lugar dos anjos por setor). }}
+    sorteio: Equipe A x Equipe B, do mesmo tamanho, onde vale o kg arrecadado (a soma das doações da equipe). }}
 <div class="modal sheet-share" id="modal-conta" hidden aria-hidden="true">
   <div class="modal-card share-card comp-mais-card arr-conta-card">
     <div class="sheet-cab sempre">
@@ -9,22 +9,28 @@
       <button type="button" class="sheet-x" data-fechar-modal="modal-conta" aria-label="Fechar">&times;</button>
     </div>
     <div class="arr-conta">
-      {{#if sorteio}}<p class="arr-conta-intro">As equipes podem ter números diferentes de pessoas (com número ímpar, uma fica com uma a mais). Para ser justo, o ranking não olha só o total: olha <strong>quantos kg a equipe doou por pessoa</strong>.</p>{{else}}<p class="arr-conta-intro">Cada anjo tem um número diferente de pessoas. Para ser justo com setores grandes e pequenos, o ranking não olha só o total: olha <strong>quantos kg o anjo doou por pessoa</strong>.</p>{{/if}}
+      {{#if sorteio}}<p class="arr-conta-intro">As duas equipes foram divididas certinho, com o mesmo número de pessoas. Por isso vale o total: <strong>vence a equipe que arrecadar mais kg</strong>.</p>{{else}}<p class="arr-conta-intro">Cada anjo tem um número diferente de pessoas. Para ser justo com setores grandes e pequenos, o ranking não olha só o total: olha <strong>quantos kg o anjo doou por pessoa</strong>.</p>{{/if}}
 
       <div class="arr-conta-formula">
-        <span class="arr-conta-termo"><span aria-hidden="true">🧺</span>{{#if sorteio}}<b>kg da equipe</b><small>tudo que a equipe doou</small>{{else}}<b>kg do anjo</b><small>tudo que o setor doou</small>{{/if}}</span>
+        {{#if sorteio}}
+        <span class="arr-conta-termo"><span aria-hidden="true">🧺</span><b>doações</b><small>de toda a equipe, somadas</small></span>
+        <span class="arr-conta-op" aria-hidden="true">=</span>
+        <span class="arr-conta-termo arr-conta-res"><span aria-hidden="true">🏆</span><b>kg da equipe</b><small>vale no ranking</small></span>
+        {{else}}
+        <span class="arr-conta-termo"><span aria-hidden="true">🧺</span><b>kg do anjo</b><small>tudo que o setor doou</small></span>
         <span class="arr-conta-op" aria-hidden="true">÷</span>
-        <span class="arr-conta-termo"><span aria-hidden="true">👥</span><b>pessoas</b><small>{{#if sorteio}}da equipe{{else}}do setor{{/if}}</small></span>
+        <span class="arr-conta-termo"><span aria-hidden="true">👥</span><b>pessoas</b><small>do setor</small></span>
         <span class="arr-conta-op" aria-hidden="true">=</span>
         <span class="arr-conta-termo arr-conta-res"><span aria-hidden="true">🏆</span><b>kg por pessoa</b><small>vale no ranking</small></span>
+        {{/if}}
       </div>
 
       <div class="arr-conta-sub">Exemplo</div>
       <div class="arr-conta-ex">
         {{#if sorteio}}
-        <div class="arr-conta-ex-linha"><span>Equipe de <b>16 pessoas</b> doou <b>32 kg</b></span><strong>32 ÷ 16 = 2 kg</strong></div>
-        <div class="arr-conta-ex-linha ganha"><span>Equipe de <b>15 pessoas</b> doou <b>31,5 kg</b></span><strong>31,5 ÷ 15 = 2,1 kg 🥇</strong></div>
-        <p>A equipe menor doou menos no total, mas fica na frente: cada pessoa dela doou mais.</p>
+        <div class="arr-conta-ex-linha"><span>Equipe A registrou <b>3 + 5 + 2,5 kg</b></span><strong>10,5 kg</strong></div>
+        <div class="arr-conta-ex-linha ganha"><span>Equipe B registrou <b>4 + 8 kg</b></span><strong>12 kg 🥇</strong></div>
+        <p>Vale a soma de tudo que a equipe registrou: ganha quem juntar mais kg.</p>
         {{else}}
         <div class="arr-conta-ex-linha"><span>Setor de <b>10 pessoas</b> doou <b>20 kg</b></span><strong>20 ÷ 10 = 2 kg</strong></div>
         <div class="arr-conta-ex-linha ganha"><span>Setor de <b>2 pessoas</b> doou <b>6 kg</b></span><strong>6 ÷ 2 = 3 kg 🥇</strong></div>
@@ -36,14 +42,14 @@
         <div class="arr-conta-sub">{{#if ../sorteio}}A sua equipe agora{{else}}O seu anjo agora{{/if}}</div>
         <div class="arr-conta-meu">
           <span class="arr-eq-ic arr-rk-emoji" aria-hidden="true">{{this.info.emoji}}</span>
-          <span class="arr-conta-meu-txt"><strong>{{this.info.nome}}</strong><small>{{this.kgTxt}} ÷ {{this.pessoasTxt}} = <b>{{this.porPessoaTxt}} por pessoa</b></small></span>
+          <span class="arr-conta-meu-txt"><strong>{{this.info.nome}}</strong><small>{{#if this.porTotal}}{{this.pessoasTxt}} · {{this.doadoresTxt}} · <b>{{this.kgTxt}} arrecadados</b>{{else}}{{this.kgTxt}} ÷ {{this.pessoasTxt}} = <b>{{this.porPessoaTxt}} por pessoa</b>{{/if}}</small></span>
           <span class="arr-conta-meu-pos">{{#if this.medalha}}{{this.medalha}}{{else if this.posicao}}{{this.posicao}}º{{else}}–{{/if}}</span>
         </div>
       {{/if}}{{/each}}
 
       <ul class="arr-conta-regras">
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>{{#if sorteio}}Quanto mais gente da equipe doar, mais ela sobe.{{else}}Quanto mais gente do setor doar, mais o anjo sobe.{{/if}}</span></li>
-        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Empate no kg por pessoa divide a posição (e a medalha).</span></li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>{{#if sorteio}}Empate no total divide a posição (e a medalha).{{else}}Empate no kg por pessoa divide a posição (e a medalha).{{/if}}</span></li>
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>{{#if sorteio}}Quem entrou depois do sorteio também pode doar: entra no total da arrecadação, fora do ranking.{{else}}Quem não tem setor também pode doar: entra no total da arrecadação, fora do ranking.{{/if}}</span></li>
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>O ranking é parcial, pelo que foi registrado aqui. Os alimentos são conferidos na entrega, na administração.</span></li>
       </ul>

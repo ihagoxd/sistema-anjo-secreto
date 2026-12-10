@@ -9714,8 +9714,10 @@
     function cor(e) { return getComputedStyle(raiz).getPropertyValue('--sq-' + e).trim() || '#e0a92e'; }
 
     // ---- Som: tique da roleta, plim ao parar, acorde de cada equipe, sopro do voo, moedinha da cesta e fanfarra ----
+    // O sorteio começa sozinho, antes de qualquer toque: o navegador deixa o áudio travado até a pessoa tocar
+    // na tela. Enquanto estiver travado, os sons são pulados (senão tocariam todos juntos ao destravar).
     var Som = (function () {
-      var ctx = null, saida = null, ligado = true;
+      var ctx = null, saida = null, ligado = true, liberado = false, aoMudar = null;
       try { ligado = localStorage.getItem('sqSom') !== '0'; } catch (e) { /* sem storage: fica ligado */ }
       function pronto() {
         if (!ligado) return null;
@@ -9726,12 +9728,14 @@
           var comp = ctx.createDynamicsCompressor();
           saida = ctx.createGain(); saida.gain.value = 0.6;
           saida.connect(comp); comp.connect(ctx.destination);
+          ctx.onstatechange = function () { if (aoMudar) aoMudar(); };
         }
-        if (ctx.state === 'suspended') ctx.resume();
+        if (ctx.state === 'suspended') { var r = ctx.resume(); if (r && r.catch) r.catch(function () { /* travado até o toque */ }); }
         return ctx;
       }
+      function solto(c) { return c.state === 'running' || liberado; }
       function nota(f, quando, dur, tipo, vol, ateF) {
-        var c = pronto(); if (!c) return;
+        var c = pronto(); if (!c || !solto(c)) return;
         var t0 = c.currentTime + (quando || 0);
         var o = c.createOscillator(), g = c.createGain();
         o.type = tipo || 'sine';
@@ -9744,7 +9748,7 @@
         o.start(t0); o.stop(t0 + dur + 0.05);
       }
       function sopro(dur, vol) {
-        var c = pronto(); if (!c) return;
+        var c = pronto(); if (!c || !solto(c)) return;
         var t0 = c.currentTime;
         var buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
         for (var k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
@@ -9760,6 +9764,11 @@
         ligado: function () { return ligado; },
         alternar: function () { ligado = !ligado; try { localStorage.setItem('sqSom', ligado ? '1' : '0'); } catch (e) { /* ok */ } if (ligado) pronto(); return ligado; },
         acordar: pronto,
+        // Toque ou tecla: agora o navegador deixa tocar
+        liberar: function () { liberado = true; pronto(); },
+        // Som ligado, mas o navegador ainda não deixou tocar (falta um toque na tela)
+        travado: function () { return ligado && !!ctx && ctx.state !== 'running' && !liberado; },
+        aoMudar: function (fn) { aoMudar = fn; },
         tique: function () { nota(1400 + Math.random() * 600, 0, 0.03, 'square', 0.03); },
         conta: function (ja) { nota(ja ? 988 : 660, 0, ja ? 0.45 : 0.22, 'triangle', 0.24); },
         plim: function () { nota(1318.5, 0, 0.5, 'sine', 0.18); nota(1975.5, 0.02, 0.35, 'sine', 0.06); },
@@ -9777,12 +9786,24 @@
         }
       };
     })();
+    var dica = raiz.querySelector('[data-sq-som-dica]'), destravouEm = 0;
     function pintarSom() {
       var on = Som.ligado();
-      btnSom.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btnSom.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+      if (btnSom) {
+        btnSom.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btnSom.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+      }
+      if (dica) dica.hidden = !Som.travado();
     }
-    if (btnSom) pintarSom();
+    pintarSom();
+    Som.aoMudar(pintarSom);
+    // O primeiro toque (ou tecla) em qualquer lugar destrava o som
+    ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, function () {
+        if (dica && !dica.hidden) destravouEm = Date.now();
+        Som.liberar(); pintarSom();
+      }, { capture: true, passive: true });
+    });
 
     function depois(ms, fn) { var s = sessao; timers.push(setTimeout(function () { if (s === sessao) fn(); }, ms)); }
     function limpar() {
@@ -9850,7 +9871,7 @@
 
     function comecar() {
       zerar();
-      Som.acordar();
+      Som.acordar(); setTimeout(pintarSom, 400);
       acoes.hidden = true; pular.hidden = false;
       window.scrollTo(0, 0);
       label.textContent = 'Valendo!';
@@ -9969,9 +9990,23 @@
 
     zerar();
     raiz.addEventListener('click', function (e) {
-      if (e.target.closest('[data-sq-som]')) { Som.alternar(); pintarSom(); return; }
+      if (e.target.closest('[data-sq-som-dica]')) return; // o toque já destravou o som
+      if (e.target.closest('[data-sq-som]')) {
+        if (Date.now() - destravouEm < 1500) return; // tocou no som para ouvir, não para desligar
+        Som.alternar(); pintarSom(); return;
+      }
       if (e.target.closest('[data-sq-comecar]') || e.target.closest('[data-sq-denovo]')) comecar();
       else if (e.target.closest('[data-sq-pular]') || e.target.closest('[data-sq-ver]')) terminar();
     });
+
+    // Entrou, começou: o sorteio roda sozinho (se a aba abriu em segundo plano, espera ela aparecer)
+    function autoIniciar() { acoes.hidden = true; pular.hidden = false; depois(700, comecar); }
+    if (document.hidden) {
+      document.addEventListener('visibilitychange', function vis() {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', vis);
+        autoIniciar();
+      });
+    } else autoIniciar();
   })();
 })();

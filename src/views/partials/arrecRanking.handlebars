@@ -6,7 +6,7 @@
       <span class="arr-rk-pos{{#if this.medalha}} medalha{{/if}}">{{#if this.medalha}}{{this.medalha}}{{else if this.posicao}}{{this.posicao}}º{{else}}–{{/if}}</span>
       <span class="arr-eq-ic arr-rk-emoji" aria-hidden="true">{{this.info.emoji}}</span>
       <span class="arr-rk-txt">
-        <strong>{{this.info.nome}}{{#if this.minha}}<em>seu anjo</em>{{/if}}</strong>
+        <strong>{{this.info.nome}}{{#if this.minha}}<em>{{this.info.seu}}</em>{{/if}}</strong>
         <small>{{this.kgTxt}} ÷ {{this.pessoasTxt}}</small>
         <span class="arr-rk-barra" aria-hidden="true"><i style="width:{{this.pct}}%"></i></span>
       </span>

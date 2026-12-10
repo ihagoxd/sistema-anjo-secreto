@@ -41,15 +41,18 @@ function chaveValida(valor) {
 // setor → setor do anjo em que ele entra (a Copa e a Recepção têm pouca gente: viram um anjo só)
 const JUNTAR = { COPA: 'RECEP' };
 
+// Rótulos prontos para as telas: "Anjo Jurídico" (titulo), "Anjo JUD" (curto) e "seu anjo"
+const comRotulos = (a) => ({ ...a, titulo: `Anjo ${a.nome}`, curto: `Anjo ${a.sigla}`, seu: 'seu anjo' });
+
 const ANJOS = SETORES.filter((s) => !JUNTAR[s.chave]).map((s) => {
   const todos = [s, ...SETORES.filter((o) => JUNTAR[o.chave] === s.chave)];
-  if (todos.length === 1) return { ...s, setores: [s.chave] };
-  return {
+  if (todos.length === 1) return comRotulos({ ...s, setores: [s.chave] });
+  return comRotulos({
     ...s,
     sigla: todos.map((o) => o.sigla).join(' e '),
     nome: todos.map((o) => o.nome).join(' e '),
     setores: todos.map((o) => o.chave),
-  };
+  });
 });
 const ANJO_POR_CHAVE = Object.fromEntries(ANJOS.map((a) => [a.chave, a]));
 
@@ -59,9 +62,25 @@ function anjoDe(setor) {
   return s ? (JUNTAR[s.chave] || s.chave) : null;
 }
 
-// Nome, sigla, emoji e ícone do anjo ("Recepção e Copa"); chave antiga de setor cai no próprio setor
+// ---------- Equipes por sorteio: Equipe A x Equipe B, todo mundo entra sem olhar o setor ----------
+const bolinha = (cor) => `<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="${cor}"/></svg>`;
+const EQUIPES_SORTEIO = [
+  { chave: 'A', cor: '#e5484d', emoji: '🔴' },
+  { chave: 'B', cor: '#3e7bfa', emoji: '🔵' },
+].map((e) => {
+  const nome = `Equipe ${e.chave}`;
+  return { ...e, letra: e.chave, sigla: nome, nome, titulo: nome, curto: nome, seu: 'sua equipe', sorteio: true, icone: bolinha(e.cor) };
+});
+const EQUIPE_POR_CHAVE = Object.fromEntries(EQUIPES_SORTEIO.map((e) => [e.chave, e]));
+
+// Nome, sigla, emoji e ícone do anjo ("Recepção e Copa") ou da equipe sorteada ("Equipe A");
+// chave antiga de setor cai no próprio setor
 function anjoInfo(chave) {
-  return ANJO_POR_CHAVE[String(chave || '').toUpperCase()] || porChave(chave);
+  const k = String(chave || '').toUpperCase();
+  if (EQUIPE_POR_CHAVE[k]) return EQUIPE_POR_CHAVE[k];
+  if (ANJO_POR_CHAVE[k]) return ANJO_POR_CHAVE[k];
+  const s = porChave(k);
+  return s ? comRotulos(s) : null;
 }
 
-module.exports = { SETORES, porChave, chaveValida, JUNTAR, ANJOS, anjoDe, anjoInfo };
+module.exports = { SETORES, porChave, chaveValida, JUNTAR, ANJOS, EQUIPES_SORTEIO, anjoDe, anjoInfo };

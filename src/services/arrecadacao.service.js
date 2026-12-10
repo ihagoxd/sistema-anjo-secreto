@@ -40,7 +40,7 @@ async function recontar(idCampanha) {
   await arrecadacaoModel.definirMembros(idCampanha, new Map([...porAnjo].map(([a, ids]) => [a, ids.length])));
 }
 
-const nomeGrupo = (info) => `Anjo ${info.sigla} · Cestas básicas`;
+const nomeGrupo = (info) => `${info.curto} · Cestas básicas`;
 
 // Anjos como estão agora (antes de começar): pessoas por anjo e quem está sem setor
 async function previa() {

@@ -3,7 +3,7 @@
 <section class="pn-hero arr-hero" id="arrecadacao">
   <span class="pn-hero-ic" aria-hidden="true">{{#if arr.setor}}<span class="arr-hero-setor">{{arr.setor.emoji}}</span>{{else}}<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 10H5z"/><path d="M8 10 11 4"/><path d="M16 10 13 4"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg>{{/if}}</span>
   <p class="pn-hero-sub">Arrecadação de cestas básicas</p>
-  <h1 class="pn-hero-nome">{{#if arr.setor}}Anjo {{arr.setor.nome}}{{else}}Todo mundo é anjo{{/if}}</h1>
+  <h1 class="pn-hero-nome">{{#if arr.setor}}{{arr.setor.titulo}}{{else}}Todo mundo é anjo{{/if}}</h1>
   <p class="pn-hero-dica">{{#if arr.setor}}{{arr.membros}} pessoa{{#unless (eq arr.membros 1)}}s{{/unless}} no seu anjo. {{#if arr.aberta}}Doou alimentos? Registre a foto e quantos kg são.{{else}}A campanha terminou. Obrigado por ajudar!{{/if}}{{else}}{{#if arr.aberta}}Você não está em nenhum setor: acompanhe o ranking de kg e, se quiser, doe também.{{else}}A campanha terminou. Obrigado por acompanhar!{{/if}}{{/if}}</p>
   <div class="pn-hero-botoes">
     {{#if arr.aberta}}<button type="button" class="pn-btn pn-btn-pri" data-abrir-modal="modal-doar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Registrar doação</button>{{/if}}

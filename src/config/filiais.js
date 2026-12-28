@@ -15,8 +15,13 @@ const FILIAIS = [
   { chave: 'BALSAS', nome: 'Balsas', uf: 'MA', estado: 'Maranhão' },
   { chave: 'CAROLINA', nome: 'Carolina', uf: 'MA', estado: 'Maranhão' },
   { chave: 'ESTREITO', nome: 'Estreito', uf: 'MA', estado: 'Maranhão' },
-  { chave: 'BAIXA_GRANDE', nome: 'Baixa Grande do Ribeiro', uf: 'PI', estado: 'Piauí' },
+  { chave: 'BAIXA_GRANDE', nome: 'Baixa Grande do Ribeiro', uf: 'PI', estado: 'Piauí',
+    // Única bandeira com licença que pede crédito (CC BY-SA 4.0): aparece na tela "De qual filial você é?"
+    credito: 'Bandeira de Baixa Grande do Ribeiro: Janir Gomes da Silva, CC BY-SA 4.0, via Wikimedia Commons' },
 ];
+
+// Bandeira de cada cidade (Wikimedia Commons, reduzidas para PNG de 72 px de altura em /img/filiais)
+FILIAIS.forEach((f) => { f.bandeira = '/img/filiais/' + f.chave.toLowerCase() + '.png'; });
 
 const PADRAO = 'ARAGUAINA';
 // Menos que isso, a filial não tem sorteio (com 2 pessoas um saberia na hora quem é o anjo do outro)

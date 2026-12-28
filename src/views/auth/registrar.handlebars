@@ -35,16 +35,18 @@
   <div class="campo">
     <label for="filial">Filial</label>
     <div class="auth-input">
-      <svg class="auth-input-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-      <select id="filial" name="filial" required>
+      <svg class="auth-input-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-filial-ic><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <img class="auth-input-ic fil-bandeira auth-fil-bandeira" alt="" hidden data-filial-bandeira>
+      <select id="filial" data-filial-sel name="filial" required>
         <option value=""{{#unless filial}} selected{{/unless}} disabled>Em qual cidade você trabalha?</option>
         {{#each (filiaisPorEstado)}}
           <optgroup label="{{this.estado}}">
-            {{#each this.filiais}}<option value="{{this.chave}}"{{#if (eq this.chave @root.filial)}} selected{{/if}}>{{this.nome}} · {{this.uf}}</option>{{/each}}
+            {{#each this.filiais}}<option value="{{this.chave}}" data-bandeira="{{this.bandeira}}"{{#if (eq this.chave @root.filial)}} selected{{/if}}>{{this.nome}} · {{this.uf}}</option>{{/each}}
           </optgroup>
         {{/each}}
       </select>
     </div>
+    <p class="fil-credito auth-fil-credito" data-filial-credito hidden>{{#each (filiaisPorEstado)}}{{#each this.filiais}}{{#if this.credito}}{{this.credito}}{{/if}}{{/each}}{{/each}}</p>
   </div>
 
   {{> authSenha id="senha" rotulo="Senha" auto="new-password" regra=true}}

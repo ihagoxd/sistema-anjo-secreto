@@ -9741,6 +9741,20 @@
       }, 320);
     });
 
+    // Cadastro: ao escolher a filial, a bandeira da cidade aparece no lugar do alfinete do campo
+    var filSel = form.querySelector('[data-filial-sel]');
+    if (filSel) {
+      var filImg = form.querySelector('[data-filial-bandeira]'), filPino = form.querySelector('[data-filial-ic]'), filCred = form.querySelector('[data-filial-credito]');
+      var trocarBandeira = function () {
+        var op = filSel.options[filSel.selectedIndex], b = op && op.getAttribute('data-bandeira');
+        filImg.hidden = !b; filPino.style.display = b ? 'none' : '';
+        if (b) filImg.src = b;
+        if (filCred) filCred.hidden = filSel.value !== 'BAIXA_GRANDE';
+      };
+      filSel.addEventListener('change', trocarBandeira);
+      trocarBandeira();
+    }
+
     // Envio sem recarregar
     var erroBox = tela.querySelector('[data-auth-erro]');
     var btn = form.querySelector('[data-auth-enviar]');

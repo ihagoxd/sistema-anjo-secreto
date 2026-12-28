@@ -5779,3 +5779,15 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .fil-escolha .adm-setor-txt strong { white-space: normal; line-height: 1.2; }
 .fil-escolha-btn { margin-top: 14px; }
 .fil-pendente { color: var(--st-amarelo, #d29922); font-weight: 600; }
+/* Bandeira da cidade (filial): altura do texto, largura natural, cantinho arredondado e um fio para não sumir no fundo */
+.fil-bandeira { display: inline-block; height: 1em; width: auto; max-width: 1.8em; border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); vertical-align: -0.12em; flex-shrink: 0; }
+/* Onde antes ia o círculo dourado do ícone, a bandeira fica sozinha (retangular, sem o fundo) */
+.adm-setor-ic:has(.fil-bandeira), .adm-setor:has(input:checked) .adm-setor-ic:has(.fil-bandeira),
+.setor-sel-ic:has(.fil-bandeira), .setor-op-ic:has(.fil-bandeira), .fil-sort-ic:has(.fil-bandeira) { background: none; width: auto; border-radius: 0; }
+.adm-setor-ic .fil-bandeira, .setor-op-ic .fil-bandeira { height: 20px; max-width: 34px; }
+.setor-sel-ic .fil-bandeira { height: 17px; max-width: 28px; }
+.fil-sort-ic .fil-bandeira { height: 22px; max-width: 36px; }
+.feed-abas .tw-tab:not(.ativo) .fil-bandeira { opacity: 0.6; }
+.fil-credito { margin: 14px 2px 0; font-size: 10.5px; line-height: 1.35; color: var(--text-faint); text-align: center; }
+.auth-fil-bandeira { height: 15px; max-width: 24px; }
+.auth-fil-credito { margin-top: 6px; text-align: left; }

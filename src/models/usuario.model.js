@@ -6,7 +6,7 @@
  */
 const db = require('../config/db');
 
-const COLUNAS = `id_usuario, nome, usuario, email, tipo_usuario, status, ativo, senha_provisoria, foto_perfil, perfil_completo, bio, data_nascimento, tutorial_visto_em, setor, filial, criado_em`;
+const COLUNAS = `id_usuario, nome, usuario, email, tipo_usuario, status, ativo, senha_provisoria, foto_perfil, perfil_completo, bio, data_nascimento, tutorial_visto_em, setor, filial, filial_confirmada, criado_em`;
 
 // Busca pelo login (case-insensitive). Inclui o hash da senha (uso interno do login).
 async function buscarPorUsuario(usuario) {
@@ -61,8 +61,8 @@ async function contarResumo() {
 // Cria um cadastro vindo do auto-registro: PARTICIPANTE, status PENDENTE.
 async function criarCadastroPendente({ nome, usuario, senhaHash, filial = 'ARAGUAINA' }) {
   const res = await db.query(
-    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria, filial)
-     VALUES ($1, $2, $3, 'PARTICIPANTE', 'PENDENTE', TRUE, FALSE, $4)
+    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria, filial, filial_confirmada)
+     VALUES ($1, $2, $3, 'PARTICIPANTE', 'PENDENTE', TRUE, FALSE, $4, TRUE)
      RETURNING ${COLUNAS}`,
     [nome, usuario, senhaHash, filial]
   );
@@ -83,7 +83,8 @@ async function criar({ nome, usuario, senhaHash, tipoUsuario, filial = 'ARAGUAIN
 // filial null = mantém a que a pessoa já tem
 async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null, filial = null }) {
   const res = await db.query(
-    `UPDATE usuarios SET nome = $2, usuario = $3, tipo_usuario = $4, setor = $5, filial = COALESCE($6, filial)
+    `UPDATE usuarios SET nome = $2, usuario = $3, tipo_usuario = $4, setor = $5, filial = COALESCE($6, filial),
+            filial_confirmada = filial_confirmada OR ($6::text IS NOT NULL AND $6 <> filial)
       WHERE id_usuario = $1 RETURNING ${COLUNAS}`,
     [idUsuario, nome, usuario, tipoUsuario, setor, filial]
   );
@@ -93,7 +94,7 @@ async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null, 
 // Tela Setores do admin: participantes aprovados e ativos, com o setor de cada um
 async function listarParaSetores() {
   const res = await db.query(
-    `SELECT id_usuario, nome, usuario, foto_perfil, setor, filial FROM usuarios
+    `SELECT id_usuario, nome, usuario, foto_perfil, setor, filial, filial_confirmada FROM usuarios
       WHERE status = 'APROVADO' AND ativo = TRUE AND tipo_usuario = 'PARTICIPANTE'
       ORDER BY lower(nome)`
   );
@@ -111,15 +112,32 @@ async function definirSetor(idUsuario, setor) {
   return res.rows[0] || null;
 }
 
-// Muda só a filial (qualquer pessoa). Devolve a pessoa com a filial anterior, ou null se não achou.
+// Muda a filial (admin na tela Filiais, ou a própria pessoa no "De qual filial você é?") e marca como
+// confirmada. Se ainda não estava confirmada, os posts antigos (que ficaram em Araguaína só porque era o
+// padrão) vão junto para a filial certa. Devolve a pessoa com a filial anterior, ou null se não achou.
 async function definirFilial(idUsuario, filial) {
-  const res = await db.query(
-    `UPDATE usuarios u SET filial = $2 FROM (SELECT id_usuario, filial AS anterior FROM usuarios WHERE id_usuario = $1) a
-      WHERE u.id_usuario = a.id_usuario
-      RETURNING u.id_usuario, u.nome, u.usuario, u.filial, a.anterior`,
-    [idUsuario, filial]
-  );
-  return res.rows[0] || null;
+  const client = await db.getClient();
+  try {
+    await client.query('BEGIN');
+    const res = await client.query(
+      `UPDATE usuarios u SET filial = $2, filial_confirmada = TRUE
+         FROM (SELECT id_usuario, filial AS anterior, filial_confirmada AS ja FROM usuarios WHERE id_usuario = $1 FOR UPDATE) a
+        WHERE u.id_usuario = a.id_usuario
+        RETURNING u.id_usuario, u.nome, u.usuario, u.filial, a.anterior, a.ja`,
+      [idUsuario, filial]
+    );
+    const r = res.rows[0] || null;
+    if (r && !r.ja && r.anterior !== r.filial) {
+      await client.query(`UPDATE posts SET filial = $2 WHERE id_usuario = $1`, [idUsuario, filial]);
+    }
+    await client.query('COMMIT');
+    return r;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 // Quantos participantes aptos (aprovados e ativos) cada filial tem: { ARAGUAINA: 40, BALSAS: 2, ... }

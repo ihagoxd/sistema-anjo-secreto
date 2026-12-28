@@ -12,7 +12,7 @@ const { hbs, viewsDir } = require('./config/handlebars');
 const { testarConexao } = require('./config/db');
 const sessao = require('./config/session');
 const { cspNonce, helmetMiddleware, permissionsPolicy, limiteGeral } = require('./config/security');
-const { contexto } = require('./middlewares/auth.middleware');
+const { contexto, exigeFilial } = require('./middlewares/auth.middleware');
 const { carregarContextoApp } = require('./middlewares/contextoApp.middleware');
 const { carregarTema } = require('./middlewares/tema.middleware');
 const { attachCsrf, verifyCsrf } = require('./middlewares/csrf.middleware');
@@ -126,6 +126,7 @@ app.use(carregarTema); // tema da rede social (classe do body, CSS extra, slogan
 app.use(attachCsrf);   // garante token CSRF na sessão e em res.locals
 app.use(limiteGeral()); // rate limit geral das rotas dinâmicas
 app.use(verifyCsrf);   // valida token em POST/PUT/PATCH/DELETE
+app.use(exigeFilial);   // participante que não confirmou a filial vai para "De qual filial você é?"
 app.use(carregarContextoApp); // notificações (badge/recentes) + aniversariantes
 
 // Healthcheck: verifica também a conectividade com o banco.

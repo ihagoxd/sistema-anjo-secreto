@@ -43,6 +43,26 @@ function exigeSenhaDefinitiva(req, res, next) {
   return next();
 }
 
+// Participante que ainda não confirmou a filial: toda página leva para "De qual filial você é?" até responder.
+// Sessão aberta antes disso (sem a marca): confere no banco uma vez e guarda na sessão.
+async function exigeFilial(req, res, next) {
+  try {
+    const u = req.session.usuario;
+    if (!u || u.tipo_usuario !== 'PARTICIPANTE' || u.senha_provisoria || req.method !== 'GET') return next();
+    if (u.filial_pendente === undefined) {
+      const eu = await require('../models/usuario.model').buscarPorId(u.id_usuario);
+      u.filial_pendente = !!eu && !eu.filial_confirmada;
+    }
+    if (!u.filial_pendente) return next();
+    // Só páginas: dados (JSON, SSE, fetch) e a própria tela passam
+    if (/^\/(filial|logout|trocar-senha|notificacoes\/)/.test(req.path)) return next();
+    if ((req.get('x-requested-with') || '') === 'fetch' || !req.accepts('html')) return next();
+    return res.redirect('/filial');
+  } catch (err) {
+    return next(err);
+  }
+}
+
 // Bloqueia o ADMIN de áreas de jogo/social (Mural, chat, perfil).
 // O admin é um acesso só para criar campanhas e sortear.
 function bloquearAdmin(req, res, next) {
@@ -61,4 +81,4 @@ function somenteVisitante(req, res, next) {
   return next();
 }
 
-module.exports = { contexto, exigeAutenticacao, exigeAdmin, exigeSenhaDefinitiva, bloquearAdmin, somenteVisitante };
+module.exports = { contexto, exigeAutenticacao, exigeAdmin, exigeSenhaDefinitiva, exigeFilial, bloquearAdmin, somenteVisitante };

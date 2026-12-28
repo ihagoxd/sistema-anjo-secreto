@@ -625,3 +625,6 @@ ALTER TABLE posts ADD COLUMN IF NOT EXISTS filial VARCHAR(20);
 UPDATE posts p SET filial = u.filial FROM usuarios u WHERE p.filial IS NULL AND u.id_usuario = p.id_usuario;
 CREATE INDEX IF NOT EXISTS idx_posts_filial ON posts (filial, id_post DESC);
 ALTER TABLE participantes ADD COLUMN IF NOT EXISTS filial VARCHAR(20);
+-- A pessoa confirmou de qual filial é? Quem já tinha conta foi para Araguaína sem escolher: no próximo acesso
+-- aparece "De qual filial você é?" uma vez (quem se cadastra já escolhe no cadastro)
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS filial_confirmada BOOLEAN NOT NULL DEFAULT FALSE;

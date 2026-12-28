@@ -205,6 +205,8 @@ async function getFiliais(req, res, next) {
       filiais: lista, minSorteio: filiais.MIN_SORTEIO,
       comSorteio: lista.filter((f) => f.n >= filiais.MIN_SORTEIO).length,
       soFeed: lista.filter((f) => f.pouco),
+      // Quem ainda não respondeu o "De qual filial você é?" (aparece no próximo acesso da pessoa)
+      naoConfirmaram: pessoas.filter((p) => !p.filial_confirmada).length,
     });
   } catch (err) {
     next(err);

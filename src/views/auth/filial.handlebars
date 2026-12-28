@@ -1,0 +1,26 @@
+{{! De qual filial você é? Aparece uma vez, logo depois de entrar, para quem já tinha conta (todo mundo foi para
+    Araguaína sem escolher). A filial atual já vem marcada: quem é de Araguaína só confirma. }}
+<div class="auth-form-cab">
+  <span class="et">Mais uma coisa</span>
+  <h1>De qual filial você é{{#if primeiroNome}}, {{primeiroNome}}{{/if}}?</h1>
+  <p>Cada cidade tem a sua aba no feed, e o sorteio do anjo é feito entre quem trabalha na mesma filial.</p>
+</div>
+
+{{> authErro}}
+
+<form class="form" action="/filial" method="POST">
+  {{#if csrfToken}}<input type="hidden" name="_csrf" value="{{csrfToken}}">{{/if}}
+  {{#each (filiaisPorEstado)}}
+    <div class="fil-estado">{{this.estado}}</div>
+    <div class="adm-setores fil-escolha" role="radiogroup" aria-label="Filiais de {{this.estado}}">
+      {{#each this.filiais}}
+        <label class="adm-setor">
+          <input type="radio" name="filial" value="{{this.chave}}" required{{#if (eq this.chave @root.filial)}} checked{{/if}}>
+          <span class="adm-setor-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <span class="adm-setor-txt"><strong>{{this.nome}}</strong><small>{{this.uf}}</small></span>
+        </label>
+      {{/each}}
+    </div>
+  {{/each}}
+  <button type="submit" class="btn btn-primario btn-bloco fil-escolha-btn">Confirmar</button>
+</form>

@@ -18,6 +18,10 @@ router.post('/registrar', somenteVisitante, limiteRegistro(), regrasRegistro, va
 router.get('/trocar-senha', exigeAutenticacao, ctrl.getTrocarSenha);
 router.post('/trocar-senha', exigeAutenticacao, ctrl.postTrocarSenha);
 
+// De qual filial você é? (participante que ainda não confirmou: aparece uma vez, logo depois de entrar)
+router.get('/filial', exigeAutenticacao, ctrl.getFilial);
+router.post('/filial', exigeAutenticacao, ctrl.postFilial);
+
 router.post('/logout', exigeAutenticacao, ctrl.postLogout);
 
 module.exports = router;

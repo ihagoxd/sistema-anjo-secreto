@@ -28,6 +28,8 @@ const CAMPO_DO_ERRO = { NOME: 'nome', USUARIO_INVALIDO: 'usuario', USUARIO_EXIST
 // alguém do lado poderia ver). O painel fica a um toque, quando a pessoa quiser.
 function destinoDoUsuario(u) {
   if (u.senha_provisoria) return '/trocar-senha';
+  // Participante que ainda não disse de qual filial é (quem já tinha conta foi para Araguaína sem escolher)
+  if (u.tipo_usuario === 'PARTICIPANTE' && !u.filial_confirmada) return '/filial';
   return u.tipo_usuario === 'ADMINISTRADOR' ? '/admin' : '/feed';
 }
 
@@ -41,6 +43,7 @@ function guardarNaSessao(req, u) {
     foto_perfil: u.foto_perfil || null,
     perfil_completo: !!u.perfil_completo,
     tutorial_visto: !!u.tutorial_visto_em,
+    filial_pendente: u.tipo_usuario === 'PARTICIPANTE' && !u.filial_confirmada,
   };
 }
 
@@ -137,9 +140,37 @@ async function postTrocarSenha(req, res, next) {
     req.session.usuario.senha_provisoria = false;
     await registrarLog({ idUsuario: req.session.usuario.id_usuario, acao: 'SENHA_TROCADA', ip: req.ip });
     req.session.flash = { sucesso: 'Senha atualizada com sucesso.' };
-    const destino = req.session.usuario.tipo_usuario === 'ADMINISTRADOR' ? '/admin' : '/feed';
+    const destino = req.session.usuario.tipo_usuario === 'ADMINISTRADOR' ? '/admin' : (req.session.usuario.filial_pendente ? '/filial' : '/feed');
     if (ehFetch(req)) return res.json({ ok: true, redirect: destino });
     return res.redirect(destino);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ---------- DE QUAL FILIAL VOCÊ É? (uma vez, logo depois de entrar) ----------
+async function getFilial(req, res, next) {
+  try {
+    const u = await usuarioModel.buscarPorId(req.session.usuario.id_usuario);
+    res.render('auth/filial', { layout: 'auth', titulo: 'Sua filial', filial: u ? u.filial : null, primeiroNome: String(req.session.usuario.nome || '').trim().split(/\s+/)[0] });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function postFilial(req, res, next) {
+  try {
+    const filiais = require('../config/filiais');
+    const filial = filiais.chaveValida(req.body.filial);
+    if (!filial) {
+      req.session.flash = { erro: 'Escolha a sua filial.' };
+      return res.redirect('/filial');
+    }
+    const r = await usuarioModel.definirFilial(req.session.usuario.id_usuario, filial);
+    req.session.usuario.filial_pendente = false;
+    await registrarLog({ idUsuario: req.session.usuario.id_usuario, acao: 'FILIAL_CONFIRMADA', descricao: `${(r && r.anterior) || '-'} → ${filial}`, entidade: 'usuario', idReferencia: req.session.usuario.id_usuario, ip: req.ip });
+    req.session.flash = { sucesso: `Pronto! Você está em ${filiais.porChave(filial).nome}.` };
+    return res.redirect('/feed');
   } catch (err) {
     next(err);
   }
@@ -154,5 +185,6 @@ module.exports = {
   getLogin, postLogin,
   getRegistrar, postRegistrar, getUsuarioLivre,
   getTrocarSenha, postTrocarSenha,
+  getFilial, postFilial,
   postLogout,
 };

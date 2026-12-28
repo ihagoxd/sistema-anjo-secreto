@@ -5169,6 +5169,10 @@ button.adm-par-p.sel { background: color-mix(in srgb, var(--accent) 16%, transpa
 .auth-olho.vendo { color: var(--ouro); }
 .auth-tela .campo input.invalido { border-color: var(--st-vermelho); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-vermelho) 24%, transparent); }
 .auth-input:has(input.invalido) .auth-input-ic { color: var(--st-vermelho); }
+/* Setor no cadastro: o ícone ao lado troca para o do setor escolhido (os do catálogo são 1em) */
+.auth-setor-ic { display: grid; place-items: center; font-size: 18px; line-height: 0; }
+.auth-setor-ic[hidden] { display: none; }
+.auth-input:has(select:valid) .auth-setor-ic { color: var(--ouro); }
 .auth-dica { display: flex; align-items: center; gap: 7px; margin: 7px 2px 0; font-size: 12.5px; line-height: 1.3; color: var(--text-faint); transition: color 0.15s; }
 .auth-dica[hidden] { display: none; }
 .auth-dica-ic { width: 16px; height: 16px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid currentColor; opacity: 0.7; transition: background 0.18s, border-color 0.18s, opacity 0.18s; }

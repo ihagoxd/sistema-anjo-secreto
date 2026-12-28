@@ -59,12 +59,12 @@ async function contarResumo() {
 }
 
 // Cria um cadastro vindo do auto-registro: PARTICIPANTE, status PENDENTE.
-async function criarCadastroPendente({ nome, usuario, senhaHash, filial = 'ARAGUAINA' }) {
+async function criarCadastroPendente({ nome, usuario, senhaHash, filial = 'ARAGUAINA', setor = null }) {
   const res = await db.query(
-    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria, filial, filial_confirmada)
-     VALUES ($1, $2, $3, 'PARTICIPANTE', 'PENDENTE', TRUE, FALSE, $4, TRUE)
+    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria, filial, filial_confirmada, setor)
+     VALUES ($1, $2, $3, 'PARTICIPANTE', 'PENDENTE', TRUE, FALSE, $4, TRUE, $5)
      RETURNING ${COLUNAS}`,
-    [nome, usuario, senhaHash, filial]
+    [nome, usuario, senhaHash, filial, setor]
   );
   return res.rows[0];
 }

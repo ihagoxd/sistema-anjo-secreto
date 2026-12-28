@@ -204,6 +204,10 @@ const helpers = {
   setorInfo(chave) {
     return setores.porChave(chave);
   },
+  // Catálogo de setores (escolha do setor no cadastro)
+  listaSetores() {
+    return setores.SETORES;
+  },
 
   // Anjo da arrecadação ("Recepção e Copa" quando setores se juntam)
   anjoInfo(chave) {

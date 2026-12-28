@@ -20,9 +20,10 @@ const MSG_REGISTRO = {
   SENHA_DIFERENTE: 'As senhas não conferem.',
   USUARIO_EXISTE: 'Esse usuário já está em uso. Escolha outro.',
   FILIAL: 'Escolha a sua filial.',
+  SETOR: 'Escolha o seu setor.',
 };
 // Qual campo a tela fluida marca em vermelho para cada erro
-const CAMPO_DO_ERRO = { NOME: 'nome', USUARIO_INVALIDO: 'usuario', USUARIO_EXISTE: 'usuario', FILIAL: 'filial', SENHA_CURTA: 'senha', SENHA_DIFERENTE: 'confirmarSenha' };
+const CAMPO_DO_ERRO = { NOME: 'nome', USUARIO_INVALIDO: 'usuario', USUARIO_EXISTE: 'usuario', FILIAL: 'filial', SETOR: 'setor', SENHA_CURTA: 'senha', SENHA_DIFERENTE: 'confirmarSenha' };
 
 // Participante entra direto no FEED (nunca no painel, que mostra o protegido —
 // alguém do lado poderia ver). O painel fica a um toque, quando a pessoa quiser.
@@ -82,12 +83,12 @@ function getRegistrar(req, res) {
 
 async function postRegistrar(req, res, next) {
   try {
-    const { nome, usuario, senha, confirmarSenha, filial } = req.body;
-    const r = await authService.registrar({ nome, usuario, senha, confirmarSenha, filial });
+    const { nome, usuario, senha, confirmarSenha, filial, setor } = req.body;
+    const r = await authService.registrar({ nome, usuario, senha, confirmarSenha, filial, setor });
     if (!r.ok) {
       if (ehFetch(req)) return res.status(400).json({ ok: false, erro: MSG_REGISTRO[r.motivo] || 'Não foi possível concluir o cadastro.', campo: CAMPO_DO_ERRO[r.motivo] || null });
       return res.status(400).render('auth/registrar', {
-        layout: 'auth', titulo: 'Criar conta', nome, usuario, filial,
+        layout: 'auth', titulo: 'Criar conta', nome, usuario, filial, setor,
         erro: MSG_REGISTRO[r.motivo] || 'Não foi possível concluir o cadastro.',
       });
     }

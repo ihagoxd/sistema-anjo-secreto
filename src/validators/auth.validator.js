@@ -16,6 +16,7 @@ const regrasRegistro = [
     .withMessage('Usuário inválido: 3 a 80 caracteres (letras, números, ponto, hífen ou _).'),
   body('senha').isLength({ min: 6, max: 200 }).withMessage('A senha deve ter ao menos 6 caracteres.'),
   body('filial').custom((v) => !!require('../config/filiais').chaveValida(v)).withMessage('Escolha a sua filial.'),
+  body('setor').custom((v) => !!require('../config/setores').chaveValida(v)).withMessage('Escolha o seu setor.'),
   body('confirmarSenha').custom((v, { req }) => v === req.body.senha).withMessage('As senhas não conferem.'),
 ];
 
@@ -33,6 +34,7 @@ function validarRegistro(req, res, next) {
     nome: req.body.nome,
     usuario: req.body.usuario,
     filial: req.body.filial,
+    setor: req.body.setor,
     erro: erros.array()[0].msg,
   });
 }

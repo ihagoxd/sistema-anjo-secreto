@@ -49,6 +49,19 @@
     <p class="fil-credito auth-fil-credito" data-filial-credito hidden>{{#each (filiaisPorEstado)}}{{#each this.filiais}}{{#if this.credito}}{{this.credito}}{{/if}}{{/each}}{{/each}}</p>
   </div>
 
+  {{! Setor da pessoa: na arrecadação cada setor vira uma equipe; o ícone ao lado troca para o do setor escolhido }}
+  <div class="campo">
+    <label for="setor">Setor</label>
+    <div class="auth-input">
+      <span class="auth-input-ic auth-setor-ic" aria-hidden="true" data-setor-ic=""><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+      {{#each (listaSetores)}}<span class="auth-input-ic auth-setor-ic" aria-hidden="true" data-setor-ic="{{this.chave}}" hidden>{{{this.icone}}}</span>{{/each}}
+      <select id="setor" data-setor-sel name="setor" required>
+        <option value=""{{#unless setor}} selected{{/unless}} disabled>Em qual setor você trabalha?</option>
+        {{#each (listaSetores)}}<option value="{{this.chave}}"{{#if (eq this.chave @root.setor)}} selected{{/if}}>{{this.nome}}</option>{{/each}}
+      </select>
+    </div>
+  </div>
+
   {{> authSenha id="senha" rotulo="Senha" auto="new-password" regra=true}}
   {{> authSenha id="confirmarSenha" rotulo="Confirmar senha" auto="new-password" tecla="send" confere=true}}
 

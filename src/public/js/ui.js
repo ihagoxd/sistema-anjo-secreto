@@ -9755,6 +9755,16 @@
       trocarBandeira();
     }
 
+    // Setor: o ícone ao lado do campo vira o do setor escolhido
+    var setSel = form.querySelector('[data-setor-sel]');
+    if (setSel) {
+      var trocarSetorIc = function () {
+        form.querySelectorAll('[data-setor-ic]').forEach(function (ic) { ic.hidden = ic.getAttribute('data-setor-ic') !== (setSel.value || ''); });
+      };
+      setSel.addEventListener('change', trocarSetorIc);
+      trocarSetorIc();
+    }
+
     // Envio sem recarregar
     var erroBox = tela.querySelector('[data-auth-erro]');
     var btn = form.querySelector('[data-auth-enviar]');

@@ -81,8 +81,15 @@
   <section class="pn-hero pn-hero-fora">
     <span class="pn-hero-ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="4" rx="5" ry="1.6"/><circle cx="12" cy="11" r="3.2"/><path d="M6.5 21a5.5 5.5 0 0 1 11 0"/><path d="M8.5 11.5C5 10 3 12 2 15c2.5 0 4.5-.5 6.2-1.8"/><path d="M15.5 11.5c3.5-1.5 5.5.5 6.5 3.5-2.5 0-4.5-.5-6.2-1.8"/></svg></span>
     <p class="pn-hero-sub">{{campanhaAtiva.nome}}</p>
+    {{#if filialSemSorteio}}
+      {{! Filial com menos de 3 pessoas: sem sorteio nela, a pessoa acompanha o Anjo pelo feed }}
+      <h1 class="pn-hero-nome">{{filialSemSorteio.nome}} ainda não tem sorteio</h1>
+      <p class="pn-hero-dica">O anjo começa quando a filial tiver {{filialSemSorteio.min}} pessoas{{#if filialSemSorteio.n}} (hoje {{#if (eq filialSemSorteio.n 1)}}é só você{{else}}são {{filialSemSorteio.n}}{{/if}}){{/if}}. Enquanto isso, acompanhe o Anjo pelo feed: os mimos e as revelações aparecem por lá.</p>
+      <a class="btn btn-primario pn-hero-btn" href="/feed">Acompanhar pelo feed</a>
+    {{else}}
     <h1 class="pn-hero-nome">Você não está nesta rodada</h1>
     <p class="pn-hero-dica">Se isso estiver errado, fale com o administrador.</p>
+    {{/if}}
   </section>
   <section class="pn-sec">
     <div class="pn-sec-tit">Atalhos</div>

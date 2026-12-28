@@ -8,7 +8,7 @@ const MSG = {
   JA_SORTEADA: 'O sorteio desta campanha já foi realizado.',
   NAO_SORTEADA: 'Esta campanha ainda não tem sorteio para refazer.',
   OUTRA_ATIVA: 'Já existe uma campanha em andamento. Encerre-a antes de sortear esta.',
-  POUCOS: `É preciso no mínimo ${sorteioService.MIN_PARTICIPANTES} participantes ativos.`,
+  POUCOS: `Nenhuma filial tem ${sorteioService.MIN_PARTICIPANTES} participantes ativos: é o mínimo para sortear.`,
 };
 
 function flash(req, tipo, msg) {

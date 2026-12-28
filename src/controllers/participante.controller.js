@@ -31,6 +31,16 @@ async function getDashboard(req, res, next) {
       ? await preferenciaService.buscarPreferenciasDoProtegido(campanhaAtiva.id_campanha, idUsuario)
       : null;
     const protegido = dadosProt && dadosProt.protegido ? dadosProt.protegido : null;
+    // Rodada do Anjo sem protegido porque a filial da pessoa ainda não tem gente para sortear (cada filial
+    // sorteia entre si, a partir de 3): o painel explica e chama para acompanhar o Anjo pelo feed
+    let filialSemSorteio = null;
+    if (campanhaAtiva && !arr && !protegido && ehParticipante(req)) {
+      const filiais = require('../config/filiais');
+      const eu = await usuarioModel.buscarPorId(idUsuario);
+      const info = filiais.porChave(eu && eu.filial);
+      const n = info ? ((await usuarioModel.contarAptosPorFilial())[info.chave] || 0) : 0;
+      if (info && n < filiais.MIN_SORTEIO) filialSemSorteio = { ...info, n, falta: filiais.MIN_SORTEIO - n, min: filiais.MIN_SORTEIO };
+    }
     const gostosTema = protegido ? await temaService.gostosDe(protegido.id_usuario, res.locals.tema) : [];
     const minhas = await preferenciaService.buscarPreferenciasPorUsuario(idUsuario);
     const camposGostos = require('../config/gostos').CAMPOS;
@@ -59,6 +69,7 @@ async function getDashboard(req, res, next) {
       campanhaAtiva,
       arr,
       protegido,
+      filialSemSorteio,
       gostos: protegido ? montarGostos(dadosProt.preferencias) : [],
       fotos: protegido ? dadosProt.fotos : [],
       gostosTema,

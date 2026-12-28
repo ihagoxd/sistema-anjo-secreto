@@ -4,7 +4,7 @@
 // Rodar com: npm test   (node --test)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { sortearCiclo, MIN_PARTICIPANTES } = require('../src/services/sorteio.service');
+const { sortearCiclo, sortearPorFilial, MIN_PARTICIPANTES } = require('../src/services/sorteio.service');
 
 // Verifica as invariantes de um resultado de sorteio.
 function checarInvariantes(ids) {
@@ -64,5 +64,35 @@ test('rejeita menos de 3 participantes', () => {
 });
 
 test('MIN_PARTICIPANTES é 3', () => {
+  assert.strictEqual(MIN_PARTICIPANTES, 3);
+});
+
+test('sorteio por filial: cada filial sorteia entre si e a pequena fica de fora', () => {
+  for (let rodada = 0; rodada < 50; rodada++) {
+    const pessoas = [
+      ...[1, 2, 3, 4, 5].map((id) => ({ id, filial: 'ARAGUAINA' })),
+      ...[6, 7, 8].map((id) => ({ id, filial: 'BALSAS' })),
+      ...[9, 10].map((id) => ({ id, filial: 'ANANAS' })),
+    ];
+    const filialDe = Object.fromEntries(pessoas.map((p) => [p.id, p.filial]));
+    const { pares, filiais } = sortearPorFilial(pessoas);
+    // 5 + 3 sorteados; Ananás (2 pessoas) sem par
+    assert.strictEqual(pares.length, 8);
+    pares.forEach((p) => {
+      assert.notStrictEqual(p.anjo, p.protegido, 'ninguém tira a si mesmo');
+      assert.strictEqual(filialDe[p.anjo], filialDe[p.protegido], 'anjo e protegido são da mesma filial');
+    });
+    assert.strictEqual(new Set(pares.map((p) => p.anjo)).size, 8, 'anjo único');
+    assert.strictEqual(new Set(pares.map((p) => p.protegido)).size, 8, 'protegido único');
+    assert.ok(!pares.some((p) => p.anjo >= 9 || p.protegido >= 9), 'filial com 2 pessoas fica sem par');
+    assert.deepStrictEqual(filiais.find((f) => f.chave === 'ANANAS'), { chave: 'ANANAS', n: 2, sorteada: false });
+    assert.ok(filiais.find((f) => f.chave === 'BALSAS').sorteada);
+  }
+});
+
+test('sorteio por filial: nenhuma filial com gente suficiente = nenhum par', () => {
+  const { pares, filiais } = sortearPorFilial([{ id: 1, filial: 'A' }, { id: 2, filial: 'A' }, { id: 3, filial: 'B' }]);
+  assert.strictEqual(pares.length, 0);
+  assert.ok(filiais.every((f) => !f.sorteada));
   assert.strictEqual(MIN_PARTICIPANTES, 3);
 });

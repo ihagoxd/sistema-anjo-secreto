@@ -127,3 +127,47 @@
   </svg>
 </div>
 {{/if}}
+{{! Clássico animado: o céu dourado de sempre em movimento. Aurora e raios no alto, estrelas de quatro
+    pontas piscando, estrelas cadentes, nuvenzinhas, poeira dourada subindo e penas caindo. Atrasos
+    NEGATIVOS (já começa no meio). O que tem "so-pc" some no celular (menos coisa pesando). }}
+{{#if (eq tema.chave "classico")}}
+<div class="cl-deco" aria-hidden="true">
+  <span class="cl-aurora"></span>
+  <span class="cl-raios so-pc"></span>
+  <span class="cl-nuvem" style="top:14%;--d:120s;--a:-30s"></span>
+  <span class="cl-nuvem so-pc" style="top:34%;--d:150s;--a:-95s;transform:scale(.7)"></span>
+  <i class="cl-estrela" style="left:7%;top:10%;--t:14px;--d:3.2s;animation-delay:-0.4s"></i>
+  <i class="cl-estrela" style="left:21%;top:24%;--t:9px;--d:2.6s;animation-delay:-1.3s"></i>
+  <i class="cl-estrela" style="left:34%;top:7%;--t:12px;--d:3.8s;animation-delay:-2.2s"></i>
+  <i class="cl-estrela" style="left:52%;top:18%;--t:8px;--d:2.9s;animation-delay:-0.9s"></i>
+  <i class="cl-estrela" style="left:66%;top:6%;--t:15px;--d:3.5s;animation-delay:-1.8s"></i>
+  <i class="cl-estrela" style="left:80%;top:20%;--t:10px;--d:2.7s;animation-delay:-2.6s"></i>
+  <i class="cl-estrela" style="left:93%;top:11%;--t:13px;--d:3.3s;animation-delay:-0.2s"></i>
+  <i class="cl-estrela" style="left:12%;top:46%;--t:9px;--d:3.1s;animation-delay:-1.6s"></i>
+  <i class="cl-estrela" style="left:88%;top:52%;--t:11px;--d:2.8s;animation-delay:-2.9s"></i>
+  <i class="cl-estrela so-pc" style="left:44%;top:38%;--t:8px;--d:3.6s;animation-delay:-0.7s"></i>
+  <i class="cl-estrela so-pc" style="left:28%;top:70%;--t:10px;--d:3s;animation-delay:-2.1s"></i>
+  <i class="cl-estrela so-pc" style="left:72%;top:78%;--t:12px;--d:3.4s;animation-delay:-1.1s"></i>
+  <i class="cl-cadente" style="--y:8%;--d:13s;--a:-2s"></i>
+  <i class="cl-cadente" style="--y:22%;--d:17s;--a:-9s"></i>
+  <i class="cl-cadente so-pc" style="--y:4%;--d:21s;--a:-15s"></i>
+  <b class="cl-poeira" style="--x:6%;--t:4px;--d:15s;--vento:24px;--a:-1s"></b>
+  <b class="cl-poeira" style="--x:17%;--t:3px;--d:19s;--vento:-18px;--a:-8s"></b>
+  <b class="cl-poeira" style="--x:29%;--t:5px;--d:13s;--vento:16px;--a:-4s"></b>
+  <b class="cl-poeira" style="--x:41%;--t:3px;--d:17s;--vento:-22px;--a:-12s"></b>
+  <b class="cl-poeira" style="--x:56%;--t:4px;--d:14s;--vento:20px;--a:-6s"></b>
+  <b class="cl-poeira" style="--x:68%;--t:3px;--d:18s;--vento:-14px;--a:-15s"></b>
+  <b class="cl-poeira" style="--x:79%;--t:5px;--d:16s;--vento:18px;--a:-3s"></b>
+  <b class="cl-poeira" style="--x:91%;--t:4px;--d:12s;--vento:-20px;--a:-9s"></b>
+  <b class="cl-poeira so-pc" style="--x:11%;--t:3px;--d:20s;--vento:14px;--a:-17s"></b>
+  <b class="cl-poeira so-pc" style="--x:35%;--t:4px;--d:16s;--vento:-16px;--a:-2s"></b>
+  <b class="cl-poeira so-pc" style="--x:62%;--t:3px;--d:21s;--vento:22px;--a:-11s"></b>
+  <b class="cl-poeira so-pc" style="--x:85%;--t:4px;--d:15s;--vento:-24px;--a:-7s"></b>
+  <span class="cl-pena" style="--x:9%;--t:16px;--d:24s;--b:3.4s;--vento:-50px;--a:-4s"><b></b></span>
+  <span class="cl-pena" style="--x:46%;--t:20px;--d:28s;--b:4s;--vento:40px;--a:-15s"><b></b></span>
+  <span class="cl-pena" style="--x:78%;--t:14px;--d:22s;--b:3s;--vento:-30px;--a:-9s"><b></b></span>
+  <span class="cl-pena so-pc" style="--x:27%;--t:18px;--d:30s;--b:3.8s;--vento:60px;--a:-22s"><b></b></span>
+  <span class="cl-pena so-pc" style="--x:63%;--t:15px;--d:26s;--b:3.2s;--vento:-45px;--a:-2s"><b></b></span>
+  <span class="cl-pena so-pc" style="--x:94%;--t:17px;--d:32s;--b:4.2s;--vento:-70px;--a:-19s"><b></b></span>
+</div>
+{{/if}}

@@ -7770,6 +7770,127 @@
     if (camada) { setTimeout(treno, 9000); setInterval(treno, 32000 + Math.random() * 16000); }
   })();
 
+  /* ---------- Clássico animado: faíscas douradas onde a pessoa toca, rastro de brilho no mouse (computador),
+     estrelas cadentes extras, posts entrando flutuando ao rolar, estouro de estrelinhas na curtida e chuva de
+     penas (anjinho da faixa e [data-confete]). Nada disso roda com "menos movimento". ---------- */
+  (function () {
+    if (!document.body.classList.contains('tema-classico')) return;
+    var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduz) return;
+    function faiscas(x, y, n, longe) {
+      for (var i = 0; i < n; i++) {
+        var p = document.createElement('i');
+        p.className = 'cl-faisca' + (i % 3 === 0 ? ' estrela' : '');
+        p.setAttribute('aria-hidden', 'true');
+        var ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.6, dist = (longe || 26) + Math.random() * 18;
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        p.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+        p.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+        p.style.setProperty('--t', (i % 3 === 0 ? 11 : 4 + Math.random() * 4).toFixed(0) + 'px');
+        p.style.setProperty('--d', (0.55 + Math.random() * 0.35).toFixed(2) + 's');
+        p.addEventListener('animationend', function () { this.remove(); });
+        document.body.appendChild(p);
+      }
+    }
+    // Toque em qualquer lugar: um punhadinho de faíscas (menos em campos de texto, para não atrapalhar a digitação)
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .modal-card, video')) return;
+      faiscas(e.clientX, e.clientY, 7, 22);
+    }, { passive: true });
+    // Computador: rastro de brilho atrás do mouse (no máximo um ponto a cada 45ms)
+    if (window.matchMedia('(pointer: fine)').matches) {
+      var ultimo = 0;
+      document.addEventListener('pointermove', function (e) {
+        var agora = Date.now(); if (agora - ultimo < 45) return; ultimo = agora;
+        var r = document.createElement('i'); r.className = 'cl-rastro'; r.setAttribute('aria-hidden', 'true');
+        r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+        r.addEventListener('animationend', function () { r.remove(); });
+        document.body.appendChild(r);
+      }, { passive: true });
+    }
+    // Estrela cadente extra, em lugar e ângulo sorteados, de tempos em tempos
+    var camada = document.querySelector('.cl-deco');
+    function cadente() {
+      if (document.hidden || !camada) return;
+      var s = document.createElement('i'); s.className = 'cl-cadente-js';
+      var daEsquerda = Math.random() < 0.6;
+      s.style.left = (daEsquerda ? Math.random() * 40 : 50 + Math.random() * 40) + 'vw';
+      s.style.top = (Math.random() * 30) + 'vh';
+      s.style.setProperty('--ang', (daEsquerda ? 18 + Math.random() * 20 : 142 + Math.random() * 20).toFixed(0) + 'deg');
+      s.style.setProperty('--dx', (daEsquerda ? 45 + Math.random() * 25 : -(45 + Math.random() * 25)).toFixed(0) + 'vw');
+      s.style.setProperty('--dy', (20 + Math.random() * 20).toFixed(0) + 'vh');
+      s.addEventListener('animationend', function () { s.remove(); });
+      camada.appendChild(s);
+    }
+    if (camada) { setTimeout(cadente, 2500); setInterval(cadente, 7000 + Math.random() * 5000); }
+    // Posts entrando flutuando: só os que ainda estão abaixo da tela ficam escondidos (nada some de quem já está
+    // lendo); ao aparecer, sobem. Posts novos (rolagem infinita, post recém-publicado) entram pelo observador.
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (itens) {
+        itens.forEach(function (it) {
+          if (!it.isIntersecting) return;
+          var el = it.target; io.unobserve(el);
+          el.classList.add('cl-aparece'); el.classList.remove('cl-oculto');
+          setTimeout(function () { el.classList.remove('cl-aparece'); }, 800);
+        });
+      }, { rootMargin: '0px 0px -8% 0px' });
+      var preparar = function (raiz) {
+        (raiz.querySelectorAll ? raiz.querySelectorAll('.tw-post') : []).forEach(function (el) {
+          if (el.__clVisto) return; el.__clVisto = true;
+          if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('cl-oculto'); io.observe(el); }
+        });
+      };
+      preparar(document);
+      var pendente = false;
+      new MutationObserver(function () {
+        if (pendente) return; pendente = true;
+        requestAnimationFrame(function () { pendente = false; preparar(document); });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    // Curtida (post ou story): quando o coração vira "curtido", estouro de estrelinhas douradas em volta dele
+    document.addEventListener('click', function (e) {
+      if (!window.MutationObserver) return;
+      var b = e.target.closest('[data-curtir], .stview-like'); if (!b || b.classList.contains('ativo')) return;
+      var obs = new MutationObserver(function () {
+        if (!b.classList.contains('ativo')) return;
+        obs.disconnect();
+        var r = (b.querySelector('svg') || b).getBoundingClientRect();
+        faiscas(r.left + r.width / 2, r.top + r.height / 2, 12, 30);
+      });
+      obs.observe(b, { attributes: true, attributeFilter: ['class'] });
+      setTimeout(function () { obs.disconnect(); }, 3000);
+    }, true);
+    // Chuva de penas e estrelinhas (salvou algo com [data-confete], festejo do app ou toque no anjinho da faixa)
+    function chuva(n) {
+      var caixa = document.createElement('div'); caixa.className = 'cl-chuva'; caixa.setAttribute('aria-hidden', 'true');
+      var itens = ['pena', '✨', 'pena', '⭐', 'pena', '😇'];
+      for (var i = 0; i < n; i++) {
+        var p = document.createElement('i'), item = itens[i % itens.length];
+        if (item === 'pena') p.className = 'pena'; else p.textContent = item;
+        p.style.left = (Math.random() * 100) + '%';
+        p.style.setProperty('--t', (Math.random() * 12 + 16).toFixed(0) + 'px');
+        p.style.setProperty('--x', (Math.random() * 160 - 80).toFixed(0) + 'px');
+        p.style.setProperty('--r', (Math.random() * 300 + 60).toFixed(0) + 'deg');
+        p.style.setProperty('--d', (Math.random() * 1.8 + 2.8).toFixed(2) + 's');
+        p.style.setProperty('--delay', (Math.random() * 1).toFixed(2) + 's');
+        caixa.appendChild(p);
+      }
+      document.body.appendChild(caixa);
+      setTimeout(function () { caixa.remove(); }, 6000);
+    }
+    if (document.querySelector('[data-confete]')) chuva(40);
+    window.__festejar = function () { chuva(40); };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-anjinho]'); if (!a) return;
+      a.classList.remove('pula'); void a.getBoundingClientRect(); a.classList.add('pula');
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {}
+      var r = a.getBoundingClientRect();
+      faiscas(r.left + r.width / 2, r.top + r.height / 2, 14, 40);
+      chuva(22);
+    });
+  })();
+
   /* ---------- Tema da conversa (Direct do escritório, como no Instagram) ----------
      A folha lista os temas; tocar num salva (vale para os dois lados) e aplica na hora.
      O outro lado recebe por SSE e a conversa dele muda também, com um aviso na tela. */

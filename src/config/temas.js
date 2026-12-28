@@ -7,7 +7,7 @@
  * login) e pode liberar uma aba extra de preferências para os participantes
  * (ex.: Mês das Crianças → "presentes que eu mais gosto"), que o anjo consulta.
  *
- * Temas: padrão, Dia das Crianças, Halloween e Natal. Para criar um novo
+ * Temas: padrão, Dia das Crianças, Halloween, Natal e Clássico animado. Para criar um novo
  * tema: adicione um item aqui, uma folha /css/tema-<chave>.css e (se tiver aba de
  * preferências) os campos em `prefs`. O resto do app lê daqui.
  */
@@ -205,6 +205,31 @@ const TEMAS = [
         { campo: 'recado', tipo: 'textarea', rotulo: 'Recadinho pro meu anjo', emoji: '💌', icone: IC.carta, placeholder: 'Qualquer dica extra para o seu anjo acertar no presente' },
       ],
     },
+  },
+  {
+    chave: 'classico',
+    nome: 'Clássico animado',
+    emoji: '😇',
+    icone: IC.brilho,
+    slogan: 'Cuide em segredo',
+    descricao: 'O visual clássico do Anjo Secreto (dourado e céu estrelado), agora todo em movimento: estrelas piscando, estrelas cadentes, penas caindo, poeira dourada subindo, títulos com brilho correndo e faíscas onde você toca.',
+    cor: '#0d1117',
+    classe: 'tema-classico',
+    css: 'tema-classico.css',
+    mudancas: [
+      'Céu estrelado vivo: estrelas piscando, estrelas cadentes, aurora dourada e raios de luz girando',
+      'Penas caindo e poeira dourada subindo em todas as telas',
+      'Títulos com brilho dourado correndo e logo flutuando com auréola',
+      'Botões com reflexo, posts entrando flutuando e anel dourado girando nos stories',
+      'Faíscas douradas onde a pessoa toca e estouro de estrelinhas ao curtir',
+      'Faixa com um anjinho batendo as asas (tocar nele faz chover penas)',
+      'Sem aba extra de preferências',
+    ],
+    banner: {
+      titulo: 'Seu anjo está de olho',
+      texto: 'Um gesto pequeno faz o dia de alguém. Cuide do seu protegido em segredo e deixe o céu brilhar.',
+    },
+    prefs: null,
   },
 ];
 

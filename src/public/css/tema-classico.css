@@ -1,0 +1,312 @@
+/* ============================================================
+   TEMA DA REDE: CLÁSSICO ANIMADO (o Anjo Secreto de sempre, em movimento).
+   Carregado só quando o admin ativa o tema. Entra DEPOIS do estilo.css e mantém
+   o visual clássico (dourado + céu estrelado), mas com o máximo de movimento:
+   céu que respira, estrelas que piscam, estrelas cadentes, poeira dourada
+   subindo, penas caindo, auréola e asas, títulos com brilho dourado correndo,
+   botões com reflexo, cartões que entram flutuando, anel dos stories girando,
+   curtida com estouro de faíscas e faíscas onde a pessoa toca (JS no ui.js).
+   Só movimento barato (transform/opacity), menos elementos no celular e NADA
+   de animação para quem pede "menos movimento". Dois modos (claro/escuro).
+   Degradês sempre de DUAS cores: dourado + dourado claro (sem arco-íris).
+   ============================================================ */
+
+/* ---------- TOKENS DO TEMA ---------- */
+body.tema-classico {
+  --cl-ouro: #e3b341;
+  --cl-ouro-claro: #ffe7a3;
+  --cl-ouro-forte: #c99520;
+  --cl-grad: linear-gradient(135deg, #f3c95a, #d49a1f);             /* dourado → dourado escuro */
+  --cl-brilho: linear-gradient(100deg, transparent 30%, rgba(255, 247, 214, 0.75) 50%, transparent 70%);
+  --cl-tit: linear-gradient(90deg, #e3b341 0%, #fff1c4 50%, #e3b341 100%); /* dourado ↔ dourado claro */
+  --radius: 16px;
+}
+[data-theme='light'] body.tema-classico {
+  --cl-tit: linear-gradient(90deg, #9a6700 0%, #e3b341 50%, #9a6700 100%);
+}
+
+/* ---------- FUNDO: noite com o brilho dourado lá no alto, respirando ---------- */
+[data-theme='dark'] body.tema-classico {
+  background:
+    radial-gradient(80% 50% at 50% -10%, rgba(227, 179, 65, 0.13) 0%, transparent 60%),
+    radial-gradient(135% 100% at 50% 116%, #0e1220 0%, #070912 72%);
+  background-attachment: fixed;
+}
+/* as estrelas do céu clássico (estilo.css) passam a "derivar" devagar e as douradas piscam mais */
+[data-theme='dark'] body.tema-classico::before { animation: cl-deriva 160s linear infinite; }
+[data-theme='dark'] body.tema-classico::after { animation: cl-pisca-ouro 3.2s ease-in-out infinite; }
+@keyframes cl-deriva { to { background-position: 700px 350px; } }
+@keyframes cl-pisca-ouro { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
+body.tema-classico .app { position: relative; z-index: 1; }
+
+/* ---------- DECORAÇÃO FIXA (partial temaDecoracao) ---------- */
+.cl-deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+/* Aurora dourada no alto: um brilho que pulsa e balança de leve */
+.cl-aurora { position: absolute; left: 50%; top: -38vh; width: 140vw; height: 70vh; margin-left: -70vw; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(227, 179, 65, 0.2), transparent 75%);
+  animation: cl-aurora 9s ease-in-out infinite; }
+[data-theme='light'] .cl-aurora { background: radial-gradient(closest-side, rgba(227, 179, 65, 0.28), transparent 75%); }
+@keyframes cl-aurora { 0%, 100% { transform: scale(1) translateX(-2%); opacity: 0.75; } 50% { transform: scale(1.12) translateX(2%); opacity: 1; } }
+/* Raios de luz saindo do alto, girando bem devagar */
+.cl-raios { position: absolute; left: 50%; top: -60vh; width: 120vh; height: 120vh; margin-left: -60vh; opacity: 0.09;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 231, 163, 0.9) 0deg 4deg, transparent 4deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 62%); mask: radial-gradient(circle, #000 0, transparent 62%);
+  animation: cl-gira 120s linear infinite; }
+[data-theme='light'] .cl-raios { opacity: 0.12; }
+@keyframes cl-gira { to { transform: rotate(360deg); } }
+/* Estrelas de quatro pontas piscando e girando */
+.cl-estrela { position: absolute; width: var(--t, 12px); height: var(--t, 12px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0Z' fill='%23ffe7a3'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgba(255, 215, 120, 0.95)) drop-shadow(0 0 10px rgba(227, 179, 65, 0.5));
+  animation: cl-estrela var(--d, 3.4s) ease-in-out infinite; }
+[data-theme='light'] .cl-estrela { filter: drop-shadow(0 0 2px rgba(154, 103, 0, 0.9)) drop-shadow(0 0 6px rgba(227, 179, 65, 0.6)); }
+@keyframes cl-estrela { 0%, 100% { transform: scale(0.4) rotate(0deg); opacity: 0.25; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+/* Estrelas cadentes atravessando o céu (cada uma no seu tempo) */
+.cl-cadente { position: absolute; top: var(--y, 12%); left: -20vw; width: 150px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff1c4); opacity: 0;
+  animation: cl-cadente var(--d, 14s) linear infinite; animation-delay: var(--a, 0s); }
+.cl-cadente::after { content: ''; position: absolute; right: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fffbe9; box-shadow: 0 0 10px 3px rgba(255, 231, 163, 0.9); }
+@keyframes cl-cadente {
+  0% { transform: translate3d(0, 0, 0) rotate(18deg); opacity: 0; }
+  2% { opacity: 1; }
+  10% { transform: translate3d(130vw, 42vh, 0) rotate(18deg); opacity: 0; }
+  100% { transform: translate3d(130vw, 42vh, 0) rotate(18deg); opacity: 0; }
+}
+/* Poeira dourada subindo devagar, cintilando */
+.cl-poeira { position: absolute; bottom: -12px; left: var(--x); width: var(--t, 4px); height: var(--t, 4px); border-radius: 50%;
+  background: #ffe7a3; box-shadow: 0 0 8px 2px rgba(227, 179, 65, 0.7); opacity: 0;
+  animation: cl-sobe var(--d, 14s) linear infinite; animation-delay: var(--a, 0s); }
+@keyframes cl-sobe {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  50% { transform: translate3d(var(--vento, 20px), -55vh, 0); opacity: 0.5; }
+  60% { opacity: 0.95; }
+  100% { transform: translate3d(calc(var(--vento, 20px) * -1), -110vh, 0); opacity: 0; }
+}
+/* Penas caindo, balançando como de verdade (o <b> balança, o <i> desce) */
+.cl-pena { position: absolute; top: -60px; left: var(--x); animation: cl-pena-cai var(--d, 22s) linear infinite; animation-delay: var(--a, 0s); }
+.cl-pena b { display: block; width: var(--t, 22px); height: calc(var(--t, 22px) * 2.2);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 88'%3E%3Cpath d='M20 86 C19 70 19 50 20 4 C30 12 37 28 36 46 C35 60 27 70 20 74 C13 70 5 60 4 46 C3 28 10 12 20 4' fill='%23fffaf0' opacity='.95'/%3E%3Cpath d='M20 86 L20 6' stroke='%23e3b341' stroke-width='1.6'/%3E%3Cpath d='M20 30 L30 22 M20 42 L33 34 M20 54 L31 48 M20 30 L10 22 M20 42 L7 34 M20 54 L9 48' stroke='%23ead9b0' stroke-width='1'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255, 231, 163, 0.5));
+  animation: cl-pena-balanca var(--b, 3.6s) ease-in-out infinite alternate; transform-origin: 50% 10%; }
+[data-theme='light'] .cl-pena b { filter: drop-shadow(0 1px 3px rgba(120, 90, 20, 0.35)); }
+@keyframes cl-pena-cai { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 8% { opacity: 0.85; } 92% { opacity: 0.85; } 100% { transform: translate3d(var(--vento, -40px), 112vh, 0); opacity: 0; } }
+@keyframes cl-pena-balanca { 0% { transform: translateX(-18px) rotate(-28deg); } 100% { transform: translateX(18px) rotate(28deg); } }
+/* Nuvenzinhas douradas passando */
+.cl-nuvem { position: absolute; left: 0; width: 220px; height: 60px; border-radius: 60px; opacity: 0.07; filter: blur(12px);
+  background: radial-gradient(circle at 30% 60%, #ffe7a3 0 30%, transparent 31%), radial-gradient(circle at 55% 40%, #ffe7a3 0 36%, transparent 37%), radial-gradient(circle at 78% 62%, #ffe7a3 0 26%, transparent 27%);
+  animation: cl-nuvem var(--d, 110s) linear infinite; animation-delay: var(--a, 0s); }
+[data-theme='light'] .cl-nuvem { opacity: 0.22; }
+@keyframes cl-nuvem { from { transform: translate3d(-260px, 0, 0); } to { transform: translate3d(calc(100vw + 40px), 0, 0); } }
+
+/* ---------- TIPOGRAFIA: títulos com brilho dourado correndo ---------- */
+body.tema-classico .pagina-cabecalho h1, body.tema-classico .painel-hero-nome, body.tema-classico .pn-hero-nome, body.tema-classico .pft-hero-tit,
+body.tema-classico .direct-lista-topo h1, body.tema-classico .tb-tit, body.tema-classico .tw-vazio-tit,
+body.tema-classico .gt-tit, body.tema-classico .adm-cab-txt h1, body.tema-classico .loader-wordmark .nome {
+  background: var(--cl-tit); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: cl-ouro-corre 4.5s linear infinite;
+}
+@keyframes cl-ouro-corre { to { background-position: -200% 0; } }
+body.tema-classico ::selection { background: #ffe7a3; color: #2a1d00; }
+body.tema-classico .pagina-cabecalho { animation: cl-entra 0.6s var(--ease-out) both; }
+
+/* ---------- ENTRADA DA PÁGINA: o conteúdo sobe suave ---------- */
+body.tema-classico .conteudo > main, body.tema-classico .conteudo > .pagina, body.tema-classico .conteudo > section { animation: cl-entra 0.55s var(--ease-out) both; }
+@keyframes cl-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- SIDEBAR / TOPO / BARRA INFERIOR ---------- */
+body.tema-classico .sidebar { position: relative; }
+body.tema-classico .sidebar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 2;
+  background: linear-gradient(90deg, transparent, #ffe7a3, transparent) 0 0 / 50% 100% no-repeat, var(--cl-ouro);
+  animation: cl-fio 3.5s linear infinite; }
+@keyframes cl-fio { from { background-position: -50% 0, 0 0; } to { background-position: 150% 0, 0 0; } }
+/* Logo (já tem auréola no desenho) flutuando com o brilho pulsando */
+body.tema-classico .marca-emblema { position: relative; animation: cl-flutua 4s ease-in-out infinite, cl-logo-brilho 2.6s ease-in-out infinite; }
+@keyframes cl-logo-brilho { 0%, 100% { filter: drop-shadow(0 0 6px rgba(227, 179, 65, 0.4)); } 50% { filter: drop-shadow(0 0 16px rgba(227, 179, 65, 0.85)); } }
+@keyframes cl-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes cl-aureola { 0%, 100% { opacity: 0.65; transform: translateY(0) scaleX(1); } 50% { opacity: 1; transform: translateY(-2px) scaleX(1.08); } }
+body.tema-classico .side-link { border-radius: 12px; transition: transform 0.2s var(--ease-spring), background 0.2s; }
+body.tema-classico .side-link:hover { transform: translateX(4px); }
+body.tema-classico .side-link:hover .icon { animation: cl-balanca 0.5s ease-in-out; }
+body.tema-classico .side-link.ativo { position: relative; overflow: hidden; background: color-mix(in srgb, var(--cl-ouro) 18%, transparent); color: var(--text); box-shadow: inset 3px 0 0 var(--cl-ouro); }
+body.tema-classico .side-link.ativo::after { content: ''; position: absolute; inset: 0; background: var(--cl-brilho); transform: translateX(-100%); animation: cl-reflexo 3.8s ease-in-out infinite; pointer-events: none; }
+body.tema-classico .side-link.ativo .icon { color: var(--cl-ouro); filter: drop-shadow(0 0 5px rgba(227, 179, 65, 0.7)); }
+@keyframes cl-balanca { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-12deg); } 60% { transform: rotate(9deg); } }
+@keyframes cl-reflexo { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
+/* Avisos com número: um anel dourado pulsando em volta */
+body.tema-classico .nav-badge, body.tema-classico .conv-badge, body.tema-classico .bi-badge, body.tema-classico .sino-badge { animation: cl-badge 2s ease-out infinite; }
+@keyframes cl-badge { 0% { box-shadow: 0 0 0 0 rgba(227, 179, 65, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(227, 179, 65, 0); } 100% { box-shadow: 0 0 0 0 rgba(227, 179, 65, 0); } }
+/* Barra de baixo: fio de luz dourada correndo por cima e o ícone ativo pulando com brilho */
+body.tema-classico .barra-inferior { overflow: visible; }
+body.tema-classico .barra-inferior::before { content: ''; position: absolute; left: 22px; right: 22px; top: -1px; height: 2px; border-radius: 2px; pointer-events: none; z-index: 2;
+  background: linear-gradient(90deg, transparent, #ffe7a3, transparent) 0 0 / 40% 100% no-repeat, color-mix(in srgb, var(--cl-ouro) 35%, transparent);
+  animation: cl-fio 4.2s linear infinite; }
+body.tema-classico .bi-item { transition: transform 0.2s var(--ease-spring); }
+body.tema-classico .bi-item:active { transform: scale(0.86); }
+body.tema-classico .bi-item.ativo { color: var(--cl-ouro); }
+body.tema-classico .bi-item.ativo svg { animation: cl-pula 0.55s var(--ease-spring), cl-respira 2.4s ease-in-out 0.6s infinite; filter: drop-shadow(0 0 6px rgba(227, 179, 65, 0.75)); }
+body.tema-classico .bi-perfil.ativo .bi-perfil-av { border-color: var(--cl-ouro); box-shadow: 0 0 10px rgba(227, 179, 65, 0.7); }
+@keyframes cl-pula { 0% { transform: scale(0.7) translateY(4px); } 60% { transform: scale(1.22) translateY(-3px); } 100% { transform: scale(1); } }
+@keyframes cl-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+/* ---------- CARTÕES, BOTÕES, CAMPOS ---------- */
+body.tema-classico .card, body.tema-classico .painel, body.tema-classico .acao-card, body.tema-classico .stat {
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s, border-color 0.25s;
+}
+body.tema-classico .acao-card:hover, body.tema-classico .stat:hover, body.tema-classico .card:hover {
+  transform: translateY(-3px); border-color: color-mix(in srgb, var(--cl-ouro) 55%, var(--line)); box-shadow: 0 12px 30px rgba(227, 179, 65, 0.16);
+}
+/* Botão principal dourado com reflexo passando de tempos em tempos */
+body.tema-classico .btn { border-radius: 999px; font-weight: 700; transition: transform 0.15s var(--ease-spring), box-shadow 0.2s, filter 0.2s; }
+body.tema-classico .btn-primario { position: relative; overflow: hidden; background: var(--cl-grad); color: #2a1d00; border-color: transparent; box-shadow: 0 6px 18px rgba(227, 179, 65, 0.35); }
+body.tema-classico .btn-primario::after { content: ''; position: absolute; inset: 0; background: var(--cl-brilho); transform: translateX(-110%); animation: cl-reflexo 3.2s ease-in-out infinite; pointer-events: none; }
+body.tema-classico .btn-primario:hover { background: var(--cl-grad); color: #2a1d00; transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 26px rgba(227, 179, 65, 0.5); filter: brightness(1.06); }
+body.tema-classico .btn-primario:active { transform: scale(0.95); }
+body.tema-classico .btn-secundario:hover { border-color: var(--cl-ouro); transform: translateY(-1px); }
+body.tema-classico .btn-icone { transition: transform 0.2s var(--ease-spring); }
+body.tema-classico .btn-icone:hover { transform: scale(1.12) rotate(-6deg); }
+body.tema-classico .btn-icone:active { transform: scale(0.88); }
+/* Campos: borda dourada que respira enquanto a pessoa digita */
+body.tema-classico .campo input, body.tema-classico .campo textarea, body.tema-classico .campo select { border-radius: 12px; transition: border-color 0.2s, box-shadow 0.2s; }
+body.tema-classico .campo input:focus, body.tema-classico .campo textarea:focus, body.tema-classico .campo select:focus,
+body.tema-classico .ed-campo:focus-within { border-color: var(--cl-ouro); animation: cl-foco 2s ease-in-out infinite; }
+@keyframes cl-foco { 0%, 100% { box-shadow: 0 0 0 3px rgba(227, 179, 65, 0.18); } 50% { box-shadow: 0 0 0 5px rgba(227, 179, 65, 0.32); } }
+body.tema-classico .pref-switch:checked { background: var(--cl-ouro); }
+body.tema-classico .chip { transition: transform 0.2s var(--ease-spring), background 0.2s; }
+body.tema-classico .chip:hover { transform: translateY(-2px); }
+body.tema-classico .chip.ativo { background: var(--cl-grad); color: #2a1d00; animation: cl-pula 0.45s var(--ease-spring); }
+body.tema-classico .alerta { border-radius: 14px; animation: cl-desce 0.5s var(--ease-spring) both; }
+@keyframes cl-desce { from { opacity: 0; transform: translateY(-14px) scale(0.97); } to { opacity: 1; transform: none; } }
+body.tema-classico .acao-ic, body.tema-classico .stat-ic { transition: transform 0.3s var(--ease-spring); }
+body.tema-classico .acao-card:hover .acao-ic, body.tema-classico .stat:hover .stat-ic { transform: scale(1.15) rotate(-8deg); }
+/* Cartões em lista entram um a um (atraso pela posição) */
+body.tema-classico .acoes-rapidas .acao-card, body.tema-classico .painel-stats .stat, body.tema-classico .pn-lista > *, body.tema-classico .adm-lista > * {
+  animation: cl-entra 0.5s var(--ease-out) both;
+}
+body.tema-classico .acoes-rapidas .acao-card:nth-child(2), body.tema-classico .painel-stats .stat:nth-child(2), body.tema-classico .pn-lista > *:nth-child(2), body.tema-classico .adm-lista > *:nth-child(2) { animation-delay: 0.06s; }
+body.tema-classico .acoes-rapidas .acao-card:nth-child(3), body.tema-classico .painel-stats .stat:nth-child(3), body.tema-classico .pn-lista > *:nth-child(3), body.tema-classico .adm-lista > *:nth-child(3) { animation-delay: 0.12s; }
+body.tema-classico .acoes-rapidas .acao-card:nth-child(4), body.tema-classico .painel-stats .stat:nth-child(4), body.tema-classico .pn-lista > *:nth-child(4), body.tema-classico .adm-lista > *:nth-child(4) { animation-delay: 0.18s; }
+body.tema-classico .acoes-rapidas .acao-card:nth-child(n+5), body.tema-classico .painel-stats .stat:nth-child(n+5), body.tema-classico .pn-lista > *:nth-child(n+5), body.tema-classico .adm-lista > *:nth-child(n+5) { animation-delay: 0.24s; }
+
+/* Painel do participante: o protegido com auréola flutuando e o brilho girando atrás */
+body.tema-classico .painel-hero { position: relative; overflow: hidden; }
+body.tema-classico .painel-hero::before { content: ''; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 231, 163, 0.16) 0deg 6deg, transparent 6deg 20deg); border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 65%); mask: radial-gradient(circle, #000 0, transparent 65%);
+  animation: cl-gira 40s linear infinite; }
+body.tema-classico .painel-hero-av, body.tema-classico .pn-hero-av { animation: cl-brilho-av 2.8s ease-in-out infinite; }
+@keyframes cl-brilho-av { 0%, 100% { box-shadow: 0 0 0 3px var(--cl-ouro), 0 0 14px rgba(227, 179, 65, 0.35); } 50% { box-shadow: 0 0 0 3px #ffe7a3, 0 0 30px rgba(227, 179, 65, 0.7); } }
+
+/* ---------- FEED ---------- */
+/* Anel dos stories: dourado e dourado claro girando (duas cores) */
+body.tema-classico .story-ring.tem { background: conic-gradient(from 0deg, #e3b341, #fff1c4, #e3b341); animation: cl-gira 4s linear infinite; }
+body.tema-classico .story-ring.tem .story-ring-in { animation: cl-gira 4s linear infinite reverse; }
+body.tema-classico .story-ring { transition: transform 0.25s var(--ease-spring); }
+body.tema-classico .story-ring:hover, body.tema-classico .stories a:active .story-ring { transform: scale(1.08); }
+/* Posts: entram flutuando quando aparecem na tela (o JS marca .cl-oculto e tira ao rolar) */
+body.tema-classico .tw-post { transition: transform 0.3s var(--ease-out), box-shadow 0.3s, opacity 0.6s var(--ease-out); }
+body.tema-classico .tw-post.cl-oculto { opacity: 0; transform: translateY(26px) scale(0.98); }
+body.tema-classico .tw-post.cl-aparece { opacity: 1; transform: none; transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-spring); }
+@media (hover: hover) { body.tema-classico .tw-post:hover { transform: translateY(-2px); } }
+body.tema-classico .tw-post-av, body.tema-classico .tw-avatar.st-tem { transition: transform 0.25s var(--ease-spring); }
+body.tema-classico .tw-post-av:hover { transform: scale(1.08) rotate(-4deg); }
+/* Curtir: coração dá um pulo com anel de luz (as faíscas saem pelo JS) */
+body.tema-classico .tw-acao { transition: transform 0.2s var(--ease-spring); }
+body.tema-classico .tw-acao:active { transform: scale(0.82); }
+body.tema-classico .tw-acao.curtir.ativo svg { animation: cl-coracao 0.6s var(--ease-spring); }
+@keyframes cl-coracao { 0% { transform: scale(0.6); } 40% { transform: scale(1.4) rotate(-10deg); } 70% { transform: scale(0.92); } 100% { transform: scale(1); } }
+body.tema-classico .tw-tab.ativo::after { background: var(--cl-grad); animation: cl-aba 0.4s var(--ease-spring); transform-origin: center; }
+@keyframes cl-aba { from { transform: scaleX(0.2); } to { transform: scaleX(1); } }
+body.tema-classico .post-compositor { transition: box-shadow 0.3s; }
+body.tema-classico .post-compositor:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cl-ouro) 55%, transparent), 0 10px 30px rgba(227, 179, 65, 0.15); }
+/* Faixa do tema (temaBanner): auréola, asas batendo e estrelinhas */
+html.sem-banner-tema .tema-banner { display: none; }
+.tema-banner.tb-classico { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 20px 20px 20px 22px; border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--cl-ouro) 45%, var(--line)); color: var(--text);
+  background: radial-gradient(circle at 86% 40%, rgba(227, 179, 65, 0.26), transparent 46%), var(--surface);
+  box-shadow: 0 14px 34px rgba(227, 179, 65, 0.14); animation: cl-entra 0.6s var(--ease-out) both; }
+.tema-banner.tb-classico::after { content: ''; position: absolute; inset: 0; background: var(--cl-brilho); transform: translateX(-100%); animation: cl-reflexo 5s ease-in-out infinite; pointer-events: none; opacity: 0.5; }
+.tb-classico .tb-deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tb-classico .tb-txt { position: relative; z-index: 2; flex: 1; min-width: 0; padding-right: 22px; }
+.tb-classico .tb-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cl-ouro);
+  background: color-mix(in srgb, var(--cl-ouro) 16%, transparent); padding: 4px 11px; border-radius: 999px; margin-bottom: 8px; }
+.tb-classico .tb-kicker svg { width: 13px; height: 13px; animation: cl-estrela 2.6s ease-in-out infinite; }
+.tb-classico .tb-tit { margin: 0 0 4px; font-size: 24px; font-weight: 800; line-height: 1.15; }
+.tb-classico .tb-sub { margin: 0; font-size: 14px; line-height: 1.5; max-width: 44ch; color: var(--muted); }
+.tb-classico .tb-arte { position: relative; z-index: 1; flex-shrink: 0; margin-right: 18px; }
+.tb-classico .tb-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: none; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; z-index: 3; transition: background 0.15s, transform 0.25s var(--ease-spring); }
+.tb-classico .tb-x:hover { background: color-mix(in srgb, var(--cl-ouro) 25%, transparent); transform: rotate(90deg); }
+@media (max-width: 640px) {
+  .tema-banner.tb-classico { padding: 16px 14px 16px 16px; gap: 8px; border-radius: 20px; }
+  .tb-classico .tb-tit { font-size: 20px; }
+  .tb-classico .tb-sub { font-size: 13px; }
+  .tb-classico .tb-arte { margin-right: 4px; transform: scale(0.8); transform-origin: 100% 50%; }
+}
+.tb-classico .tb-estrela { position: absolute; width: var(--t, 10px); height: var(--t, 10px); left: var(--x); top: var(--y);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0Z' fill='%23e3b341'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: cl-estrela var(--d, 2.6s) ease-in-out infinite; animation-delay: var(--a, 0s); }
+.cl-anjinho { position: relative; display: inline-block; width: 96px; height: 80px; cursor: pointer; animation: cl-flutua 3.2s ease-in-out infinite; }
+.cl-anjinho .cl-asa { position: absolute; top: 22px; width: 40px; height: 34px; border-radius: 60% 10% 60% 40%;
+  background: linear-gradient(160deg, #fffaf0, #ffe7a3); box-shadow: 0 0 12px rgba(255, 231, 163, 0.7); }
+.cl-anjinho .cl-asa.e { left: 2px; transform-origin: 100% 60%; animation: cl-asa-e 0.9s ease-in-out infinite; }
+.cl-anjinho .cl-asa.d { right: 2px; border-radius: 10% 60% 40% 60%; transform-origin: 0% 60%; animation: cl-asa-d 0.9s ease-in-out infinite; }
+.cl-anjinho .cl-corpo { position: absolute; left: 50%; top: 18px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff6da, #e3b341); box-shadow: 0 0 18px rgba(227, 179, 65, 0.75); }
+.cl-anjinho .cl-corpo::before, .cl-anjinho .cl-corpo::after { content: ''; position: absolute; top: 13px; width: 4px; height: 5px; border-radius: 50%; background: #5a3d00; animation: cl-pisca-olho 4s infinite; }
+.cl-anjinho .cl-corpo::before { left: 10px; } .cl-anjinho .cl-corpo::after { right: 10px; }
+.cl-anjinho .cl-halo { position: absolute; left: 50%; top: 4px; width: 30px; height: 9px; margin-left: -15px; border-radius: 50%; border: 3px solid #ffe7a3;
+  box-shadow: 0 0 10px 2px rgba(227, 179, 65, 0.85); animation: cl-aureola 2s ease-in-out infinite; }
+.cl-anjinho.pula { animation: cl-anjo-pula 0.7s var(--ease-spring); }
+@keyframes cl-asa-e { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-24deg); } }
+@keyframes cl-asa-d { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(24deg); } }
+@keyframes cl-pisca-olho { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes cl-anjo-pula { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-16px) scale(1.12) rotate(-6deg); } 70% { transform: translateY(2px) scale(0.96); } 100% { transform: none; } }
+
+/* ---------- DIRECT ---------- */
+body.tema-classico .direct-conversa:not([data-tema]) .dm-bolha.minha, body.tema-classico .dm-msg.minha .dm-bolha { animation: cl-bolha 0.35s var(--ease-spring) both; }
+body.tema-classico .dm-msg:not(.minha) .dm-bolha { animation: cl-bolha-e 0.35s var(--ease-spring) both; }
+@keyframes cl-bolha { from { opacity: 0; transform: translateX(14px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes cl-bolha-e { from { opacity: 0; transform: translateX(-14px) scale(0.9); } to { opacity: 1; transform: none; } }
+body.tema-classico .dm-pontos i, body.tema-classico .dm-pontos span { background: var(--cl-ouro); }
+
+/* ---------- MODAIS, FOLHAS, NOTIFICAÇÕES ---------- */
+body.tema-classico .modal-card { border-color: color-mix(in srgb, var(--cl-ouro) 35%, var(--line)); }
+body.tema-classico .notif-item, body.tema-classico .notif-linha { animation: cl-entra 0.45s var(--ease-out) both; }
+body.tema-classico .toast { animation: cl-desce 0.45s var(--ease-spring) both; }
+
+/* ---------- LOGIN / REGISTRO ---------- */
+body.tema-classico .auth-wordmark .aw-l { display: inline-block; animation: cl-letra 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * 0.12s);
+  background: var(--cl-tit); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+@keyframes cl-letra { 0%, 100% { transform: translateY(0); background-position: 0 0; } 20% { transform: translateY(-6px); } 40% { transform: translateY(0); background-position: -200% 0; } }
+body.tema-classico .auth-anjo { animation: cl-flutua 4s ease-in-out infinite; filter: drop-shadow(0 0 24px rgba(227, 179, 65, 0.55)); }
+
+/* ---------- FAÍSCAS DO TOQUE, ESTOURO DA CURTIDA E CHUVA DE PENAS (JS) ---------- */
+.cl-faisca { position: fixed; z-index: 9999; width: var(--t, 6px); height: var(--t, 6px); margin: calc(var(--t, 6px) / -2) 0 0 calc(var(--t, 6px) / -2); border-radius: 50%; pointer-events: none;
+  background: #fff1c4; box-shadow: 0 0 8px 2px rgba(227, 179, 65, 0.9); animation: cl-faisca var(--d, 0.7s) var(--ease-out) forwards; }
+.cl-faisca.estrela { border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0Z' fill='%23ffe7a3'/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 4px rgba(227, 179, 65, 0.95)); }
+@keyframes cl-faisca { 0% { transform: translate(0, 0) scale(1) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(180deg); opacity: 0; } }
+.cl-rastro { position: fixed; z-index: 9998; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; pointer-events: none; background: #ffe7a3; box-shadow: 0 0 6px 2px rgba(227, 179, 65, 0.7); animation: cl-rastro 0.8s ease-out forwards; }
+@keyframes cl-rastro { to { transform: translateY(14px) scale(0.1); opacity: 0; } }
+.cl-chuva { position: fixed; inset: 0; z-index: 9997; pointer-events: none; overflow: hidden; }
+.cl-chuva i { position: absolute; top: -50px; font-style: normal; font-size: var(--t, 22px); animation: cl-chuva var(--d, 3s) ease-in forwards; animation-delay: var(--delay, 0s); }
+.cl-chuva i.pena { width: var(--t, 20px); height: calc(var(--t, 20px) * 2.2); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 88'%3E%3Cpath d='M20 86 C19 70 19 50 20 4 C30 12 37 28 36 46 C35 60 27 70 20 74 C13 70 5 60 4 46 C3 28 10 12 20 4' fill='%23fffaf0'/%3E%3Cpath d='M20 86 L20 6' stroke='%23e3b341' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 5px rgba(227, 179, 65, 0.6)); }
+@keyframes cl-chuva { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate3d(var(--x, 0), 110vh, 0) rotate(var(--r, 240deg)); opacity: 0.2; } }
+.cl-cadente-js { position: fixed; z-index: 0; width: 170px; height: 2px; pointer-events: none; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff1c4);
+  animation: cl-cadente-js 1.3s ease-in forwards; }
+.cl-cadente-js::after { content: ''; position: absolute; right: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fffbe9; box-shadow: 0 0 12px 4px rgba(255, 231, 163, 0.9); }
+@keyframes cl-cadente-js { 0% { transform: translate3d(0, 0, 0) rotate(var(--ang, 20deg)); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate3d(var(--dx, 60vw), var(--dy, 30vh), 0) rotate(var(--ang, 20deg)); opacity: 0; } }
+
+/* ---------- MOBILE: menos coisa no céu ---------- */
+@media (max-width: 899px) {
+  .cl-deco .so-pc { display: none; }
+  .cl-aurora { top: -30vh; }
+}
+
+/* ---------- MENOS MOVIMENTO: tudo parado ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cl-deco .cl-pena, .cl-deco .cl-poeira, .cl-deco .cl-cadente, .cl-deco .cl-nuvem, .cl-chuva, .cl-faisca, .cl-rastro, .cl-cadente-js { display: none !important; }
+  body.tema-classico *, body.tema-classico *::before, body.tema-classico *::after, .cl-deco *, body.tema-classico::before, body.tema-classico::after { animation: none !important; transition: none !important; }
+  body.tema-classico .tw-post.cl-oculto { opacity: 1; transform: none; }
+}

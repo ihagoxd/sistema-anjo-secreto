@@ -24,6 +24,13 @@
     <i class="tb-floco" style="--x:79%;--d:8.9s;--t:5px;animation-delay:-0.7s"></i>
     <i class="tb-floco" style="--x:86%;--d:5.0s;--t:3px;animation-delay:-2.4s"></i>
     <i class="tb-floco" style="--x:93%;--d:6.3s;--t:4px;animation-delay:-4.1s"></i>
+    {{else if (eq tema.chave "classico")}}
+    <i class="tb-estrela" style="--x:4%;--y:18%;--t:10px;--d:2.4s"></i>
+    <i class="tb-estrela" style="--x:22%;--y:70%;--t:7px;--d:3s;--a:-1s"></i>
+    <i class="tb-estrela" style="--x:48%;--y:12%;--t:8px;--d:2.7s;--a:-1.8s"></i>
+    <i class="tb-estrela" style="--x:64%;--y:78%;--t:9px;--d:3.3s;--a:-0.6s"></i>
+    <i class="tb-estrela" style="--x:84%;--y:10%;--t:12px;--d:2.5s;--a:-1.4s"></i>
+    <i class="tb-estrela" style="--x:96%;--y:56%;--t:7px;--d:2.9s;--a:-2.2s"></i>
     {{else}}
     <span class="tb-balao" style="--c:#ff5a5f;left:3%;animation-delay:-2s"></span>
     <span class="tb-balao" style="--c:#4cc9f0;left:11%;animation-delay:-6s;transform:scale(.7)"></span>
@@ -44,7 +51,7 @@
       <a class="btn btn-primario tb-btn" href="/participante/preferencias/tema">{{#if temaPrefsPreenchido}}{{tema.banner.botaoPreenchido}}{{else}}{{tema.banner.botao}}{{/if}} →</a>
     {{/unless}}{{/if}}
   </div>
-  <div class="tb-arte" aria-hidden="true">{{#if (eq tema.chave "halloween")}}<span data-abobora title="Toque!">🎃</span><span>👻</span><span>🦇</span>{{else if (eq tema.chave "natal")}}<svg class="tb-vila" viewBox="0 0 170 100" preserveAspectRatio="xMaxYMax meet" data-vila><path d="M0 100 Q40 66 90 72 T170 50 V100 Z" fill="#cfe0ff" opacity="0.55"/>{{> natalPinho x=114 y=13 s=0.62 cor="#0b1a42"}}{{> natalPinho x=146 y=31 s=0.46 cor="#0b1a42"}}{{> natalCasa x=50 y=20 s=0.56 telhado="#e3304a"}}<path d="M14 100 Q56 76 106 82 T170 76 V100 Z" fill="#eef5ff"/></svg>{{else}}<span>🎁</span><span>🧸</span><span>🎈</span>{{/if}}</div>
+  <div class="tb-arte" aria-hidden="true">{{#if (eq tema.chave "halloween")}}<span data-abobora title="Toque!">🎃</span><span>👻</span><span>🦇</span>{{else if (eq tema.chave "natal")}}<svg class="tb-vila" viewBox="0 0 170 100" preserveAspectRatio="xMaxYMax meet" data-vila><path d="M0 100 Q40 66 90 72 T170 50 V100 Z" fill="#cfe0ff" opacity="0.55"/>{{> natalPinho x=114 y=13 s=0.62 cor="#0b1a42"}}{{> natalPinho x=146 y=31 s=0.46 cor="#0b1a42"}}{{> natalCasa x=50 y=20 s=0.56 telhado="#e3304a"}}<path d="M14 100 Q56 76 106 82 T170 76 V100 Z" fill="#eef5ff"/></svg>{{else if (eq tema.chave "classico")}}<span class="cl-anjinho" data-anjinho title="Toque!"><i class="cl-asa e"></i><i class="cl-asa d"></i><i class="cl-corpo"></i><i class="cl-halo"></i></span>{{else}}<span>🎁</span><span>🧸</span><span>🎈</span>{{/if}}</div>
   <button type="button" class="tb-x" data-fechar-banner="{{tema.chave}}" aria-label="Esconder esta faixa" title="Esconder">&times;</button>
 </section>
 {{/if}}

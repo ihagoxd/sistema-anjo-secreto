@@ -18,11 +18,12 @@ body.tema-classico {
   --cl-ouro-forte: #c99520;
   --cl-grad: linear-gradient(135deg, #f3c95a, #d49a1f);             /* dourado → dourado escuro */
   --cl-brilho: linear-gradient(100deg, transparent 30%, rgba(255, 247, 214, 0.75) 50%, transparent 70%);
-  --cl-tit: linear-gradient(90deg, #e3b341 0%, #fff1c4 50%, #e3b341 100%); /* dourado ↔ dourado claro */
+  /* títulos: dourado com um ponto de luz estreito passando (a faixa clara é curta: passa e some, sem piscar) */
+  --cl-tit: linear-gradient(90deg, #e3b341 0%, #e3b341 38%, #fff3cf 50%, #e3b341 62%, #e3b341 100%);
   --radius: 16px;
 }
 [data-theme='light'] body.tema-classico {
-  --cl-tit: linear-gradient(90deg, #9a6700 0%, #e3b341 50%, #9a6700 100%);
+  --cl-tit: linear-gradient(90deg, #9a6700 0%, #9a6700 38%, #e3b341 50%, #9a6700 62%, #9a6700 100%);
 }
 
 /* ---------- FUNDO: noite com o brilho dourado lá no alto, respirando ---------- */
@@ -96,7 +97,7 @@ body.tema-classico .direct-lista-topo h1, body.tema-classico .tb-tit, body.tema-
 body.tema-classico .gt-tit, body.tema-classico .adm-cab-txt h1, body.tema-classico .loader-wordmark .nome {
   background: var(--cl-tit); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent;
-  animation: cl-ouro-corre 4.5s linear infinite;
+  text-shadow: none; animation: cl-ouro-corre 5s linear infinite;
 }
 @keyframes cl-ouro-corre { to { background-position: -200% 0; } }
 body.tema-classico ::selection { background: #ffe7a3; color: #2a1d00; }
@@ -268,9 +269,12 @@ body.tema-classico .notif-item, body.tema-classico .notif-linha { animation: cl-
 body.tema-classico .toast { animation: cl-desce 0.45s var(--ease-spring) both; }
 
 /* ---------- LOGIN / REGISTRO ---------- */
-body.tema-classico .auth-wordmark .aw-l { display: inline-block; animation: cl-letra 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * 0.12s);
-  background: var(--cl-tit); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-@keyframes cl-letra { 0%, 100% { transform: translateY(0); background-position: 0 0; } 20% { transform: translateY(-6px); } 40% { transform: translateY(0); background-position: -200% 0; } }
+/* "Anjo Secreto": UM brilho só, correndo liso pela palavra inteira (antes cada letra tinha o seu e pulava, e o
+   reflexo andava aos trancos). A sombra do letreiro sai: com o texto transparente ela pintava por cima do dourado. */
+body.tema-classico .auth-wordmark { background: var(--cl-tit); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
+body.pronto.tema-classico .auth-wordmark { animation: auth-surge 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) 0.85s both, cl-ouro-corre 5s linear infinite; }
+html.mini body.pronto.tema-classico .auth-wordmark { animation-duration: 0.42s, 5s; animation-delay: 0.04s, 0s; }
 body.tema-classico .auth-anjo { animation: cl-flutua 4s ease-in-out infinite; filter: drop-shadow(0 0 24px rgba(227, 179, 65, 0.55)); }
 
 /* ---------- FAÍSCAS DO TOQUE, ESTOURO DA CURTIDA E CHUVA DE PENAS (JS) ---------- */

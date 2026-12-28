@@ -45,7 +45,22 @@
           </optgroup>
         {{/each}}
       </select>
+      <button type="button" class="auth-escolha-btn" data-escolha-abrir="filial" aria-label="Escolher a filial"></button>
     </div>
+    <template data-escolha-ops="filial" data-titulo="Sua filial">
+      {{#each (filiaisPorEstado)}}
+        <div class="fil-estado">{{this.estado}}</div>
+        <div class="setor-grade">
+          {{#each this.filiais}}
+            <button type="button" class="setor-op" data-escolha-op="{{this.chave}}">
+              <span class="setor-op-ic" aria-hidden="true">{{> filialIc f=this}}</span>
+              <span class="setor-op-txt"><strong>{{this.nome}}</strong><small>{{this.uf}}</small></span>
+              <span class="setor-op-ok" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </button>
+          {{/each}}
+        </div>
+      {{/each}}
+    </template>
     <p class="fil-credito auth-fil-credito" data-filial-credito hidden>{{#each (filiaisPorEstado)}}{{#each this.filiais}}{{#if this.credito}}{{this.credito}}{{/if}}{{/each}}{{/each}}</p>
   </div>
 
@@ -59,7 +74,19 @@
         <option value=""{{#unless setor}} selected{{/unless}} disabled>Em qual setor você trabalha?</option>
         {{#each (listaSetores)}}<option value="{{this.chave}}"{{#if (eq this.chave @root.setor)}} selected{{/if}}>{{this.nome}}</option>{{/each}}
       </select>
+      <button type="button" class="auth-escolha-btn" data-escolha-abrir="setor" aria-label="Escolher o setor"></button>
     </div>
+    <template data-escolha-ops="setor" data-titulo="Seu setor">
+      <div class="setor-grade">
+        {{#each (listaSetores)}}
+          <button type="button" class="setor-op" data-escolha-op="{{this.chave}}">
+            <span class="setor-op-ic" aria-hidden="true">{{{this.icone}}}</span>
+            <span class="setor-op-txt"><strong>{{this.nome}}</strong><small>{{this.sigla}}</small></span>
+            <span class="setor-op-ok" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </button>
+        {{/each}}
+      </div>
+    </template>
   </div>
 
   {{> authSenha id="senha" rotulo="Senha" auto="new-password" regra=true}}

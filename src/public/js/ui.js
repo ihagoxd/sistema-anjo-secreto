@@ -9765,6 +9765,42 @@
       trocarSetorIc();
     }
 
+    // Filial e setor: tocar no campo abre uma folha (como as do app) com as opções em cartões, com a
+    // bandeira/ícone de cada uma; a escolha vai para o <select> de verdade (que continua validando e enviando)
+    var escolhaFolha = null, escolhaSel = null;
+    form.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-escolha-abrir]'); if (!b) return;
+      var nome = b.getAttribute('data-escolha-abrir');
+      var tpl = form.querySelector('[data-escolha-ops="' + nome + '"]');
+      escolhaSel = form.querySelector('select[name="' + nome + '"]');
+      if (!tpl || !escolhaSel) return;
+      if (escolhaFolha) escolhaFolha.remove();
+      escolhaFolha = document.createElement('div');
+      escolhaFolha.className = 'modal sheet-share'; escolhaFolha.hidden = true; escolhaFolha.setAttribute('aria-hidden', 'true');
+      escolhaFolha.innerHTML = '<div class="modal-card share-card comp-mais-card adm-folha setor-folha escolha-folha">'
+        + '<div class="sheet-cab sempre"><span class="sheet-grab" aria-hidden="true"></span><span class="sheet-titulo"></span>'
+        + '<button type="button" class="sheet-x" data-fechar-modal aria-label="Fechar">&times;</button></div>'
+        + '<div class="setor-folha-ops"></div></div>';
+      escolhaFolha.querySelector('.sheet-titulo').textContent = tpl.getAttribute('data-titulo') || '';
+      escolhaFolha.querySelector('.setor-folha-ops').appendChild(tpl.content.cloneNode(true));
+      escolhaFolha.querySelectorAll('[data-escolha-op]').forEach(function (o) { o.classList.toggle('atual', o.getAttribute('data-escolha-op') === escolhaSel.value); });
+      escolhaFolha.addEventListener('click', function (ev) {
+        var op = ev.target.closest('[data-escolha-op]'); if (!op) return;
+        escolhaSel.value = op.getAttribute('data-escolha-op');
+        escolhaSel.classList.remove('invalido');
+        escolhaSel.dispatchEvent(new Event('change', { bubbles: true }));
+        fecharModal(escolhaFolha);
+      });
+      document.body.appendChild(escolhaFolha);
+      abrirModal(escolhaFolha);
+      var atual = escolhaFolha.querySelector('.setor-op.atual');
+      if (atual) atual.scrollIntoView({ block: 'nearest' });
+    });
+    form.querySelectorAll('[data-escolha-abrir]').forEach(function (b) {
+      var s = form.querySelector('select[name="' + b.getAttribute('data-escolha-abrir') + '"]');
+      if (s) s.tabIndex = -1; // o teclado chega no botão, que abre a folha
+    });
+
     // Envio sem recarregar
     var erroBox = tela.querySelector('[data-auth-erro]');
     var btn = form.querySelector('[data-auth-enviar]');

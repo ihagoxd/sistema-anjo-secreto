@@ -112,10 +112,11 @@ async function getDetalhe(req, res, next) {
       return res.redirect('/admin/campanhas');
     }
     if (campanha.tipo === 'ARRECADACAO') return arrecadacaoCtrl.renderDetalhe(req, res, campanha);
-    const [participantes, totalAptos, mensagens] = await Promise.all([
+    const [participantes, totalAptos, mensagens, aptosPorFilial] = await Promise.all([
       participanteService.listarPorCampanha(campanha.id_campanha),
       usuarioModel.contarParticipantesAptos(),
       participanteService.resumoMensagens(campanha.id_campanha),
+      usuarioModel.contarAptosPorFilial(),
     ]);
     const ativos = participantes.filter((p) => p.ativo && p.usuario_ativo);
     // Rodada em andamento: quem ainda não mandou nenhuma mensagem para o protegido vem primeiro, marcado,
@@ -128,8 +129,18 @@ async function getDetalhe(req, res, next) {
     // até o sorteio ser refeito. Em rascunho não importa (o sorteio ainda vai acontecer).
     const inativosComPar = campanha.status === 'EM_ANDAMENTO'
       ? participantes.filter((p) => (!p.ativo || !p.usuario_ativo) && p.tem_par) : [];
-    // Quantos vão entrar no sorteio: se já sorteou, os participantes ativos gravados; senão, todos os aprovados.
-    const totalNoSorteio = campanha.status === 'RASCUNHO' ? totalAptos : ativos.length;
+    // Sorteio por filial: cada uma com 3+ pessoas sorteia entre si; as menores acompanham pelo feed.
+    // Antes de sortear conta os aptos de hoje; depois, os participantes ativos da rodada (filial do sorteio).
+    const filiaisCfg = require('../config/filiais');
+    const porFilial = {};
+    if (campanha.status === 'RASCUNHO') Object.assign(porFilial, aptosPorFilial);
+    else ativos.forEach((p) => { porFilial[p.filial] = (porFilial[p.filial] || 0) + 1; });
+    const filiaisSorteio = filiaisCfg.FILIAIS
+      .map((f) => ({ ...f, n: porFilial[f.chave] || 0, sorteia: (porFilial[f.chave] || 0) >= filiaisCfg.MIN_SORTEIO }))
+      .filter((f) => f.n > 0);
+    // Quantos vão entrar no sorteio (só quem é de filial com gente suficiente)
+    const totalNoSorteio = filiaisSorteio.filter((f) => f.sorteia).reduce((s, f) => s + f.n, 0);
+    const soFeed = filiaisSorteio.filter((f) => !f.sorteia);
     // Card "revelado" do fluxo sem JS (guardado na sessão pelo POST de revelar pessoa).
     let revelacao = null;
     if (req.session.revelacao && Number(req.session.revelacao.id_campanha) === Number(campanha.id_campanha)) {
@@ -149,11 +160,14 @@ async function getDetalhe(req, res, next) {
       totalParticipantes: participantes.length,
       totalAtivos: ativos.length,
       totalNoSorteio,
+      filiaisSorteio,
+      soFeed,
+      minSorteio: filiaisCfg.MIN_SORTEIO,
       inativosComPar,
       mensagens,
       revelacao,
       sorteada: campanha.status !== 'RASCUNHO',
-      podeSortear: campanha.status === 'RASCUNHO' && totalAptos >= 3,
+      podeSortear: campanha.status === 'RASCUNHO' && totalNoSorteio > 0,
       faltam: Math.max(0, 3 - totalAptos),
     });
   } catch (err) {

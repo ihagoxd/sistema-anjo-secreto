@@ -134,9 +134,9 @@ async function getEditar(req, res, next) {
 
 async function postEditar(req, res, next) {
   try {
-    const { nome, usuario, tipo_usuario, setor } = req.body;
+    const { nome, usuario, tipo_usuario, setor, filial } = req.body;
     const idAtor = req.session.usuario.id_usuario;
-    const r = await usuarioService.editarUsuario(req.params.id_usuario, { nome, usuario, tipoUsuario: tipo_usuario, setor }, idAtor);
+    const r = await usuarioService.editarUsuario(req.params.id_usuario, { nome, usuario, tipoUsuario: tipo_usuario, setor, filial }, idAtor);
     if (!r.ok) return responder(req, res, { ok: false, erro: MSG[r.motivo] || 'Não foi possível salvar.', destino: `/admin/usuarios/${req.params.id_usuario}/editar` });
     // Editou a si mesmo: a sessão passa a refletir o novo nome/login na hora.
     if (r.ehProprio) {
@@ -187,6 +187,42 @@ async function postSetor(req, res, next) {
     const info = porSetor(r.setor);
     const primeiro = String(r.nome).trim().split(/\s+/)[0];
     responder(req, res, { msg: info ? `${primeiro} agora é do ${info.sigla}` : `${primeiro} ficou sem setor`, destino: '/admin/setores', dados: { setor: r.setor, anterior: r.anterior } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ---------- Filiais: a cidade de cada participante numa lista só (aba da cidade no feed e sorteio por filial) ----------
+async function getFiliais(req, res, next) {
+  try {
+    const filiais = require('../config/filiais');
+    const pessoas = await usuarioModel.listarParaSetores();
+    const contagem = Object.fromEntries(filiais.FILIAIS.map((f) => [f.chave, 0]));
+    pessoas.forEach((p) => { if (contagem[p.filial] !== undefined) contagem[p.filial]++; });
+    const lista = filiais.FILIAIS.map((f) => ({ ...f, n: contagem[f.chave], pouco: contagem[f.chave] > 0 && contagem[f.chave] < filiais.MIN_SORTEIO }));
+    res.render('admin/filiais', {
+      titulo: 'Filiais', pagina: 'adm-setores', pessoas, total: pessoas.length,
+      filiais: lista, minSorteio: filiais.MIN_SORTEIO,
+      comSorteio: lista.filter((f) => f.n >= filiais.MIN_SORTEIO).length,
+      soFeed: lista.filter((f) => f.pouco),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function postFilial(req, res, next) {
+  try {
+    const filiais = require('../config/filiais');
+    const filial = filiais.chaveValida(req.body.filial);
+    if (!filial) return responder(req, res, { ok: false, erro: 'Escolha uma filial.', destino: '/admin/filiais' });
+    const r = await usuarioModel.definirFilial(req.params.id_usuario, filial);
+    if (!r) return responder(req, res, { ok: false, erro: 'Pessoa não encontrada.', destino: '/admin/filiais' });
+    if (r.anterior !== r.filial) {
+      await registrarLog({ idUsuario: req.session.usuario.id_usuario, acao: 'FILIAL_DEFINIDA', descricao: `${r.usuario}: ${r.anterior || '-'} → ${r.filial}`, entidade: 'usuario', idReferencia: r.id_usuario, ip: req.ip });
+    }
+    const primeiro = String(r.nome).trim().split(/\s+/)[0];
+    responder(req, res, { msg: `${primeiro} agora é de ${filiais.porChave(r.filial).nome}`, destino: '/admin/filiais', dados: { filial: r.filial, anterior: r.anterior } });
   } catch (err) {
     next(err);
   }
@@ -272,4 +308,6 @@ async function postResetarSenha(req, res, next) {
   }
 }
 
-module.exports = { linhaAtualizada, paraLinha, getLista, postCriar, getEditar, postEditar, postInativar, postAtivar, postExcluir, postResetarSenha, getSetores, postSetor };
+module.exports = {
+  getFiliais,
+  postFilial, linhaAtualizada, paraLinha, getLista, postCriar, getEditar, postEditar, postInativar, postAtivar, postExcluir, postResetarSenha, getSetores, postSetor };

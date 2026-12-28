@@ -41,6 +41,9 @@ router.post('/usuarios/:id_usuario/resetar-senha', usuarioCtrl.postResetarSenha)
 // Setores (cada setor vira uma equipe na campanha de arrecadação)
 router.get('/setores', usuarioCtrl.getSetores);
 router.post('/usuarios/:id_usuario/setor', usuarioCtrl.postSetor);
+// Filiais (aba da cidade no feed; no sorteio do Anjo cada filial com 3+ pessoas sorteia entre si)
+router.get('/filiais', usuarioCtrl.getFiliais);
+router.post('/usuarios/:id_usuario/filial', usuarioCtrl.postFilial);
 
 // Avisos (cards da administração na tela de todo mundo)
 router.get('/avisos', avisoCtrl.getAdmin);

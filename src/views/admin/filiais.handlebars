@@ -1,0 +1,70 @@
+{{! Filiais como lista de app (mesma tela e mesmo JS dos Setores, com data-campo="filial"): cada participante
+    com a cidade na linha, que grava na hora. Os chips filtram e contam; filial com menos de 3 pessoas acende
+    (no sorteio do Anjo ela fica sem par e acompanha pelo feed). }}
+<div class="adm adm-setores-tela" data-adm-setores data-campo="filial" data-folha-tit="Filial de" data-folha-sub="Aba da cidade no feed e sorteio do anjo">
+  <header class="adm-cab">
+    <a class="adm-cab-btn adm-cab-voltar" href="/admin/usuarios" aria-label="Voltar para os usuários"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></a>
+    <div class="adm-cab-txt">
+      <h1>Filiais</h1>
+      <small>No sorteio do anjo, cada filial sorteia entre si</small>
+    </div>
+  </header>
+
+  {{! Resumo do sorteio por filial: quantas sorteiam e quais só acompanham pelo feed }}
+  <div class="adm-at fil-resumo{{#if soFeed.length}} alerta{{/if}}">
+    <span class="adm-at-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/></svg></span>
+    <span class="adm-at-txt"><strong>{{comSorteio}} filia{{#if (eq comSorteio 1)}}l tem{{else}}is têm{{/if}} sorteio</strong> (a partir de {{minSorteio}} pessoas).{{#if soFeed.length}} {{#each soFeed}}{{this.nome}} ({{this.n}}){{#unless @last}}, {{/unless}}{{/each}} {{#if (eq soFeed.length 1)}}acompanha{{else}}acompanham{{/if}} o Anjo pelo feed.{{/if}}</span>
+  </div>
+
+  <div class="direct-busca adm-busca">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" placeholder="Pesquisar por nome ou @usuário" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Pesquisar pessoas" data-setores-busca>
+    <button type="button" class="direct-busca-x" data-setores-busca-x aria-label="Limpar" hidden>&times;</button>
+  </div>
+
+  <nav class="adm-chips" aria-label="Filtrar por filial" data-adm-chips>
+    <button type="button" class="chip ativo" data-setores-filtro="">Todas <span class="chip-n">{{total}}</span></button>
+    {{#each filiais}}
+      <button type="button" class="chip{{#if this.pouco}} alerta{{/if}}" data-setores-filtro="{{this.chave}}" data-min="{{@root.minSorteio}}" title="{{this.nome}} · {{this.estado}}">{{this.nome}} <span class="chip-n" data-setores-n="{{this.chave}}">{{this.n}}</span></button>
+    {{/each}}
+  </nav>
+
+  <div class="adm-lista" data-setores-lista>
+    {{#each pessoas}}
+      <div class="adm-pessoa" data-setor-pessoa="{{this.id_usuario}}" data-setor="{{this.filial}}" data-nome="{{this.nome}}" data-login="{{this.usuario}}">
+        <a class="adm-pessoa-link" href="/admin/usuarios/{{this.id_usuario}}/editar">
+          <span class="adm-av" aria-hidden="true">{{#if this.foto_perfil}}<img src="{{this.foto_perfil}}" alt="" loading="lazy">{{else}}{{inicial this.nome}}{{/if}}</span>
+          <span class="adm-pessoa-txt">
+            <strong>{{this.nome}}</strong>
+            <small>@{{this.usuario}}</small>
+          </span>
+        </a>
+        <button type="button" class="setor-sel fil-sel" data-setor-abrir data-url="/admin/usuarios/{{this.id_usuario}}/filial" aria-label="Filial de {{this.nome}}">
+          <span class="setor-sel-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <span class="setor-sel-txt">{{#with (filialInfo this.filial)}}{{this.nome}}{{else}}Definir{{/with}}</span>
+          <svg class="setor-sel-seta" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+    {{/each}}
+  </div>
+  {{! Opções da folha de escolha (o ui.js copia para a folha e marca a filial atual), por estado }}
+  <template data-setores-opcoes>
+    {{#each (filiaisPorEstado)}}
+      <div class="fil-estado">{{this.estado}}</div>
+      <div class="setor-grade">
+        {{#each this.filiais}}
+          <button type="button" class="setor-op" data-setor-op="{{this.chave}}" data-sigla="{{this.nome}}">
+            <span class="setor-op-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            <span class="setor-op-txt"><strong>{{this.nome}}</strong><small>{{this.uf}}</small></span>
+            <span class="setor-op-ok" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </button>
+        {{/each}}
+      </div>
+    {{/each}}
+  </template>
+  <div class="adm-vazio" data-setores-vazio{{#if pessoas.length}} hidden{{/if}}>
+    <span class="adm-vazio-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+    <strong>Ninguém por aqui</strong>
+    <small>{{#if pessoas.length}}Ninguém nesta filial.{{else}}Ainda não há participantes ativos.{{/if}}</small>
+  </div>
+</div>

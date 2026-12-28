@@ -1,0 +1,11 @@
+{{! Sorteio por filial (admin): cada filial com pelo menos minSorteio pessoas sorteia entre si; as menores ficam
+    sem par e acompanham o Anjo pelo feed. Recebe filiaisSorteio (só as que têm gente). }}
+<div class="fil-sort">
+  {{#each filiaisSorteio}}
+    <div class="fil-sort-linha{{#unless this.sorteia}} fora{{/unless}}">
+      <span class="fil-sort-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+      <span class="fil-sort-txt"><strong>{{this.nome}} · {{this.uf}}</strong><small>{{#if this.sorteia}}{{this.n}} pessoas sorteiam entre si{{else}}{{this.n}} pessoa{{#unless (eq this.n 1)}}s{{/unless}}: acompanha{{#unless (eq this.n 1)}}m{{/unless}} pelo feed{{/if}}</small></span>
+      <span class="fil-sort-tag">{{#if this.sorteia}}Sorteia{{else}}Só feed{{/if}}</span>
+    </div>
+  {{/each}}
+</div>

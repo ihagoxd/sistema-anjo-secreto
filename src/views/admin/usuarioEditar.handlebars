@@ -59,6 +59,18 @@
         <small class="ed-ajuda">Esta é a sua conta: o seu tipo de acesso só pode ser mudado por outro administrador.</small>
       {{/if}}
     </div>
+    {{! Filial (cidade): a aba da cidade no feed e, no sorteio do anjo, com quem a pessoa sorteia }}
+    <div class="adm-ed-sec">Filial</div>
+    <div class="adm-setores adm-filiais" role="radiogroup" aria-label="Filial">
+      {{#each (filiaisPorEstado)}}{{#each this.filiais}}
+        <label class="adm-setor">
+          <input type="radio" name="filial" value="{{this.chave}}"{{#if (eq this.chave @root.alvo.filial)}} checked{{/if}}>
+          <span class="adm-setor-ic" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <span class="adm-setor-txt"><strong>{{this.nome}}</strong><small>{{this.estado}}</small></span>
+        </label>
+      {{/each}}{{/each}}
+    </div>
+    <small class="ed-ajuda adm-setores-ajuda">No sorteio do anjo, cada filial sorteia entre si (a partir de 3 pessoas).</small>
     {{! Setor da pessoa: na campanha de arrecadação cada setor vira uma equipe (admin não entra) }}
     {{#if (eq alvo.tipo_usuario "PARTICIPANTE")}}
     <div class="adm-ed-sec">Setor</div>

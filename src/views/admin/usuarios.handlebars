@@ -6,6 +6,9 @@
       <h1>Usuários</h1>
       <small data-adm-resumo>{{resumo.aprovados}} ativo{{#unless (eq resumo.aprovados 1)}}s{{/unless}}{{#if resumo.pendentes}} · {{resumo.pendentes}} aguardando{{/if}}{{#if resumo.inativos}} · {{resumo.inativos}} inativo{{#unless (eq resumo.inativos 1)}}s{{/unless}}{{/if}}</small>
     </div>
+    <a class="adm-cab-btn" href="/admin/filiais" aria-label="Filiais das pessoas" title="Filiais">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    </a>
     <a class="adm-cab-btn" href="/admin/setores" aria-label="Setores das pessoas" title="Setores">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
     </a>

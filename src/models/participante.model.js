@@ -29,7 +29,7 @@ async function remover(idParticipante, idCampanha) {
 async function listarPorCampanha(idCampanha) {
   const res = await db.query(
     `SELECT p.id_participante, p.ativo, p.criado_em,
-            u.id_usuario, u.nome, u.usuario, u.foto_perfil,
+            u.id_usuario, u.nome, u.usuario, u.foto_perfil, COALESCE(p.filial, u.filial) AS filial,
             (u.ativo AND u.status = 'APROVADO') AS usuario_ativo,
             EXISTS (SELECT 1 FROM sorteios s WHERE s.id_campanha = p.id_campanha AND s.id_anjo = p.id_participante) AS tem_par,
             (SELECT COUNT(*)::int FROM mensagens_anonimas m

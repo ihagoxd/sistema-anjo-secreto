@@ -193,6 +193,14 @@ const helpers = {
     return lista.length ? { itens: lista, varios: lista.length > 1, totalTxt: a.formatarKg(total) } : null;
   },
 
+  // Filial (Araguaína, Balsas…): nome, UF e estado. filiaisPorEstado = o catálogo agrupado (cadastro, admin)
+  filialInfo(chave) {
+    return require('./filiais').porChave(chave);
+  },
+  filiaisPorEstado() {
+    return require('./filiais').porEstado();
+  },
+
   setorInfo(chave) {
     return setores.porChave(chave);
   },

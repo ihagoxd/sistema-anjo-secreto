@@ -615,3 +615,13 @@ CREATE TABLE IF NOT EXISTS campanha_sorteados (
   PRIMARY KEY (id_campanha, id_usuario)
 );
 CREATE INDEX IF NOT EXISTS idx_campanha_sorteados_ordem ON campanha_sorteados (id_campanha, ordem);
+
+-- ---------- FILIAIS (catálogo em src/config/filiais.js) ----------
+-- Cada pessoa é de uma filial; quem já tinha conta fica em Araguaína (a matriz). O post guarda a filial de
+-- quem postou NA HORA (vira a "localização" do post e separa a aba da cidade no feed). No sorteio do Anjo
+-- Secreto cada filial sorteia entre si (participantes.filial guarda a filial da pessoa no sorteio).
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS filial VARCHAR(20) NOT NULL DEFAULT 'ARAGUAINA';
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS filial VARCHAR(20);
+UPDATE posts p SET filial = u.filial FROM usuarios u WHERE p.filial IS NULL AND u.id_usuario = p.id_usuario;
+CREATE INDEX IF NOT EXISTS idx_posts_filial ON posts (filial, id_post DESC);
+ALTER TABLE participantes ADD COLUMN IF NOT EXISTS filial VARCHAR(20);

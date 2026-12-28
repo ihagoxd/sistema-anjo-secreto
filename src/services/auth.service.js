@@ -43,7 +43,7 @@ async function validarLogin(loginDigitado, senha) {
  * Auto-cadastro (fica PENDENTE até um admin aprovar).
  * @returns {{ ok: true, usuario: object } | { ok: false, motivo: string }}
  */
-async function registrar({ nome, usuario, senha, confirmarSenha }) {
+async function registrar({ nome, usuario, senha, confirmarSenha, filial }) {
   const nomeLimpo = String(nome || '').trim();
   const login = normalizarUsuario(usuario);
 
@@ -51,10 +51,12 @@ async function registrar({ nome, usuario, senha, confirmarSenha }) {
   if (!usuarioValido(login)) return { ok: false, motivo: 'USUARIO_INVALIDO' };
   if (String(senha || '').length < SENHA_MIN) return { ok: false, motivo: 'SENHA_CURTA' };
   if (senha !== confirmarSenha) return { ok: false, motivo: 'SENHA_DIFERENTE' };
+  const filialOk = require('../config/filiais').chaveValida(filial);
+  if (!filialOk) return { ok: false, motivo: 'FILIAL' };
 
   const senhaHash = await bcrypt.hash(String(senha), env.bcryptRounds);
   try {
-    const novo = await usuarioModel.criarCadastroPendente({ nome: nomeLimpo, usuario: login, senhaHash });
+    const novo = await usuarioModel.criarCadastroPendente({ nome: nomeLimpo, usuario: login, senhaHash, filial: filialOk });
     return { ok: true, usuario: novo };
   } catch (err) {
     if (err.code === '23505') return { ok: false, motivo: 'USUARIO_EXISTE' }; // unique_violation

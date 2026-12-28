@@ -6,7 +6,7 @@
  */
 const db = require('../config/db');
 
-const COLUNAS = `id_usuario, nome, usuario, email, tipo_usuario, status, ativo, senha_provisoria, foto_perfil, perfil_completo, bio, data_nascimento, tutorial_visto_em, setor, criado_em`;
+const COLUNAS = `id_usuario, nome, usuario, email, tipo_usuario, status, ativo, senha_provisoria, foto_perfil, perfil_completo, bio, data_nascimento, tutorial_visto_em, setor, filial, criado_em`;
 
 // Busca pelo login (case-insensitive). Inclui o hash da senha (uso interno do login).
 async function buscarPorUsuario(usuario) {
@@ -59,32 +59,33 @@ async function contarResumo() {
 }
 
 // Cria um cadastro vindo do auto-registro: PARTICIPANTE, status PENDENTE.
-async function criarCadastroPendente({ nome, usuario, senhaHash }) {
+async function criarCadastroPendente({ nome, usuario, senhaHash, filial = 'ARAGUAINA' }) {
   const res = await db.query(
-    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria)
-     VALUES ($1, $2, $3, 'PARTICIPANTE', 'PENDENTE', TRUE, FALSE)
+    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria, filial)
+     VALUES ($1, $2, $3, 'PARTICIPANTE', 'PENDENTE', TRUE, FALSE, $4)
      RETURNING ${COLUNAS}`,
-    [nome, usuario, senhaHash]
+    [nome, usuario, senhaHash, filial]
   );
   return res.rows[0];
 }
 
 // Cria um usuário pelo admin: já APROVADO e ativo, com senha provisória.
-async function criar({ nome, usuario, senhaHash, tipoUsuario }) {
+async function criar({ nome, usuario, senhaHash, tipoUsuario, filial = 'ARAGUAINA' }) {
   const res = await db.query(
-    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria)
-     VALUES ($1, $2, $3, $4, 'APROVADO', TRUE, TRUE)
+    `INSERT INTO usuarios (nome, usuario, senha_hash, tipo_usuario, status, ativo, senha_provisoria, filial)
+     VALUES ($1, $2, $3, $4, 'APROVADO', TRUE, TRUE, $5)
      RETURNING ${COLUNAS}`,
-    [nome, usuario, senhaHash, tipoUsuario]
+    [nome, usuario, senhaHash, tipoUsuario, filial]
   );
   return res.rows[0];
 }
 
-async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null }) {
+// filial null = mantém a que a pessoa já tem
+async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null, filial = null }) {
   const res = await db.query(
-    `UPDATE usuarios SET nome = $2, usuario = $3, tipo_usuario = $4, setor = $5
+    `UPDATE usuarios SET nome = $2, usuario = $3, tipo_usuario = $4, setor = $5, filial = COALESCE($6, filial)
       WHERE id_usuario = $1 RETURNING ${COLUNAS}`,
-    [idUsuario, nome, usuario, tipoUsuario, setor]
+    [idUsuario, nome, usuario, tipoUsuario, setor, filial]
   );
   return res.rows[0];
 }
@@ -92,7 +93,7 @@ async function atualizar(idUsuario, { nome, usuario, tipoUsuario, setor = null }
 // Tela Setores do admin: participantes aprovados e ativos, com o setor de cada um
 async function listarParaSetores() {
   const res = await db.query(
-    `SELECT id_usuario, nome, usuario, foto_perfil, setor FROM usuarios
+    `SELECT id_usuario, nome, usuario, foto_perfil, setor, filial FROM usuarios
       WHERE status = 'APROVADO' AND ativo = TRUE AND tipo_usuario = 'PARTICIPANTE'
       ORDER BY lower(nome)`
   );
@@ -108,6 +109,27 @@ async function definirSetor(idUsuario, setor) {
     [idUsuario, setor]
   );
   return res.rows[0] || null;
+}
+
+// Muda só a filial (qualquer pessoa). Devolve a pessoa com a filial anterior, ou null se não achou.
+async function definirFilial(idUsuario, filial) {
+  const res = await db.query(
+    `UPDATE usuarios u SET filial = $2 FROM (SELECT id_usuario, filial AS anterior FROM usuarios WHERE id_usuario = $1) a
+      WHERE u.id_usuario = a.id_usuario
+      RETURNING u.id_usuario, u.nome, u.usuario, u.filial, a.anterior`,
+    [idUsuario, filial]
+  );
+  return res.rows[0] || null;
+}
+
+// Quantos participantes aptos (aprovados e ativos) cada filial tem: { ARAGUAINA: 40, BALSAS: 2, ... }
+async function contarAptosPorFilial() {
+  const res = await db.query(
+    `SELECT filial, COUNT(*)::int AS n FROM usuarios
+      WHERE status = 'APROVADO' AND ativo = TRUE AND tipo_usuario = 'PARTICIPANTE'
+      GROUP BY filial`
+  );
+  return Object.fromEntries(res.rows.map((r) => [r.filial, r.n]));
 }
 
 // Ativa/inativa o usuário E espelha nas campanhas abertas (rascunho/em andamento):
@@ -406,6 +428,8 @@ async function excluir(idUsuario) {
 module.exports = {
   listarParaSetores,
   definirSetor,
+  definirFilial,
+  contarAptosPorFilial,
   buscarPorUsuario,
   buscarPorId,
   listarTodos,

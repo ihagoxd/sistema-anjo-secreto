@@ -159,15 +159,15 @@ async function criarPost(idUsuario, texto, imagemPath, videoPath = null, colabor
 // entram sozinhas na rolagem infinita, bem antes de chegar no fim.
 const FEED_PRIMEIRA = 8;
 const FEED_PAGINA = 12;
-async function listarFeed(idUsuarioAtual, antesDe = null) {
+async function listarFeed(idUsuarioAtual, antesDe = null, filial = null) {
   const lim = antesDe ? FEED_PAGINA : FEED_PRIMEIRA;
-  const rows = await postModel.listarFeed(idUsuarioAtual, lim + 1, antesDe);
+  const rows = await postModel.listarFeed(idUsuarioAtual, lim + 1, antesDe, filial);
   const temMais = rows.length > lim;
   return { posts: rows.slice(0, lim), temMais };
 }
 
-function listarNovos(idUsuarioAtual, depois) {
-  return postModel.listarNovosDesde(idUsuarioAtual, depois, 20);
+function listarNovos(idUsuarioAtual, depois, filial = null) {
+  return postModel.listarNovosDesde(idUsuarioAtual, depois, 20, filial);
 }
 
 // O dono edita o texto da publicação (escreveu errado, quis completar). Só o texto:

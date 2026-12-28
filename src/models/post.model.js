@@ -6,7 +6,7 @@
 const db = require('../config/db');
 
 const SELECT_POST = `
-  SELECT p.id_post, p.texto, p.imagem, p.video, p.video_poster, p.criado_em, p.editado_em, p.presente_anjo, p.local, p.doacao_kg::float AS doacao_kg, p.doacao_setor, p.doacao_itens,
+  SELECT p.id_post, p.texto, p.imagem, p.video, p.video_poster, p.criado_em, p.editado_em, p.presente_anjo, p.local, p.doacao_kg::float AS doacao_kg, p.doacao_setor, p.doacao_itens, p.filial,
          u.id_usuario, u.nome, u.usuario, u.foto_perfil,
          (SELECT COALESCE(json_agg(pm.caminho ORDER BY pm.ordem, pm.id_midia), '[]'::json)
             FROM post_midias pm WHERE pm.id_post = p.id_post) AS midias,
@@ -37,7 +37,7 @@ const SELECT_POST = `
 
 async function criar({ idUsuario, texto, imagem, video = null, idColaborador = null, enqueteMultipla = false, enquetePergunta = null, presenteAnjo = false, local = null, doacaoKg = null, doacaoSetor = null, doacaoItens = null }) {
   const res = await db.query(
-    `INSERT INTO posts (id_usuario, texto, imagem, video, id_colaborador, enquete_multipla, enquete_pergunta, presente_anjo, local, doacao_kg, doacao_setor, doacao_itens) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id_post`,
+    `INSERT INTO posts (id_usuario, texto, imagem, video, id_colaborador, enquete_multipla, enquete_pergunta, presente_anjo, local, doacao_kg, doacao_setor, doacao_itens, filial) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, (SELECT filial FROM usuarios WHERE id_usuario = $1)) RETURNING id_post`,
     [idUsuario, texto, imagem, video, idColaborador, !!enqueteMultipla, enquetePergunta, !!presenteAnjo, local, doacaoKg, doacaoSetor,
       doacaoItens && doacaoItens.length ? JSON.stringify(doacaoItens) : null]
   );
@@ -149,19 +149,20 @@ async function votoDoUsuario(idPost, idUsuario) {
 }
 
 // Feed paginado por cursor: "antesDe" = id do post mais antigo já na tela (rolagem infinita).
-async function listarFeed(idUsuarioAtual, limite = 50, antesDe = null) {
+// filial = aba da cidade (só os posts daquela filial); null = Geral (todas)
+async function listarFeed(idUsuarioAtual, limite = 50, antesDe = null, filial = null) {
   const res = await db.query(
-    `${SELECT_POST} WHERE ($3::int IS NULL OR p.id_post < $3) ORDER BY p.id_post DESC LIMIT $2`,
-    [idUsuarioAtual, limite, antesDe || null]
+    `${SELECT_POST} WHERE ($3::int IS NULL OR p.id_post < $3) AND ($4::text IS NULL OR p.filial = $4) ORDER BY p.id_post DESC LIMIT $2`,
+    [idUsuarioAtual, limite, antesDe || null, filial || null]
   );
   return res.rows;
 }
 
 // Posts publicados DEPOIS do id informado (feed ao vivo: entram no topo sem recarregar).
-async function listarNovosDesde(idUsuarioAtual, depois, limite = 20) {
+async function listarNovosDesde(idUsuarioAtual, depois, limite = 20, filial = null) {
   const res = await db.query(
-    `${SELECT_POST} WHERE p.id_post > $2 ORDER BY p.id_post DESC LIMIT $3`,
-    [idUsuarioAtual, depois || 0, limite]
+    `${SELECT_POST} WHERE p.id_post > $2 AND ($4::text IS NULL OR p.filial = $4) ORDER BY p.id_post DESC LIMIT $3`,
+    [idUsuarioAtual, depois || 0, limite, filial || null]
   );
   return res.rows;
 }
@@ -218,8 +219,8 @@ async function adicionarColaboradores(idPost, ids) {
 }
 
 // Quantos posts entraram depois do id X (polling leve do feed ao vivo).
-async function contarNovosDesde(idPost) {
-  const res = await db.query(`SELECT COUNT(*)::int AS n FROM posts WHERE id_post > $1`, [idPost]);
+async function contarNovosDesde(idPost, filial = null) {
+  const res = await db.query(`SELECT COUNT(*)::int AS n FROM posts WHERE id_post > $1 AND ($2::text IS NULL OR filial = $2)`, [idPost, filial || null]);
   return res.rows[0].n;
 }
 

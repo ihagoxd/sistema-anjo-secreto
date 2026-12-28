@@ -15,6 +15,7 @@ const tempoReal = require('../services/tempoReal.service');
 const render = require('../services/render.service');
 const destaqueService = require('../services/destaque.service');
 const { montarGostos } = require('../config/gostos');
+const { porChave: filialPorChave, chaveValida: chaveFilial, PADRAO: FILIAL_PADRAO } = require('../config/filiais');
 
 function ehAdmin(req) {
   return req.session.usuario.tipo_usuario === 'ADMINISTRADOR';
@@ -51,13 +52,18 @@ function htmlDePosts(req, res, posts) {
   });
 }
 
+// Aba da cidade no feed: ?f=CHAVE da filial (sem f ou inválido = Geral, todas as filiais)
+function filialDoPedido(req) {
+  return chaveFilial(req.query.f);
+}
+
 // Rolagem infinita: próxima página (JSON com o HTML dos cards mais antigos que "antes").
 async function getMais(req, res, next) {
   try {
     const me = req.session.usuario.id_usuario;
     const antes = parseInt(req.query.antes, 10) || 0;
     if (!antes) return res.json({ html: '', temMais: false, ultimoId: 0 });
-    const { posts, temMais } = await postService.listarFeed(me, antes);
+    const { posts, temMais } = await postService.listarFeed(me, antes, filialDoPedido(req));
     await prepararPosts(posts, me);
     const html = await htmlDePosts(req, res, posts);
     res.json({ html, temMais, ultimoId: posts.length ? posts[posts.length - 1].id_post : antes });
@@ -71,7 +77,7 @@ async function getNovos(req, res, next) {
   try {
     const me = req.session.usuario.id_usuario;
     const depois = parseInt(req.query.depois, 10) || 0;
-    const posts = await postService.listarNovos(me, depois);
+    const posts = await postService.listarNovos(me, depois, filialDoPedido(req));
     await prepararPosts(posts, me);
     const html = await htmlDePosts(req, res, posts);
     res.json({ html, ids: posts.map((p) => p.id_post), maiorId: posts.length ? posts[0].id_post : depois });
@@ -83,7 +89,14 @@ async function getNovos(req, res, next) {
 async function getFeed(req, res, next) {
   try {
     const me = req.session.usuario.id_usuario;
-    const { posts, temMais } = await postService.listarFeed(me);
+    // Duas abas, como o Para você / Seguindo do Instagram: Geral (todas as filiais) e a cidade da pessoa.
+    // ?f=OUTRA abre o feed de outra cidade (tocar na cidade de um post): a segunda aba vira ela, sem o compositor.
+    const eu = await usuarioModel.buscarPorId(me);
+    const minhaFilial = (eu && eu.filial) || FILIAL_PADRAO;
+    const filial = filialDoPedido(req);
+    const abaFilial = filialPorChave(filial || minhaFilial);
+    const feedAba = { filial, geral: !filial, cidade: abaFilial, minha: !filial || filial === minhaFilial };
+    const { posts, temMais } = await postService.listarFeed(me, null, filial);
     await prepararPosts(posts, me);
     let equipe = await usuarioModel.listarAprovados(me, 30);
     // Anéis dos stories (estilo Instagram): dourado = tem story não visto; cinza = sem story ou tudo visto
@@ -124,6 +137,7 @@ async function getFeed(req, res, next) {
     // (o tutorial passo a passo é decidido no contextoApp e marcado no layout)
     res.render('feed/index', {
       titulo: 'Feed',
+      feedAba,
       arrFeed,
       posts,
       limite: postService.LIMITE_TEXTO,
@@ -482,7 +496,7 @@ async function getNovidades(req, res, next) {
   try {
     const me = req.session.usuario.id_usuario;
     const depois = parseInt(req.query.depois, 10) || 0;
-    const novosPosts = await postModel.contarNovosDesde(depois);
+    const novosPosts = await postModel.contarNovosDesde(depois, filialDoPedido(req));
     const aneis = await storyService.resumoAneis(me);
     res.json({
       novosPosts,

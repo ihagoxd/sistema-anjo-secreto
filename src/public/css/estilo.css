@@ -5158,6 +5158,8 @@ button.adm-par-p.sel { background: color-mix(in srgb, var(--accent) 16%, transpa
 .auth-input-ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-faint); pointer-events: none; transition: color 0.15s; }
 .auth-tela .auth-input input { min-height: 46px; padding-left: 42px; border-radius: 12px; }
 .auth-tela .auth-input:has(.auth-olho) input { padding-right: 46px; }
+.auth-tela .auth-input select { min-height: 46px; padding-left: 42px; border-radius: 12px; }
+.auth-tela .campo select.invalido { border-color: var(--st-vermelho); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-vermelho) 24%, transparent); }
 .auth-input:focus-within .auth-input-ic { color: var(--ouro); }
 .auth-olho { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: none; border-radius: 50%; background: none; color: var(--text-faint); cursor: pointer; transition: color 0.15s, background 0.15s; }
 .auth-olho:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
@@ -5744,3 +5746,31 @@ a.arr-feed-prazo:active { transform: scale(0.98); }
 .arr-sq-card-txt strong { font-size: 15px; }
 .arr-sq-card-txt small { font-size: 13px; color: var(--text-soft); }
 .arr-sq-card-seta { flex: none; color: var(--text-faint); }
+
+/* ---------- Filiais: abas do feed (Geral / cidade) e a cidade de cada post ---------- */
+.feed-abas { max-width: 600px; margin: 2px 0 12px; }
+.feed-abas .tw-tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 12px 6px; min-width: 0; }
+.feed-abas .tw-tab svg { flex-shrink: 0; }
+.feed-abas .tw-tab.ativo svg { color: var(--ouro); }
+.feed-aba-cidade { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-outra-aviso { max-width: 600px; margin: -4px 0 12px; font-size: 13px; color: var(--text-soft); text-align: center; }
+.feed-outra-cidade .post-compositor { display: none; }
+.ig-filial { color: inherit; font-weight: 600; }
+.ig-filial:hover { color: var(--text); text-decoration: none; }
+.ig-local-lugar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pn-hero-btn { margin-top: 14px; }
+.fil-resumo { margin: 0 0 12px; }
+.fil-estado { margin: 4px 2px 8px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.fil-estado ~ .fil-estado { margin-top: 14px; }
+.fil-sel { width: auto; max-width: 150px; letter-spacing: 0; font-size: 12.5px; }
+.fil-sel .setor-sel-txt { min-width: 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fil-sort { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; text-align: left; width: 100%; }
+.fil-sort-linha { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.fil-sort-ic { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--ouro) 16%, transparent); color: var(--ouro); }
+.fil-sort-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fil-sort-txt strong { font-size: 14px; }
+.fil-sort-txt small { font-size: 12.5px; color: var(--text-soft); }
+.fil-sort-tag { flex-shrink: 0; font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--st-verde, #2ea043) 18%, transparent); color: var(--st-verde, #2ea043); }
+.fil-sort-linha.fora .fil-sort-ic { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-faint); }
+.fil-sort-linha.fora .fil-sort-tag { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-soft); }
+.fil-tag { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: 1px; background: color-mix(in srgb, var(--ouro) 14%, transparent); color: var(--ouro); }

@@ -2830,6 +2830,8 @@
     var feed = document.querySelector('.feed');
     if (!stories || !feed) return; // só na página do mural
     var sentinela = document.querySelector('[data-feed-mais]');
+    // Aba da cidade: os posts novos, a contagem e a próxima página vêm só daquela filial
+    var fQ = feed.getAttribute('data-feed-filial') ? '&f=' + encodeURIComponent(feed.getAttribute('data-feed-filial')) : '';
     // Quem rola: no modo app (PWA) é o .conteudo; no navegador comum é a página.
     function rolador() {
       var c = document.querySelector('.conteudo');
@@ -2884,7 +2886,7 @@
     function puxarNovos(forcar) {
       if (buscando) return Promise.resolve();
       buscando = true;
-      return fetch('/feed/novos?depois=' + maiorId, { headers: { 'Accept': 'application/json' } })
+      return fetch('/feed/novos?depois=' + maiorId + fQ, { headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
         .then(function (d) {
           if (!d.ids || !d.ids.length) { esconderAviso(); return; }
@@ -2930,7 +2932,7 @@
 
     function checar() {
       if (document.hidden) return;
-      fetch('/feed/novidades?depois=' + maiorId, { headers: { 'Accept': 'application/json' } })
+      fetch('/feed/novidades?depois=' + maiorId + fQ, { headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
         .then(function (d) {
           aplicarAneis(d);
@@ -2952,7 +2954,7 @@
         if (!ultimo) { sentinela.setAttribute('data-fim', '1'); return; }
         carregando = true;
         sentinela.classList.add('carregando');
-        fetch('/feed/mais?antes=' + ultimo, { headers: { 'Accept': 'application/json' } })
+        fetch('/feed/mais?antes=' + ultimo + fQ, { headers: { 'Accept': 'application/json' } })
           .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
           .then(function (d) {
             var tmp = document.createElement('div'); tmp.innerHTML = String(d.html || '').trim();
@@ -2987,7 +2989,7 @@
       var t0 = Date.now();
       return Promise.all([
         puxarNovos(true),
-        fetch('/feed/novidades?depois=' + maiorId, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(aplicarAneis).catch(function () {}),
+        fetch('/feed/novidades?depois=' + maiorId + fQ, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(aplicarAneis).catch(function () {}),
       ]).finally(function () {
         // o giro fica visível pelo menos meio segundo, senão parece que nada aconteceu
         setTimeout(function () {
@@ -8673,6 +8675,8 @@
     var tela = document.querySelector('[data-adm-setores]');
     if (!tela) return;
     var filtro = '', termo = '';
+    // A mesma tela serve para Filiais: data-campo diz o que grava (setor | filial) e os textos da folha
+    var campo = tela.getAttribute('data-campo') || 'setor';
     var buscaIn = tela.querySelector('[data-setores-busca]'), buscaX = tela.querySelector('[data-setores-busca-x]');
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
     function semAcento(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -8689,7 +8693,13 @@
     function contar() {
       var c = {};
       tela.querySelectorAll('[data-setor-pessoa]').forEach(function (el) { var s = el.getAttribute('data-setor') || '-'; c[s] = (c[s] || 0) + 1; });
-      tela.querySelectorAll('[data-setores-n]').forEach(function (x) { x.textContent = c[x.getAttribute('data-setores-n')] || 0; });
+      tela.querySelectorAll('[data-setores-n]').forEach(function (x) {
+        var n = c[x.getAttribute('data-setores-n')] || 0;
+        x.textContent = n;
+        // Filiais: menos que o mínimo do sorteio (e alguém lá) = chip de alerta
+        var chip = x.closest('[data-min]');
+        if (chip) chip.classList.toggle('alerta', n > 0 && n < (parseInt(chip.getAttribute('data-min'), 10) || 0));
+      });
       var sem = tela.querySelector('[data-setores-filtro="-"]'); if (sem) sem.classList.toggle('alerta', !!c['-']);
     }
     tela.addEventListener('click', function (e) {
@@ -8711,7 +8721,7 @@
       folha = document.createElement('div');
       folha.className = 'modal sheet-share'; folha.hidden = true; folha.setAttribute('aria-hidden', 'true');
       folha.innerHTML = '<div class="modal-card share-card comp-mais-card adm-folha setor-folha">'
-        + '<div class="sheet-cab sempre"><span class="sheet-grab" aria-hidden="true"></span><span class="sheet-titulo">Setor</span>'
+        + '<div class="sheet-cab sempre"><span class="sheet-grab" aria-hidden="true"></span><span class="sheet-titulo">' + (campo === 'filial' ? 'Filial' : 'Setor') + '</span>'
         + '<button type="button" class="sheet-x" data-fechar-modal aria-label="Fechar">&times;</button></div>'
         + '<div class="adm-op-quem"></div><div class="setor-folha-ops"></div></div>';
       folha.querySelector('.setor-folha-ops').appendChild(tpl.content.cloneNode(true));
@@ -8731,24 +8741,25 @@
       var av = linhaAberta.querySelector('.adm-av'), nome = linhaAberta.getAttribute('data-nome');
       var quem = folha.querySelector('.adm-op-quem');
       quem.innerHTML = '<span class="adm-av">' + (av ? av.innerHTML : '') + '</span><div><strong></strong><small></small></div>';
-      quem.querySelector('strong').textContent = 'Setor de ' + String(nome).split(/\s+/)[0];
-      quem.querySelector('small').textContent = 'Na arrecadação, cada setor vira um anjo';
+      quem.querySelector('strong').textContent = (tela.getAttribute('data-folha-tit') || 'Setor de') + ' ' + String(nome).split(/\s+/)[0];
+      quem.querySelector('small').textContent = tela.getAttribute('data-folha-sub') || 'Na arrecadação, cada setor vira um anjo';
       abrirModal(folha);
     });
     function salvar(linha, op) {
       var rot = linha.querySelector('[data-setor-abrir]'), novo = op.getAttribute('data-setor-op');
       if (novo === (linha.getAttribute('data-setor') || '')) return;
       rot.classList.add('salvando');
-      fetch(rot.getAttribute('data-url'), { method: 'POST', body: new URLSearchParams({ _csrf: csrf(), setor: novo }),
+      fetch(rot.getAttribute('data-url'), { method: 'POST', body: new URLSearchParams([['_csrf', csrf()], [campo, novo]]),
         headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json', 'X-CSRF-Token': csrf() } })
         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         .then(function (d) {
           if (!d || !d.ok) { if (window.toast) window.toast((d && d.erro) || 'Não foi possível salvar.'); return; }
-          linha.setAttribute('data-setor', d.setor || '');
-          rot.classList.toggle('vazio', !d.setor);
+          var valor = d[campo] || '';
+          linha.setAttribute('data-setor', valor);
+          rot.classList.toggle('vazio', !valor);
           var ic = rot.querySelector('.setor-sel-ic');
-          ic.innerHTML = d.setor ? op.querySelector('.setor-op-ic').innerHTML : "<svg width=\"1em\" height=\"1em\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"/><line x1=\"5\" y1=\"12\" x2=\"19\" y2=\"12\"/></svg>";
-          rot.querySelector('.setor-sel-txt').textContent = d.setor ? op.getAttribute('data-sigla') : 'Definir';
+          ic.innerHTML = valor ? op.querySelector('.setor-op-ic').innerHTML : "<svg width=\"1em\" height=\"1em\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"/><line x1=\"5\" y1=\"12\" x2=\"19\" y2=\"12\"/></svg>";
+          rot.querySelector('.setor-sel-txt').textContent = valor ? op.getAttribute('data-sigla') : 'Definir';
           contar();
           if (window.toast && d.msg) window.toast(d.msg);
         })
@@ -9762,7 +9773,7 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (enviando) return;
-      var vazio = Array.prototype.filter.call(form.querySelectorAll('input[required]'), function (c) { return !c.value.trim(); })[0];
+      var vazio = Array.prototype.filter.call(form.querySelectorAll('input[required], select[required]'), function (c) { return !String(c.value || '').trim(); })[0];
       if (vazio) {
         var rot = form.querySelector('label[for="' + vazio.id + '"]');
         mostrarErro('Preencha ' + (rot ? rot.textContent.trim().replace(/\s*\(.*\)$/, '').toLowerCase() : 'todos os campos') + '.', vazio.name);

@@ -1,5 +1,5 @@
 <div class="mural-layout">
-  <div class="mural-centro">
+  <div class="mural-centro{{#unless feedAba.minha}} feed-outra-cidade{{/unless}}">
     {{! Puxar para atualizar (celular): o indicador desce com o dedo e gira enquanto busca }}
     <div class="ptr" data-ptr aria-hidden="true"><span class="feed-spinner"></span></div>
     {{! Faixa do tema da rede (ex.: Mês das Crianças) — só quando o admin ativa um tema com faixa }}
@@ -43,6 +43,14 @@
         {{/if}}
       {{/each}}
     </div>
+
+    {{! Feeds, como o Para você / Seguindo do Instagram: Geral (todas as filiais) e a cidade. Vendo outra cidade
+        (tocou na cidade de um post), a segunda aba é ela e o compositor some (o post sairia na sua cidade). }}
+    <nav class="tw-tabs feed-abas" aria-label="Feeds">
+      <a href="/feed" class="tw-tab{{#if feedAba.geral}} ativo{{/if}}"{{#if feedAba.geral}} aria-current="page"{{/if}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Geral</a>
+      <a href="/feed?f={{feedAba.cidade.chave}}" class="tw-tab{{#unless feedAba.geral}} ativo{{/unless}}"{{#unless feedAba.geral}} aria-current="page"{{/unless}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="feed-aba-cidade">{{feedAba.cidade.nome}}</span></a>
+    </nav>
+    {{#unless feedAba.minha}}<p class="feed-outra-aviso">Publicações de quem trabalha em <strong>{{feedAba.cidade.nome}} · {{feedAba.cidade.uf}}</strong></p>{{/unless}}
 
     {{! Form invisível que publica o story. O + abre DIRETO a galeria do celular
         (foto ou vídeo num seletor só, como o "Adicionar ao story" do Instagram);
@@ -144,11 +152,11 @@
       </div>
     </form>
 
-    <div class="feed">
+    <div class="feed" data-feed-filial="{{feedAba.filial}}">
       {{#each posts}}
         {{> postCard}}
       {{else}}
-        <div class="card card-centro"><p class="texto-suave" style="margin:0;">Nenhuma publicação ainda. Seja o primeiro a postar.</p></div>
+        <div class="card card-centro"><p class="texto-suave" style="margin:0;">{{#if feedAba.geral}}Nenhuma publicação ainda. Seja o primeiro a postar.{{else}}Ninguém de {{feedAba.cidade.nome}} postou ainda.{{#if feedAba.minha}} Seja o primeiro.{{/if}}{{/if}}</p></div>
       {{/each}}
     </div>
     {{! Rolagem infinita: quando este marcador aparece na tela, a próxima página entra sozinha }}

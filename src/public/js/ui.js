@@ -7772,7 +7772,7 @@
 
   /* ---------- Clássico animado: faíscas douradas onde a pessoa toca, rastro de brilho no mouse (computador),
      estrelas cadentes extras, posts entrando flutuando ao rolar, estouro de estrelinhas na curtida e chuva de
-     penas (anjinho da faixa e [data-confete]). Nada disso roda com "menos movimento". ---------- */
+     estrelinhas (anjinho da faixa e [data-confete]). Nada disso roda com "menos movimento". ---------- */
   (function () {
     if (!document.body.classList.contains('tema-classico')) return;
     var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7861,13 +7861,13 @@
       obs.observe(b, { attributes: true, attributeFilter: ['class'] });
       setTimeout(function () { obs.disconnect(); }, 3000);
     }, true);
-    // Chuva de penas e estrelinhas (salvou algo com [data-confete], festejo do app ou toque no anjinho da faixa)
+    // Chuva de estrelinhas (salvou algo com [data-confete], festejo do app ou toque no anjinho da faixa)
     function chuva(n) {
       var caixa = document.createElement('div'); caixa.className = 'cl-chuva'; caixa.setAttribute('aria-hidden', 'true');
-      var itens = ['pena', '✨', 'pena', '⭐', 'pena', '😇'];
+      var itens = ['*', '✨', '*', '⭐', '*', '😇'];
       for (var i = 0; i < n; i++) {
         var p = document.createElement('i'), item = itens[i % itens.length];
-        if (item === 'pena') p.className = 'pena'; else p.textContent = item;
+        if (item === '*') p.className = 'estrela'; else p.textContent = item;
         p.style.left = (Math.random() * 100) + '%';
         p.style.setProperty('--t', (Math.random() * 12 + 16).toFixed(0) + 'px');
         p.style.setProperty('--x', (Math.random() * 160 - 80).toFixed(0) + 'px');

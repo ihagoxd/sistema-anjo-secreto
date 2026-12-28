@@ -3,7 +3,7 @@
    Carregado só quando o admin ativa o tema. Entra DEPOIS do estilo.css e mantém
    o visual clássico (dourado + céu estrelado), mas com o máximo de movimento:
    céu que respira, estrelas que piscam, estrelas cadentes, poeira dourada
-   subindo, penas caindo, auréola e asas, títulos com brilho dourado correndo,
+   subindo, auréola e asas, títulos com brilho dourado correndo,
    botões com reflexo, cartões que entram flutuando, anel dos stories girando,
    curtida com estouro de faíscas e faíscas onde a pessoa toca (JS no ui.js).
    Só movimento barato (transform/opacity), menos elementos no celular e NADA
@@ -83,15 +83,6 @@ body.tema-classico .app { position: relative; z-index: 1; }
   60% { opacity: 0.95; }
   100% { transform: translate3d(calc(var(--vento, 20px) * -1), -110vh, 0); opacity: 0; }
 }
-/* Penas caindo, balançando como de verdade (o <b> balança, o <i> desce) */
-.cl-pena { position: absolute; top: -60px; left: var(--x); animation: cl-pena-cai var(--d, 22s) linear infinite; animation-delay: var(--a, 0s); }
-.cl-pena b { display: block; width: var(--t, 22px); height: calc(var(--t, 22px) * 2.2);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 88'%3E%3Cpath d='M20 86 C19 70 19 50 20 4 C30 12 37 28 36 46 C35 60 27 70 20 74 C13 70 5 60 4 46 C3 28 10 12 20 4' fill='%23fffaf0' opacity='.95'/%3E%3Cpath d='M20 86 L20 6' stroke='%23e3b341' stroke-width='1.6'/%3E%3Cpath d='M20 30 L30 22 M20 42 L33 34 M20 54 L31 48 M20 30 L10 22 M20 42 L7 34 M20 54 L9 48' stroke='%23ead9b0' stroke-width='1'/%3E%3C/svg%3E") center / contain no-repeat;
-  filter: drop-shadow(0 0 6px rgba(255, 231, 163, 0.5));
-  animation: cl-pena-balanca var(--b, 3.6s) ease-in-out infinite alternate; transform-origin: 50% 10%; }
-[data-theme='light'] .cl-pena b { filter: drop-shadow(0 1px 3px rgba(120, 90, 20, 0.35)); }
-@keyframes cl-pena-cai { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 8% { opacity: 0.85; } 92% { opacity: 0.85; } 100% { transform: translate3d(var(--vento, -40px), 112vh, 0); opacity: 0; } }
-@keyframes cl-pena-balanca { 0% { transform: translateX(-18px) rotate(-28deg); } 100% { transform: translateX(18px) rotate(28deg); } }
 /* Nuvenzinhas douradas passando */
 .cl-nuvem { position: absolute; left: 0; width: 220px; height: 60px; border-radius: 60px; opacity: 0.07; filter: blur(12px);
   background: radial-gradient(circle at 30% 60%, #ffe7a3 0 30%, transparent 31%), radial-gradient(circle at 55% 40%, #ffe7a3 0 36%, transparent 37%), radial-gradient(circle at 78% 62%, #ffe7a3 0 26%, transparent 27%);
@@ -291,7 +282,7 @@ body.tema-classico .auth-anjo { animation: cl-flutua 4s ease-in-out infinite; fi
 @keyframes cl-rastro { to { transform: translateY(14px) scale(0.1); opacity: 0; } }
 .cl-chuva { position: fixed; inset: 0; z-index: 9997; pointer-events: none; overflow: hidden; }
 .cl-chuva i { position: absolute; top: -50px; font-style: normal; font-size: var(--t, 22px); animation: cl-chuva var(--d, 3s) ease-in forwards; animation-delay: var(--delay, 0s); }
-.cl-chuva i.pena { width: var(--t, 20px); height: calc(var(--t, 20px) * 2.2); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 88'%3E%3Cpath d='M20 86 C19 70 19 50 20 4 C30 12 37 28 36 46 C35 60 27 70 20 74 C13 70 5 60 4 46 C3 28 10 12 20 4' fill='%23fffaf0'/%3E%3Cpath d='M20 86 L20 6' stroke='%23e3b341' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 5px rgba(227, 179, 65, 0.6)); }
+.cl-chuva i.estrela { width: var(--t, 20px); height: var(--t, 20px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0Z' fill='%23ffe7a3'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 6px rgba(227, 179, 65, 0.9)); }
 @keyframes cl-chuva { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate3d(var(--x, 0), 110vh, 0) rotate(var(--r, 240deg)); opacity: 0.2; } }
 .cl-cadente-js { position: fixed; z-index: 0; width: 170px; height: 2px; pointer-events: none; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff1c4);
   animation: cl-cadente-js 1.3s ease-in forwards; }
@@ -306,7 +297,7 @@ body.tema-classico .auth-anjo { animation: cl-flutua 4s ease-in-out infinite; fi
 
 /* ---------- MENOS MOVIMENTO: tudo parado ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cl-deco .cl-pena, .cl-deco .cl-poeira, .cl-deco .cl-cadente, .cl-deco .cl-nuvem, .cl-chuva, .cl-faisca, .cl-rastro, .cl-cadente-js { display: none !important; }
+  .cl-deco .cl-poeira, .cl-deco .cl-cadente, .cl-deco .cl-nuvem, .cl-chuva, .cl-faisca, .cl-rastro, .cl-cadente-js { display: none !important; }
   body.tema-classico *, body.tema-classico *::before, body.tema-classico *::after, .cl-deco *, body.tema-classico::before, body.tema-classico::after { animation: none !important; transition: none !important; }
   body.tema-classico .tw-post.cl-oculto { opacity: 1; transform: none; }
 }

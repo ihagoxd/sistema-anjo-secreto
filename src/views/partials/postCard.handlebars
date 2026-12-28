@@ -33,7 +33,7 @@
       {{~else}}{{#if this.usuario_colab}}<span class="ig-e">e</span><a href="/u/{{this.usuario_colab}}" class="ig-user">{{this.usuario_colab}}</a>{{/if}}{{/if~}}
       <span class="ig-tempo">{{tempoRel this.criado_em}}<span class="ig-editado" data-editado{{#unless this.editado_em}} hidden{{/unless}} title="{{#if this.editado_em}}Editado em {{formatarData this.editado_em}}{{/if}}"> · editado</span></span>
       {{! Localização: a filial de quem postou (toca e abre o feed daquela cidade) e, se a pessoa marcou, o lugar }}
-      {{#with (filialInfo this.filial)}}<span class="ig-local">{{> filialIc f=this}}<a class="ig-filial" href="/feed?f={{this.chave}}">{{this.nome}} · {{this.uf}}</a>{{#if ../local}}<span class="ig-local-lugar"> · {{../local}}</span>{{/if}}</span>{{else}}{{#if this.local}}<span class="ig-local"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{this.local}}</span>{{/if}}{{/with}}
+      {{#if this.local}}<span class="ig-local"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{this.local}}</span>{{/if}}
     </div>
     {{#if (ou (eq this.id_usuario @root.usuario.id_usuario) (eq @root.usuario.tipo_usuario "ADMINISTRADOR"))}}
       <div class="tw-post-cab-acoes">

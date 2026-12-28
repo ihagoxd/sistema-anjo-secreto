@@ -207,6 +207,7 @@ async function perfilPublico(usuario, idUsuarioAtual) {
       id_usuario: alvo.id_usuario, nome: alvo.nome, usuario: alvo.usuario,
       foto_perfil: alvo.foto_perfil, tipo_usuario: alvo.tipo_usuario, bio: alvo.bio, nota,
       data_nascimento: alvo.data_nascimento, criado_em: alvo.criado_em, setor: alvo.setor,
+      filial: alvo.filial,
     },
     posts,
   };
